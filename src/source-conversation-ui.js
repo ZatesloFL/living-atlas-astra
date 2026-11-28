@@ -18,6 +18,50 @@ const numberWords = ['zero','one','two','three'];
 const visualKinds = new Set(['mapping','placement','publication']);
 const receiptCode = id => id.match(/.{1,10}/g).map(esc).join('<wbr>');
 const grantRequest = input => /^(?:give|grant|allow|let)\s+(?:the\s+)?atlas\b.*\b(?:sources?|build)\b/i.test(input);
+const dismissCommands = ['cancel','dismiss','stop'];
+const relativeTime = new Intl.RelativeTimeFormat(undefined,{numeric:'always'});
+
+function oneEditFrom(word,command) {
+  const [shorter,longer] = word.length > command.length ? [command,word] : [word,command];
+  if (longer.length-shorter.length > 1) return false;
+  const index = [...shorter].findIndex((letter,i)=>letter!==longer[i]);
+  if (index < 0) return true;
+  if (shorter.length < longer.length) return shorter.slice(index)===longer.slice(index+1);
+  return shorter.slice(index+1)===longer.slice(index+1) ||
+    shorter[index]===longer[index+1] && shorter[index+1]===longer[index] && shorter.slice(index+2)===longer.slice(index+2);
+}
+
+function dismissIntent(words,transferPending) {
+  const reply = words.replace(/\s+/g,' ').replace(/(?:,\s*| )(?:please|thank you|thanks)$/,'');
+  if (reply==='no' || dismissCommands.includes(reply)) return true;
+  if (/^(?:never\s?mind|i changed my mind|forget (?:about )?it)$/.test(reply)) return true;
+  if (/^(?:cancel|dismiss|stop|drop|remove|discard|don['’]t upload) (?:it|(?:(?:the|this|my|that) )?(?:old )?(?:file|upload|transfer|review|proposal))$/.test(reply)) return true;
+  // A near match can dismiss a pending transfer, but cannot authorize a request
+  // or take a filename or a photo description as a command.
+  return !!transferPending && /^[a-z]+$/.test(reply) && dismissCommands.some(command=>oneEditFrom(reply,command));
+}
+
+function attachmentAge(attachedAt) {
+  const minutes = Math.max(0,Math.floor((Date.now()-attachedAt)/60000));
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return relativeTime.format(-minutes,'minute');
+  if (minutes < 1440) return relativeTime.format(-Math.floor(minutes/60),'hour');
+  return relativeTime.format(-Math.floor(minutes/1440),'day');
+}
+
+function transferStatus(transfer) {
+  return `“${transfer.file.name}” is ${transfer.approved?'waiting to retry':'waiting for confirmation'}. You attached it ${attachmentAge(transfer.attachedAt)}.`;
+}
+
+function receiptDetails(receipts) {
+  if (!receipts?.length) return '';
+  const references=receipts.map(([label,id])=>`${esc(label)} <code>${esc(shortReceipt(id))}</code>`).join(' · ');
+  const records=receipts.map(([label,id])=>`<p>${esc(label)} <code>${receiptCode(id)}</code></p>`).join('');
+  return `<div data-conversation-receipts>
+    <p class="source-caption" data-conversation-receipt-references>${references}</p>
+    <details class="source-details" data-conversation-receipt-record><summary>Receipt records</summary>${records}</details>
+  </div>`;
+}
 
 function grantWords(value) {
   const areas = value.areas.map(area => AREA_LABELS[area] ?? area).join(', ');
@@ -103,6 +147,7 @@ export class SourceConversationUI {
   render() {
     const grant = this.conversation.grantProposal;
     const proposal = grant ? null : this.conversation.pending;
+    const transfer = this.pendingTransfer;
     const boundary = proposal && this.conversation.boundary();
     const details = proposal?.kind === 'declaration' ? this.renderDeclaration(proposal) :
       proposal?.kind === 'mapping' && this.visual ? mappingPreview(this.visual) :
@@ -111,10 +156,11 @@ export class SourceConversationUI {
     return `<section class="source-conversation" aria-label="Ask the Atlas about connected sources">
       <div class="source-chat-log" data-source-chat-log role="log" aria-label="Conversation" aria-relevant="additions text">
         ${this.messages.map(({text,owner,receipts})=>`<p class="source-message${owner?' source-message-owner':''}"><strong>${owner?'You':'The Atlas'}</strong> ${esc(text)}</p>
-          ${receipts?.length ? `<details class="source-details" data-conversation-receipts><summary>Receipts</summary>${receipts.map(([label,id])=>`<p>${esc(label)} <code>${receiptCode(id)}</code></p>`).join('')}</details>` : ''}`).join('')}
+          ${receiptDetails(receipts)}`).join('')}
         ${grant ? `<div class="source-chat-proposal" data-source-chat-proposal="grant"><h3>Grant proposal</h3><p>${esc(grantWords(grant.value))}</p><p>Say <strong>yes</strong> to grant access or <strong>no</strong> to dismiss.</p></div>` : ''}
         ${proposal ? `<div class="source-chat-proposal" data-source-chat-proposal="${proposal.kind}"><h3>Proposal for ${esc(this.host.context.room.title)}</h3>${boundary?.ask?`<p>${esc(boundary.reason)}</p>`:''}${details}<p>Say <strong>yes</strong> to confirm or <strong>no</strong> to dismiss.</p></div>` : ''}
-        ${!grant&&this.pendingTransfer&&!this.pendingTransfer.approved ? `<div class="source-chat-proposal" data-source-chat-proposal="transfer"><h3>Upload to Atlas storage?</h3><p>${esc(this.pendingTransfer.file.name)} will use your storage allotment and stay unpublished.</p><p>Say <strong>yes</strong> to upload or <strong>no</strong> to dismiss.</p></div>` : ''}
+        ${!grant&&transfer ? `<div class="source-chat-proposal" data-source-chat-proposal="transfer"><h3>${transfer.approved?'Retry the upload?':'Upload to Atlas storage?'}</h3><p>${esc(transferStatus(transfer))}</p>
+          <p>${transfer.approved?'Say “retry upload” to continue, or tell me to drop it.':'It will use your storage allotment and stay unpublished. Say “yes” to upload, or tell me to drop it.'}</p></div>` : ''}
         ${!grant&&this.pendingAssessment ? `<div class="source-chat-proposal" data-source-chat-proposal="assessment"><h3>Review ${esc(this.pendingAssessment.item.filename)}?</h3><p>${esc(this.pendingAssessment.reason)}</p><p>Say <strong>yes</strong> to start or <strong>no</strong> to dismiss.</p></div>` : ''}
       </div>
       <form data-source-chat class="source-composer">
@@ -141,9 +187,10 @@ export class SourceConversationUI {
   }
 
   async attach(file) {
-    if (this.conversation.pending || this.conversation.grantProposal || this.attachment || this.pendingTransfer) throw new Error('Finish or dismiss the current review before attaching another file.');
+    if (this.pendingTransfer) throw new Error(`${transferStatus(this.pendingTransfer)} Finish it or tell me to drop it before attaching another file.`);
+    if (this.conversation.pending || this.conversation.grantProposal || this.attachment) throw new Error('Finish or dismiss the current review before attaching another file.');
     await this.conversation.requireScope();
-    this.pendingTransfer = {file,id:crypto.randomUUID(),approved:false};
+    this.pendingTransfer = {file,id:crypto.randomUUID(),approved:false,attachedAt:Date.now()};
   }
 
   async uploadAttachment() {
@@ -151,12 +198,7 @@ export class SourceConversationUI {
     const host = this.host;
     const {file,id} = this.pendingTransfer;
     if (!this.pendingTransfer.approved) throw new Error('Confirm before uploading to Atlas storage.');
-    let item;
-    try {
-      item = host.updateHostedItem(await host.uploads.upload({file,id,placeId:host.context.placeId}));
-    } catch (error) {
-      throw new Error(`${error?.message ?? 'Upload failed.'} Say “retry upload” or “cancel.”`);
-    }
+    const item = host.updateHostedItem(await host.uploads.upload({file,id,placeId:host.context.placeId}));
     this.pendingTransfer = null;
     if (item.state !== 'uploaded') {
       this.respond(`${item.filename} was received. Its current state is available in the source inspector.`);
@@ -209,7 +251,7 @@ export class SourceConversationUI {
     if (!value) return;
     const words = commandText(value).toLowerCase();
     this.messages.push({text:value,owner:true});
-    if (/^(no|cancel|dismiss|stop)(?:,? (?:thank you|thanks))?$/.test(words)) return this.dismiss();
+    if (dismissIntent(words,this.pendingTransfer)) return this.dismiss();
     const proposal = this.conversation.pending;
     const grant = this.conversation.grantProposal;
     if (/^(yes|(?:confirm|approve)(?: it)?|yes,? (?:please|confirm|do it))$/.test(words)) {
@@ -249,7 +291,7 @@ export class SourceConversationUI {
     }
     if (this.pendingTransfer) {
       if (this.pendingTransfer.approved && /^retry(?: upload)?$/.test(words)) return this.uploadAttachment();
-      this.respond(this.pendingTransfer.approved?'Say “retry upload” to continue this transfer or “cancel” to dismiss it.':'Say “yes” to upload or “no” to dismiss.');
+      this.respond(transferStatus(this.pendingTransfer));
       return;
     }
     if (this.pendingAssessment) {

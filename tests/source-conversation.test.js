@@ -112,6 +112,82 @@ test('Chat grants require their own yes and closing the Place preserves the shar
   await chat.end();
   assert.equal(records.state(lens).grants.filter(grant=>grant.active).length,1);
   assert.deepEqual(chain().map(row=>row.action),['atlas_proposed','atlas_confirmed','atlas_applied']);
+  assertConversationReceipts(chat,[['Atlas Receipt',chain().at(-1).hash]]);
+});
+
+function assertConversationReceipts(chat,receipts) {
+  const [,references,record] = chat.render().match(/data-conversation-receipt-references>(.*?)<\/p>\s*<details class="source-details" data-conversation-receipt-record><summary>Receipt records<\/summary>(.*?)<\/details>/s);
+  for (const [label,id] of receipts) {
+    assert(references.includes(`${label} <code>${id.slice(0,8)}</code>`));
+    assert(!references.includes(id));
+    assert(record.replaceAll('<wbr>','').includes(`${label} <code>${id}</code>`));
+  }
+}
+
+test('A declaration uses short references on the conversation face and preserves all exact IDs in one disclosure',async t=>{
+  const {room,lens,records,chain} = fixture(t);
+  await records.ensureStarter(lens);
+  const appliedId='1274d4b4-c5f3-4000-8000-000000000001';
+  const chat = new SourceConversationUI({records,context:{room,lens,placeId:room.id},
+    publishUpload:async id=>{
+      assert.equal(id,uploadId);
+      return {...quotedPhoto,state:'published',declarationReceiptId:appliedId};
+    }});
+  chat.begin(room,lens);
+  await chat.conversation.propose('declaration',declaration,'Declare this photo');
+  await chat.ask('Yes.');
+  const [confirmation,atlas] = chain().slice(-2);
+  assert.equal(confirmation.action,'atlas_confirmed');
+  assert.equal(atlas.action,'atlas_applied');
+  assert.match(chat.messages.at(-1).text,/Receipt 1274d4b4\.$/);
+  assertConversationReceipts(chat,[['Confirmation Receipt',confirmation.hash],['Atlas Receipt',atlas.hash],['Applied Receipt',appliedId]]);
+});
+
+test('Plain dismissal and a near miss clear the named, aged transfer so another file can be attached',async t=>{
+  const {room,lens,records,chain} = fixture(t);
+  await records.ensureStarter(lens);
+  const before = chain();
+  const chat = new SourceConversationUI({records,context:{room,lens},uploads:{upload:()=>assert.fail('A dismissal went to storage')}});
+  chat.begin(room,lens);
+  const first = new File(['old'],'First <draft>.txt',{type:'text/plain'});
+  const next = new File(['new'],'Next.txt',{type:'text/plain'});
+  for (const phrase of ['remove old file','Please drop it.','Never mind!','calcel','cancle']) {
+    await chat.attach(first);
+    const transfer = chat.pendingTransfer;
+    transfer.attachedAt -= 120000;
+    assert.match(chat.render(),/First &lt;draft&gt;\.txt.*waiting for confirmation.*2 minutes ago/);
+    await assert.rejects(chat.attach(next),/First <draft>\.txt.*2 minutes ago/);
+    for (const nonCommand of ["Don't cancel",'yess','a note that says cancel']) {
+      await chat.ask(nonCommand);
+      assert.equal(chat.pendingTransfer,transfer);
+    }
+    await chat.ask(phrase);
+    assert.equal(chat.pendingTransfer,null);
+    assert.match(chat.messages.at(-1).text,/file stayed on this device/);
+  }
+  await chat.attach(next);
+  assert.equal(chat.pendingTransfer.file,next);
+  assert.deepEqual(chain(),before);
+});
+
+test('A failed upload stays identified at retry, and dismissal leaves hosted records alone',async t=>{
+  const {room,lens,records} = fixture(t);
+  await records.ensureStarter(lens);
+  let attempts = 0;
+  const saved = {...quotedPhoto,state:'published'};
+  const chat = new SourceConversationUI({records,context:{room,lens,placeId:room.id},hostedItems:[saved],
+    uploads:{upload:async()=>{attempts++;throw new Error('Synthetic transfer interrupted.');}},
+    updateHostedItem:()=>assert.fail('Failed transfer changed the source list')});
+  chat.begin(room,lens);
+  await chat.attach(new File(['new'],'Failed.txt',{type:'text/plain'}));
+  await assert.rejects(chat.ask('Yes.'),/Synthetic transfer interrupted/);
+  chat.pendingTransfer.attachedAt -= 120000;
+  assert.match(chat.render(),/Failed\.txt.*waiting to retry.*2 minutes ago/);
+  await chat.ask('Never mind.');
+  assert.match(chat.messages.at(-1).text,/Transfer dismissed.*Source inspector/);
+  assert.equal(chat.pendingTransfer,null);
+  assert.equal(attempts,1);
+  assert.deepEqual(chat.host.hostedItems,[saved]);
 });
 
 test('An edit grant confirmed in a chat cannot authorize a proposal made under a suggest grant',async t=>{
