@@ -1,0 +1,162 @@
+{
+  "runtimeSha256": {
+    "src/source-conversation-ui.js": "a6d71aeb2fe3e1b7319c5e2dad43aa47672b2f6c048dca3b9f8359c95aac645d"
+  },
+  "phoneSizePages": {
+    "assets": "Pages",
+    "ref": "4d5cdda",
+    "viewport": [
+      393,
+      852
+    ],
+    "dismissed": [
+      {
+        "words": "remove old file",
+        "name": "Old poster.png",
+        "before": "Upload to Atlas storage?\n\n“Old poster.png” is waiting for confirmation. You attached it 2 minutes ago.\n\nIt will use your storage allotment and stay unpublished. Say “yes” to upload, or tell me to drop it.",
+        "reply": "The Atlas\nUpload dismissed. The file stayed on this device."
+      },
+      {
+        "words": "drop it",
+        "name": "Pending poster 2.png",
+        "before": "Upload to Atlas storage?\n\n“Pending poster 2.png” is waiting for confirmation. You attached it just now.\n\nIt will use your storage allotment and stay unpublished. Say “yes” to upload, or tell me to drop it.",
+        "reply": "The Atlas\nUpload dismissed. The file stayed on this device."
+      },
+      {
+        "words": "never mind",
+        "name": "Pending poster 3.png",
+        "before": "Upload to Atlas storage?\n\n“Pending poster 3.png” is waiting for confirmation. You attached it just now.\n\nIt will use your storage allotment and stay unpublished. Say “yes” to upload, or tell me to drop it.",
+        "reply": "The Atlas\nUpload dismissed. The file stayed on this device."
+      },
+      {
+        "words": "calcel",
+        "name": "Pending poster 4.png",
+        "before": "Upload to Atlas storage?\n\n“Pending poster 4.png” is waiting for confirmation. You attached it just now.\n\nIt will use your storage allotment and stay unpublished. Say “yes” to upload, or tell me to drop it.",
+        "reply": "The Atlas\nUpload dismissed. The file stayed on this device."
+      }
+    ],
+    "browserStamp": "4d5cdda6b3331ece77bb38c1953470dd4e3ab799",
+    "initial": "Upload to Atlas storage?\n\n“Old poster.png” is waiting for confirmation. You attached it just now.\n\nIt will use your storage allotment and stay unpublished. Say “yes” to upload, or tell me to drop it.",
+    "blockedReplacement": {
+      "prompt": "Upload to Atlas storage?\n\n“Old poster.png” is waiting for confirmation. You attached it 2 minutes ago.\n\nIt will use your storage allotment and stay unpublished. Say “yes” to upload, or tell me to drop it.",
+      "feedback": "",
+      "reply": "The Atlas\n“Old poster.png” is waiting for confirmation. You attached it 2 minutes ago. Finish it or tell me to drop it before attaching another file."
+    },
+    "failedTransfer": {
+      "pending": "Retry the upload?\n\n“Park poster awaiting retry.png” is waiting to retry. You attached it 2 minutes ago.\n\nSay “retry upload” to continue, or tell me to drop it.",
+      "reply": "The Atlas\nTransfer dismissed. Check the Source inspector for any pending upload.",
+      "remainingFixtureState": "reserved",
+      "inspector": "Park poster awaiting retry.png\nUpload pending · uploaded copy, as of Nov 25, 2026\n\n831 B including preview\n\nCancel pending upload"
+    },
+    "publication": {
+      "face": "Confirmation Receipt cfbf1377 · Atlas Receipt 4ef33258 · Applied Receipt ca7dbeef\n\nReceipt records",
+      "inline": "Confirmation Receipt cfbf1377 · Atlas Receipt 4ef33258 · Applied Receipt ca7dbeef",
+      "expanded": "Receipt records\n\nConfirmation Receipt cfbf137739e5a0e4b3625b0f42d19240b27c8773de672b8ebc190158a8277a38\n\nAtlas Receipt 4ef33258c99fe64ea05e041756faf77262d370b1cdadea1acb6da1fedb1a838e\n\nApplied Receipt ca7dbeef-0000-4000-8000-000000000003",
+      "expected": [
+        "cfbf137739e5a0e4b3625b0f42d19240b27c8773de672b8ebc190158a8277a38",
+        "4ef33258c99fe64ea05e041756faf77262d370b1cdadea1acb6da1fedb1a838e",
+        "ca7dbeef-0000-4000-8000-000000000003"
+      ],
+      "actions": {
+        "upload": 2,
+        "providerRequest": 1,
+        "publish": 1,
+        "delete": 0
+      }
+    },
+    "result": "pass",
+    "interceptedRequests": [
+      {
+        "gateway": "ai-proxy",
+        "action": "session"
+      },
+      {
+        "gateway": "atlas-sources",
+        "action": "list"
+      },
+      {
+        "gateway": "atlas-sources",
+        "action": "upload"
+      },
+      {
+        "gateway": "atlas-sources",
+        "action": "list"
+      },
+      {
+        "gateway": "atlas-sources",
+        "action": "upload"
+      },
+      {
+        "gateway": "ai-proxy",
+        "action": "session"
+      },
+      {
+        "gateway": "ai-proxy",
+        "action": "request"
+      },
+      {
+        "gateway": "atlas-sources",
+        "action": "publish"
+      }
+    ],
+    "stubErrors": [],
+    "browserErrors": []
+  },
+  "fullConversationCheckout": {
+    "checks": [
+      "the disclosed starter grant lets the first private Build request apply in words",
+      "declare by conversation: the Atlas showed all paired dials, the owner edited a dial, and confirmation committed once",
+      "connect and map by conversation: two mock Drive alcoves previewed and projected after owner confirmation",
+      "the named source placement and private publication apply on their spoken requests",
+      "inspectors match the confirmed declaration, source mapping, and placement",
+      "one shared standing grant survives panel reopen and reload, and partial revocation blocks its pending Sources proposal"
+    ],
+    "scope": "Drive room",
+    "assets": "checkout",
+    "grant": "ecd1746f-1498-41cc-97ac-25f6ad81ff61",
+    "pairs": [
+      {
+        "area": "build",
+        "action": "place-piece",
+        "proposal": "5d0be76411290d2f8249993b8eaa822f8cb9ef21c91c4a40a4fa1bbbbe244c96",
+        "confirmation": "c1223539409ab144e928a037da1df9a7d7c5cc05ada2dfc4c10e721d2fea9d0a",
+        "outcome": "681d2a4d363cb07f64bd147893aa04b18e7c9fa0564c332a2726f95b00273af1",
+        "applied": null
+      },
+      {
+        "area": "sources",
+        "action": "declare-upload",
+        "proposal": "32ae1b6a9c435034bcbca2241e8e4ef91437e74f74c570a0f41310944b7ca46c",
+        "confirmation": "ad12c0f9d534618332847099141dab6dc283d08dbdc999b541fc7c188138b294",
+        "outcome": "4c9ff2206ae2b984f9ba7340db0b69950628b65a939110f05d4e40c497bd1446",
+        "applied": "10000000-0000-4000-8000-000000000003"
+      },
+      {
+        "area": "sources",
+        "action": "connect-and-map",
+        "proposal": "1976c327a204722563acb36531dd7fc267ef017cfc4937d4ae98dbd70fdcd22b",
+        "confirmation": "4cc3d1c9b2eb04a5402ca529107d615c0f3cdfd2d47f81bb6bfd5e1d0a61628a",
+        "outcome": "e0a3f906c585f0522f261b215992de6881f73e9539406388b4fc4a579a68941a",
+        "applied": "source:b3923883e0c9355fc69c28e12d29a7eb52da5b93ad7d2bd4e958172a5d7af6f7"
+      },
+      {
+        "area": "sources",
+        "action": "place-source",
+        "proposal": "56d4e4664ae69ac71ca482beaf3226ebe77c3761d96471a1cd86e66cca53dbaf",
+        "confirmation": "dd6db8bf15ba881da4064a504a369d2ca5f9e95f680b8bfc5db562c64b834970",
+        "outcome": "c1bf7f53ea260d44387cbe5abd332e04de164b4b009b808705030d1f7168b7de",
+        "applied": null
+      },
+      {
+        "area": "sources",
+        "action": "publish-draft",
+        "proposal": "38260d6fe1bed7b87772c0111494404ae68d51b18ec5325f64ffbf36db556d56",
+        "confirmation": "99b2203fae2b25656813a93c0d60a874b6673776e2d5bac61ac60abd9be70ccb",
+        "outcome": "80b53735ee0b0205ade530d790ad4a8798636e17614707e2293f2ce2c29ef0c9",
+        "applied": "builder:5ce3c61b0a9230d3e2a34566302f99cc8a78b6878090655f2dd830efb9a0b449"
+      }
+    ],
+    "syntheticDeclaration": "10000000-0000-4000-8000-000000000003",
+    "paidCalls": 0
+  }
+}
