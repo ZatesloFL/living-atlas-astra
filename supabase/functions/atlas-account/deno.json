@@ -1,0 +1,5 @@
+{
+  "imports": {"jose": "npm:jose@6.3.1"},
+  "compilerOptions": {"checkJs": false, "strict": true},
+  "nodeModulesDir": "none"
+}
