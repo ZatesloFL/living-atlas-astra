@@ -21,6 +21,26 @@ async function installRoutes(context, bytes, proof) {
   const usage=()=>({allotmentBytes:1000000000,usedBytes:item&&item.state!=='deleted'?bytes.length:0,reservedBytes:0});
   const cors={'access-control-allow-origin':origin,'access-control-allow-methods':'POST, OPTIONS',
     'access-control-allow-headers':'authorization, content-type, x-atlas-upload'};
+  const liveCalls=new WeakMap(),completed=[];
+  if(live)context.on('requestfailed', request=>{
+    const call=liveCalls.get(request);
+    if(call)call.failure=request.failure()?.errorText;
+  });
+  if(live)context.on('response', response=>{
+    const call=liveCalls.get(response.request());
+    if(!call)return;
+    call.status=response.status();
+    if(!response.ok()){
+      completed.push(response.json().then(({code})=>{if(typeof code==='string')call.code=code;}).catch(()=>{}));
+      return;
+    }
+    if(call.gateway!=='atlas-sources'||!['upload','publish','delete'].includes(call.action))return;
+    completed.push(response.json().then(data=>{
+      call.record={id:data.item.id,state:data.item.state,sha256:data.item.sha256,
+        snapshotReceiptId:data.item.snapshotReceiptId,declarationReceiptId:data.item.declarationReceiptId,
+        modelMeasurements:data.item.modelMeasurements,usage:data.usage};
+    }).catch(error=>proof.errors.push('Live '+call.action+' result: '+error.name)));
+  });
   await context.route('**/*',async route=>{
     const request=route.request(),url=new URL(request.url());
     try {
@@ -33,20 +53,13 @@ async function installRoutes(context, bytes, proof) {
       const path=/^\/functions\/v1\/(ai-proxy|atlas-sources)\/(\w+)$/.exec(url.pathname);
       assert(url.origin===edge&&path,'Unexpected network destination '+url.origin+url.pathname);
       const [,gateway,action]=path;
-      if(request.method()==='OPTIONS')return await route.fulfill({status:204,headers:cors});
+      if(request.method()==='OPTIONS')return live?await route.continue():await route.fulfill({status:204,headers:cors});
       assert.equal(request.method(),'POST');
       assert(gateway!=='ai-proxy'||action==='session','A 3D model must never request AI assessment');
       const call={gateway,action};proof.calls.push(call);
       if(live){
-        const response=await route.fetch({maxRedirects:0,timeout:90000});
-        call.status=response.status();
-        if(gateway==='atlas-sources'&&['upload','publish','delete'].includes(action)&&response.ok()) {
-          const data=await response.json();
-          call.record={id:data.item.id,state:data.item.state,sha256:data.item.sha256,
-            snapshotReceiptId:data.item.snapshotReceiptId,declarationReceiptId:data.item.declarationReceiptId,
-            modelMeasurements:data.item.modelMeasurements,usage:data.usage};
-        }
-        return await route.fulfill({response});
+        liveCalls.set(request,call);
+        return await route.continue();
       }
       const json=data=>route.fulfill({status:200,headers:cors,json:data});
       if(gateway==='ai-proxy')return await json({holder,session,expiresAt:new Date(Date.now()+180000).toISOString()});
@@ -80,6 +93,7 @@ async function installRoutes(context, bytes, proof) {
       return await json({item,usage:usage()});
     }catch(error){proof.errors.push(error.message.replace(/Bearer\s+[a-f\d]{64}/gi,'Bearer [redacted]'));await route.abort().catch(()=>{});}
   });
+  return ()=>Promise.all(completed);
 }
 
 async function selectModelInCanvas(page, room, block) {
@@ -115,9 +129,10 @@ async function selectModelInCanvas(page, room, block) {
   const proof={served,live,assetBytes:bytes.length,calls:[],errors:[]};
   if(evidenceDir)await mkdir(evidenceDir,{recursive:true});
   const browser=await chromium.launch({executablePath:process.env.ATLAS_CHROMIUM||'/usr/bin/chromium',
+    ...(process.env.ATLAS_TEST_PROXY?{proxy:{server:process.env.ATLAS_TEST_PROXY}}:{}),
     args:['--no-sandbox','--enable-unsafe-swiftshader',...(process.env.ATLAS_TEST_SPKI?['--ignore-certificate-errors-spki-list='+process.env.ATLAS_TEST_SPKI]:[])]});
   const context=await browser.newContext({viewport:{width:393,height:852},hasTouch:true,isMobile:true,serviceWorkers:'block',reducedMotion:'reduce'});
-  await installRoutes(context,bytes,proof);
+  const collectLiveCalls=await installRoutes(context,bytes,proof);
   const page=await context.newPage();
   let subject;
   page.setDefaultTimeout(23000);
@@ -249,6 +264,15 @@ async function selectModelInCanvas(page, room, block) {
     }
     proof.build=await page.evaluate(()=>atlasDiagnostics().build);
     if(process.env.ATLAS_EXPECT_STAMP)assert.equal(proof.build,process.env.ATLAS_EXPECT_STAMP);
+    await collectLiveCalls();
+    if(live){
+      const uploaded=proof.calls.find(call=>call.action==='upload')?.record;
+      const declared=proof.calls.find(call=>call.action==='publish')?.record;
+      assert.equal(uploaded?.usage.usedBytes,bytes.length);
+      assert.equal(uploaded.sha256,createHash('sha256').update(bytes).digest('hex'));
+      assert.equal(declared?.declarationReceiptId,proof.receipts[0].domainReceipt);
+      if(proof.removed)assert.equal(proof.calls.find(call=>call.action==='delete')?.record?.usage.usedBytes,0);
+    }
     assert.deepEqual(proof.errors,[]);
     proof.result='pass';
   }catch(error){
@@ -266,6 +290,7 @@ async function selectModelInCanvas(page, room, block) {
     },subject).catch(()=>null);
     await shot('failure').catch(()=>{});throw error;
   }finally{
+    await collectLiveCalls();
     if(evidenceDir)await writeFile(resolve(evidenceDir,'evidence.json'),JSON.stringify(proof,null,2)+'\n');
     console.log(JSON.stringify(proof));
     await browser.close();

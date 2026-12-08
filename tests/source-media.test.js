@@ -4,7 +4,7 @@ import {ROOMS,createLens} from '../src/data.js';
 import {blockHTML} from '../src/block-renderer.js';
 import {heroHTML} from '../src/presentation.js';
 import {formatRecordDate} from '../src/record-display.js';
-import {configureSourceMedia,readHostedPhotoPreview,sourceBadgeHTML,videoReference,videoReferenceHTML} from '../src/source-media.js';
+import {configureSourceMedia,readHostedModel,readHostedPhotoPreview,sourceBadgeHTML,videoReference,videoReferenceHTML} from '../src/source-media.js';
 
 const l={...createLens(),profileId:'media-owner',depth:'Deep'};
 const source={sourceId:'test-source',itemId:'test-item',label:'Source fixture',rights:'rights-reserved',mode:'live',status:'ready'};
@@ -69,5 +69,36 @@ test('3D requests only the sized hosted preview after checking current source ri
   assert.deepEqual(calls,[]);
   assert.equal(await readHostedPhotoPreview(hosted,ROOMS.studio,l),bytes);
   assert.deepEqual(calls,[{placeId:ROOMS.studio.id,sourceId:'test-source',itemId:'test-item',variant:'preview',signal:undefined}]);
+ } finally {configureSourceMedia();}
+});
+
+test('Hosted model redraw retries transfer contention and stops when the scene loses access',async()=>{
+ const hosted={...block,type:'model',sourceMedia:{kind:'model'},source:{...source,kind:'upload',owner:'media-owner'}};
+ const bytes=new Blob(['model fixture'],{type:'model/gltf-binary'});
+ const busy=Object.assign(new Error('Transfer pending'),{code:'TRANSFER_PENDING'});
+ let reads=0;
+ configureSourceMedia({fetchBytes:async ({variant})=>{
+  assert.equal(variant,'original');
+  if(++reads===1)throw busy;
+  return bytes;
+ }});
+ try {
+  assert.equal(await readHostedModel(hosted,ROOMS.studio,l),bytes);
+  assert.equal(reads,2);
+  const controller=new AbortController();
+  configureSourceMedia({fetchBytes:async ()=>{
+   reads++;
+   controller.abort();
+   throw busy;
+  }});
+  await assert.rejects(readHostedModel(hosted,ROOMS.studio,l,{signal:controller.signal}),{name:'AbortError'});
+  assert.equal(reads,3);
+  configureSourceMedia({fetchBytes:async ()=>{reads++;throw Object.assign(new Error('Deleted'),{code:'MEDIA_UNAVAILABLE'});}});
+  await assert.rejects(readHostedModel(hosted,ROOMS.studio,l),/Deleted/);
+  assert.equal(reads,4);
+  let allowed=true;
+  configureSourceMedia({canRead:()=>allowed,fetchBytes:async ()=>{reads++;allowed=false;throw busy;}});
+  await assert.rejects(readHostedModel(hosted,ROOMS.studio,l),/unavailable/);
+  assert.equal(reads,5);
  } finally {configureSourceMedia();}
 });

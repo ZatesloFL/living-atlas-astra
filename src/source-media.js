@@ -158,12 +158,25 @@ export async function readHostedPhotoPreview(block,room,lens,{signal}={}){
 }
 
 export async function readHostedModel(block,room,lens,{signal}={}){
- if(block?.type!=='model'||block.sourceMedia?.kind!=='model'||!isUploadSource(block.source)||
-    sourceStateMessage(block)||!sourceVisible(block,room,lens))throw new Error('The hosted model is unavailable.');
+ const readable=()=>block?.type==='model'&&block.sourceMedia?.kind==='model'&&isUploadSource(block.source)&&
+   !sourceStateMessage(block)&&sourceVisible(block,room,lens);
+ if(!readable())throw new Error('The hosted model is unavailable.');
  const {sourceId,itemId}=block.source;
- const bytes=await fetchSourceBytes({placeId:room.id,sourceId,itemId},'original',signal);
- if(!/^model\/gltf(?:-binary|\+json)$/i.test(bytes.type))throw new Error('The hosted model type is unavailable.');
- return bytes;
+ const attribution={placeId:room.id,sourceId,itemId};
+ const read=async()=>{
+  if(!readable())throw new Error('The hosted model is unavailable.');
+  const bytes=await fetchSourceBytes(attribution,'original',signal);
+  if(!/^model\/gltf(?:-binary|\+json)$/i.test(bytes.type))throw new Error('The hosted model type is unavailable.');
+  return bytes;
+ };
+ // A redraw can overlap a still-finishing read. The gateway uses the same
+ // lock for reads and deletion, so retry only contention, then recheck rights.
+ for(const delay of [250,650]){
+  try{return await read();}catch(error){if(error.code!=='TRANSFER_PENDING')throw error;}
+  signal?.throwIfAborted();
+  await new Promise(resolve=>setTimeout(resolve,delay));
+ }
+ return read();
 }
 
 const roots=new WeakMap();
