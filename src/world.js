@@ -19,6 +19,8 @@ import { ROOMS, EDGES, DISTRICTS } from './data.js';
 import {drawModel} from './world-models.js';
 import {withinSceneBounds} from './world-bounds.js';
 import { visibleEdge, roomVisible } from './rules.js';
+import {placeStage,stageMotionAllowed} from './stage-presets.js';
+import {stageSurface,stageMaterial,stageGeometry} from './stage-materials.js';
 const geo={box:new THREE.BoxGeometry(1,1,1),cylinder:new THREE.CylinderGeometry(1,1,1,10),cone:new THREE.ConeGeometry(1,1,9),orb:new THREE.IcosahedronGeometry(1,1),diamond:new THREE.OctahedronGeometry(1,0),ring:new THREE.TorusGeometry(1,.035,6,36),sphere:new THREE.SphereGeometry(1,12,8)};
 const material={
   ghost:new THREE.MeshBasicMaterial({color:0x8b929c,transparent:true,opacity:.2,wireframe:true,depthWrite:false}),
@@ -40,7 +42,6 @@ const stoneTexture=new THREE.CanvasTexture(stoneCanvas);stoneTexture.wrapS=stone
 material.ground=new THREE.MeshStandardMaterial({color:0xffffff,map:stoneTexture,roughness:.96});
 function random(seed){let a=seed;return()=>{a=(a*1664525+1013904223)>>>0;return a/4294967296;};}
 const pose=new THREE.Object3D();
-const makersSun=new THREE.Color(0xffdfad),commonsSun=new THREE.Color(0xd2e6c3);
 function physicalHallEntry(path){
   const entry=hallEntry(path.to);
   return entry?.id===path.id?entry:path;
@@ -51,7 +52,11 @@ export class World {
     this.draftSubjects=new Map();
     this.kind=kind;this.hall=hallRoom(kind);this.lens=lens;this.reduced=reduced;this.scene=new THREE.Scene();this.scene.background=new THREE.Color('#172739');this.scene.fog=new THREE.FogExp2('#263b48',.018);
     this.labels=[];this.batches=new Map();this.colliders=[];this.solids=[];this.subjectBounds=new Map();this.pickables=[];this.animated=[];this.dynamicResources=[];this.edgeObjects=[];this.granted=new Set();this.trees=0;this.portalSurfaces=[];this.groundBands=[];
-    this.scene.add(new THREE.HemisphereLight(0xb5cdec,0x536452,1.3));
+    this.stageUniforms={time:{value:0},motion:{value:0}};this.material={...material};
+    for(const name of ['stone','wood','ground','leaf']){this.material[name]=stageMaterial(material[name],this.stageUniforms);this.dynamicResources.push(this.material[name]);}
+    // The atlas includes ground variation; do not sample the old noise map too.
+    this.material.ground.map=null;
+    this.hemisphere=new THREE.HemisphereLight(0xb5cdec,0x536452,1.3);this.scene.add(this.hemisphere);
     const sun=new THREE.DirectionalLight(0xffdfad,2.2);sun.position.set(-13,23,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-34;sun.shadow.camera.right=34;sun.shadow.camera.top=29;sun.shadow.camera.bottom=-29;sun.shadow.camera.near=1;sun.shadow.camera.far=80;sun.shadow.bias=-.00035;sun.shadow.normalBias=.035;this.scene.add(sun);this.sun=sun;
     this.gate=e=>visibleEdge(e,this.lens);
     const hall=this.hall&&ROOMS[this.hall];
@@ -76,9 +81,23 @@ export class World {
       } else this.history();
     }
     this.renderRooms();this.renderStagedFrontages();drawPresence(this);if(!this.hall)this.particles();this.add('diamond','teal',0,0,0,0,0,0);this.markerIndex=this.batches.get('diamond|teal').items.length-1;this.flush();flushKit(this);flushHallSigns(this);flushBuilderSigns(this);flushCrossingSurfaces(this,stoneTexture);
+    this.setStage(this.hall??Object.keys(ROOMS).find(key=>ROOMS[key].layout?.scene===kind&&ROOMS[key].layout.root));
     this.scene.userData.view={profile:lens.profileId,rooms:this.renderedRooms};this.scene.updateMatrixWorld(true);
   }
-  add(shape,mat,x,y,z,sx=1,sy=1,sz=1,color='#ffffff',id=null,rotation=[0,0,0]){
+  setStage(key){
+    const room=ROOMS[key];if(!room)return false;const preset=placeStage(room,this.lens);
+    if(this.stage===preset&&this.stageRoom===key)return false;this.stage=preset;this.stageRoom=key;
+    this.sun.color.set(preset.key.color);this.sun.intensity=preset.key.intensity;
+    if(!this.hall)this.sun.position.set(...preset.key.position);
+    this.hemisphere.color.set(preset.ambient.sky);this.hemisphere.groundColor.set(preset.ambient.ground);this.hemisphere.intensity=preset.ambient.intensity;
+    this.scene.background.set(preset.fog.color);this.scene.fog=this.hall?null:new THREE.FogExp2(preset.fog.color,preset.fog.density);
+    if(this.sky){this.sky.material.uniforms.horizon.value.set(preset.sky.horizon);this.sky.material.uniforms.zenith.value.set(preset.sky.zenith);this.sky.material.uniforms.night.value=preset.sky.stars;}
+    if(this.stars)this.stars.material.opacity=preset.sky.stars;
+    this.scene.userData.stage={place:key,preset:preset.name,ambientMotion:stageMotionAllowed(preset,this.lens,{reduced:this.reduced,interior:!!this.hall})};
+    return true;
+  }
+  add(shape,mat,x,y,z,sx=1,sy=1,sz=1,color='#ffffff',id=null,rotation=[0,0,0],presentation={}){
+    const surface=presentation.surface??stageSurface(mat,{sx,sy,sz,id,color}),sway=presentation.motion==='sway'?.025:0;
     if(this.placement){
       const p=this.transform(x,y,z);x=p.x;y=p.y;z=p.z;const scale=this.placement.scale;sx*=scale;sy*=scale;sz*=scale;
       const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(...rotation)).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),this.placement.facing));const e=new THREE.Euler().setFromQuaternion(q);rotation=[e.x,e.y,e.z];
@@ -87,7 +106,7 @@ export class World {
     if(shape==='cone'&&mat==='leaf')shape='orb';
     if(mat==='wood'||shape==='cone'&&mat==='metal')mat='stone'; // shared rough fixture surface, retaining per-instance colors
     const key=shape+'|'+mat;let batch=this.batches.get(key);if(!batch){batch={shape,mat,items:[]};this.batches.set(key,batch);}
-    batch.items.push({x,y,z,sx,sy,sz,color,id,rotation});
+    batch.items.push({x,y,z,sx,sy,sz,color,id,rotation,surface,sway});
     if(mat!=='ghost'&&(id||['stone','wood','metal','glass','leaf'].includes(mat))){
       if(!geo[shape].boundingBox)geo[shape].computeBoundingBox();pose.position.set(x,y,z);pose.scale.set(sx,sy,sz);pose.rotation.set(...rotation);pose.updateMatrix();
       const bounds=geo[shape].boundingBox.clone().applyMatrix4(pose.matrix);
@@ -123,7 +142,7 @@ export class World {
     }
   }
   renderRooms(){
-    this.geometry=geo;this.material=material;this.renderedRooms=[];
+    this.geometry=geo;this.renderedRooms=[];
     const visible=(id,lens)=>roomVisible(id,lens)&&!EDGES.some(e=>e.to===id&&visibleEdge(e,lens).state==='hidden');
     for(const [id,original] of Object.entries(ROOMS)){
       const insideHall=id===this.hall;
@@ -195,7 +214,9 @@ export class World {
     const glowBatches=[];
     for(const batch of this.batches.values()){
       if(['teal','amber','blue','pink'].includes(batch.mat)&&!(batch.shape==='diamond'&&batch.mat==='teal')){glowBatches.push(batch);continue;}
-      const mesh=new THREE.InstancedMesh(geo[batch.shape],material[batch.mat],batch.items.length);
+      const surface=this.material[batch.mat],geometry=surface.userData.stage?stageGeometry(geo[batch.shape],batch.items):geo[batch.shape];
+      if(geometry!==geo[batch.shape])this.dynamicResources.push(geometry);
+      const mesh=new THREE.InstancedMesh(geometry,surface,batch.items.length);
       mesh.castShadow=['stone','wood','leaf','metal'].includes(batch.mat);mesh.receiveShadow=!['glass','teal','amber','blue','pink'].includes(batch.mat);
       mesh.userData.ids=[];
       batch.items.forEach((p,i)=>{pose.position.set(p.x,p.y,p.z);pose.scale.set(p.sx,p.sy,p.sz);pose.rotation.set(...p.rotation);pose.updateMatrix();mesh.setMatrixAt(i,pose.matrix);mesh.setColorAt(i,new THREE.Color(p.color));mesh.userData.ids[i]=p.id;});
@@ -207,7 +228,7 @@ export class World {
   tree(x,z,size=1,seed=1){
     const r=random(seed*174+23),y=1.6*size;
     this.add('cylinder','wood',x,y,z,.2*size,3.2*size,.22*size,'#746452');
-    for(let i=0;i<3;i++){const a=i*2.1+r(),s=(.9+r()*.5)*size;this.add('orb','leaf',x+Math.sin(a)*size*.85,3.5*size+r()*.4,z+Math.cos(a)*size*.7,s*1.35,s*.65,s,['#477b6b','#628967','#385e5f'][i]);}
+    for(let i=0;i<3;i++){const a=i*2.1+r(),s=(.9+r()*.5)*size;this.add('orb','leaf',x+Math.sin(a)*size*.85,3.5*size+r()*.4,z+Math.cos(a)*size*.7,s*1.35,s*.65,s,['#477b6b','#628967','#385e5f'][i],null,[0,0,0],{motion:'sway'});}
     this.add('cylinder','wood',x+.5*size,2.45*size,z,.12*size,1.65*size,.13*size,'#75664f',null,[0,0,-.65]);
     this.block(x,z,.5*size,.5*size);this.trees++;
   }
@@ -217,13 +238,13 @@ export class World {
     this.box(6,-.46,0,90,.8,85,'#303f43');
     const r=random(317);
     for(let i=0;i<34;i++){const a=i/34*Math.PI*2,rr=34+r()*10;this.add('cone','stone',Math.cos(a)*rr,-.7,Math.sin(a)*rr,4+r()*5,5+r()*9,4+r()*4,i%2?'#304e52':'#2a424e');}
-    // A procedural night sky. No downloaded textures or models.
+    // A procedural sky; the current Place supplies the palette and starlight.
     const pts=[];for(let i=0;i<210;i++){const a=r()*Math.PI*2,el=r()*1.3+.1,rr=72;pts.push(Math.cos(a)*Math.cos(el)*rr,Math.sin(el)*rr,Math.sin(a)*Math.cos(el)*rr);}
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));const m=new THREE.PointsMaterial({color:'#bed5dc',size:.1,transparent:true,opacity:.7,fog:false});this.scene.add(new THREE.Points(g,m));this.dynamicResources.push(g,m);
-    const skyGeometry=new THREE.SphereGeometry(90,24,12),skyMaterial=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 p;void main(){float h=normalize(p).y;vec3 horizon=vec3(.035,.055,.07),zenith=vec3(.005,.01,.025);float a=pow(max(0.,h),.48);vec3 c=mix(horizon,zenith,a);float moon=smoothstep(.99972,.99983,dot(normalize(p),normalize(vec3(-28.,33.,-52.))));c+=vec3(3.6,3.4,2.8)*moon;gl_FragColor=vec4(c,1.);}'});const sky=new THREE.Mesh(skyGeometry,skyMaterial);this.scene.add(sky);this.dynamicResources.push(skyGeometry,skyMaterial);
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));const m=new THREE.PointsMaterial({color:'#bed5dc',size:.1,transparent:true,opacity:.7,fog:false});this.stars=new THREE.Points(g,m);this.scene.add(this.stars);this.dynamicResources.push(g,m);
+    const skyGeometry=new THREE.SphereGeometry(90,24,12),skyMaterial=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{horizon:{value:new THREE.Color()},zenith:{value:new THREE.Color()},night:{value:0}},vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 p;uniform vec3 horizon,zenith;uniform float night;void main(){float h=normalize(p).y;float a=pow(max(0.,h),.55);vec3 c=mix(horizon,zenith,a);float moon=smoothstep(.99972,.99983,dot(normalize(p),normalize(vec3(-28.,33.,-52.))));c+=vec3(3.6,3.4,2.8)*moon*night;gl_FragColor=vec4(c,1.);}'});this.sky=new THREE.Mesh(skyGeometry,skyMaterial);this.scene.add(this.sky);this.dynamicResources.push(skyGeometry,skyMaterial);
   }
   floor(x,z,w,d,c){this.box(x,-.028,z,w,.1,d,c,'ground');}
-  path(x,z,w,d){this.floor(x,z,w,d,'#536963');this.box(x,.025,z,w-.15,.015,d-.15,'#536963','ground');
+  path(x,z,w,d){this.floor(x,z,w,d,'#a59b82');this.box(x,.025,z,w-.15,.015,d-.15,'#a59b82','ground');
     if(d>w){for(let i=0;i<Math.floor(d/1.5);i++)this.box(x,.04,z-d/2+.6+i*1.5,w-.2,.013,.022,'#8b9b86');}}
   table(x,z,id,c='#a69672'){
     this.box(x,.94,z,2.65,.18,1.3,c,'wood',id);this.box(x,.78,z,2.7,.09,1.35,'#a8b19c','metal',id);
@@ -290,9 +311,8 @@ export class World {
   particles(){
     const r=random(this.kind==='studio'?33:71),count=this.kind==='studio'?95:130,p=new Float32Array(count*3),phase=new Float32Array(count);
     for(let i=0;i<count;i++){p[i*3]=r()*(this.kind==='studio'?45:25)-12;p[i*3+1]=.4+r()*3.8;p[i*3+2]=r()*25-13;phase[i]=r()*Math.PI*2;}
-    this.particleBase=p.slice();this.particlePhase=phase;
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));
-    const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{color:{value:new THREE.Color(this.kind==='studio'?'#e9cf81':'#84cddc')}},vertexShader:'void main(){vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=clamp(36./-p.z,1.,6.);}',fragmentShader:'uniform vec3 color;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(color*2.,pow(max(0.,1.-d),2.)*.65);}'});
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('phase',new THREE.BufferAttribute(phase,1));
+    const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{stageTime:this.stageUniforms.time,stageMotion:this.stageUniforms.motion,color:{value:new THREE.Color(this.kind==='studio'?'#e9cf81':'#84cddc')}},vertexShader:'attribute float phase;uniform float stageTime,stageMotion;void main(){vec3 pos=position;pos.y+=stageMotion*sin(stageTime*.35+phase)*.18;vec4 p=modelViewMatrix*vec4(pos,1.);gl_Position=projectionMatrix*p;gl_PointSize=clamp(36./-p.z,1.,6.);}',fragmentShader:'uniform vec3 color;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(color*2.,pow(max(0.,1.-d),2.)*.65);}'});
     this.dust=new THREE.Points(g,m);this.scene.add(this.dust);this.dynamicResources.push(g,m);
     if(this.fountainLayout){
       const wg=new THREE.BufferGeometry(),v=new Float32Array(48*3);wg.setAttribute('position',new THREE.BufferAttribute(v,3));
@@ -305,14 +325,15 @@ export class World {
   moveMarker(t){if(!this.markerBatch)return;const p=this.markerPoint;pose.position.set(p?.[0]??0,p?2.4+Math.sin(t*1.5)*.08:0,p?.[1]??0);pose.scale.set(p ? .18 : 0,p ? .55 : 0,p ? .18 : 0);pose.rotation.set(0,t*.35,0);pose.updateMatrix();this.markerBatch.setMatrixAt(this.markerIndex,pose.matrix);this.markerBatch.instanceMatrix.needsUpdate=true;}
   update(t,position){
     if(this.markerPoint)this.moveMarker(this.reduced?0:t);
-    if(position&&this.kind==='studio')this.sun.color.copy(makersSun).lerp(commonsSun,THREE.MathUtils.smoothstep(position.x,9,17));
-    const time=this.reduced?0:t;
+    const motion=stageMotionAllowed(this.stage,this.lens,{reduced:this.reduced,interior:!!this.hall});
+    if(this.scene.userData.stage)this.scene.userData.stage.ambientMotion=motion;
+    this.stageUniforms.time.value=t;this.stageUniforms.motion.value=motion?1:0;
+    const time=motion?t:0;
     for(const a of this.animated){
       if(a.type==='agent'){a.object.position.y=a.base+Math.sin(time*.9)*.065;a.object.rotation.y=time*.2;}
       if(a.type==='portal')a.object.material.uniforms.time.value=time;
       if(a.type==='nodes'){for(let i=0;i<16;i++){const x=i%4,z=Math.floor(i/4),h=.18+Math.sin(time*1.4+x*.65+z*.4)*.1;pose.position.set(-.6+x*.4,1.22+h,-.6+z*.4);pose.rotation.set(0,0,0);pose.scale.set(.08,.08,.08);pose.updateMatrix();a.object.setMatrixAt(i,pose.matrix);}a.object.instanceMatrix.needsUpdate=true;}
     }
-    if(!this.reduced&&this.dust){const p=this.dust.geometry.attributes.position;for(let i=0;i<p.count;i++){p.array[i*3+1]=this.particleBase[i*3+1]+Math.sin(time*.35+this.particlePhase[i])*.18;}p.needsUpdate=true;}
     if(this.waterPoints){const p=this.waterPoints.geometry.attributes.position;for(let i=0;i<p.count;i++){const a=i*2.4,f=(time*.4+i/48)%1;p.setXYZ(i,this.fountainLayout.slot[0]+Math.cos(a)*f*1.5,1+Math.sin(f*Math.PI)*.85-f*.7,this.fountainLayout.slot[1]+Math.sin(a)*f*1.5);}p.needsUpdate=true;}
   }
   zone(edge,x,z){
