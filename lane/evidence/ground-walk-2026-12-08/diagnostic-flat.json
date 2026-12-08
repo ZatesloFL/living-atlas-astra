@@ -1,0 +1,3656 @@
+{
+  "label": "diagnostic",
+  "diagnostic": "flat",
+  "viewport": {
+    "width": 384,
+    "height": 768
+  },
+  "note": "Controlled real-World walk at 1.88 m. Ambient motion frozen to isolate the ground. Adaptive-on clips replay low-fps tuning inputs through the actual Renderer.adjust; adaptive-before.json separately records the running app with its normal adaptive loop. Screenshots and software rendering are not phone frame-time measurements.",
+  "walks": {
+    "square-fixed": {
+      "setup": {
+        "view": {
+          "scene": "square",
+          "room": "square",
+          "start": [
+            0.25,
+            1.88,
+            8
+          ],
+          "heading": 0
+        },
+        "mood": "Daylight",
+        "quality": {
+          "mode": "hdr",
+          "level": 1,
+          "label": "Full bloom",
+          "shadows": true,
+          "dpr": 1,
+          "reason": "Normal startup: highest supported level first.",
+          "firstFramePassed": true
+        },
+        "variant": "flat"
+      },
+      "movie": "diagnostic-flat-square-fixed.mp4",
+      "frames": [
+        {
+          "index": 0,
+          "position": [
+            0.25,
+            1.88,
+            8
+          ],
+          "dpr": 1,
+          "calls": 17,
+          "triangles": 5842,
+          "submitMs": 2,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.6194531943748056,
+            7.712318024000554,
+            7.8609919803610175
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 1,
+          "position": [
+            0.25,
+            1.88,
+            8
+          ],
+          "dpr": 1,
+          "calls": 17,
+          "triangles": 5842,
+          "submitMs": 1.199999999254942,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.6194531943748056,
+            7.712318024000554,
+            7.8609919803610175
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 2,
+          "position": [
+            0.25,
+            1.88,
+            8
+          ],
+          "dpr": 1,
+          "calls": 17,
+          "triangles": 5842,
+          "submitMs": 0.900000000372529,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.6194531943748056,
+            7.712318024000554,
+            7.8609919803610175
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 3,
+          "position": [
+            0.25,
+            1.88,
+            8
+          ],
+          "dpr": 1,
+          "calls": 17,
+          "triangles": 5842,
+          "submitMs": 1,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.6194531943748056,
+            7.712318024000554,
+            7.8609919803610175
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 4,
+          "position": [
+            0.25,
+            1.88,
+            8
+          ],
+          "dpr": 1,
+          "calls": 17,
+          "triangles": 5842,
+          "submitMs": 0.900000000372529,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.6194531943748056,
+            7.712318024000554,
+            7.8609919803610175
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 5,
+          "position": [
+            0.25,
+            1.88,
+            8
+          ],
+          "dpr": 1,
+          "calls": 17,
+          "triangles": 5842,
+          "submitMs": 0.8999999994412065,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.6194531943748056,
+            7.712318024000554,
+            7.8609919803610175
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 6,
+          "position": [
+            0.25,
+            1.88,
+            7.88
+          ],
+          "dpr": 1,
+          "calls": 17,
+          "triangles": 5842,
+          "submitMs": 0.900000000372529,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.607676976374079,
+            7.592397131136648,
+            7.7412453911204615
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 7,
+          "position": [
+            0.25,
+            1.88,
+            7.76
+          ],
+          "dpr": 1,
+          "calls": 17,
+          "triangles": 5842,
+          "submitMs": 0.8999999994412065,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.595900758373352,
+            7.472476238272744,
+            7.6214988018799055
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 8,
+          "position": [
+            0.25,
+            1.88,
+            7.64
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 1.1000000005587935,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.5841245403726254,
+            7.352555345408838,
+            7.5017522126393485
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 9,
+          "position": [
+            0.25,
+            1.88,
+            7.52
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 0.7999999998137355,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.5723483223718984,
+            7.232634452544934,
+            7.3820056233987925
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 10,
+          "position": [
+            0.25,
+            1.88,
+            7.4
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 1.099999999627471,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.5605721043711713,
+            7.11271355968103,
+            7.262259034158237
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 11,
+          "position": [
+            0.25,
+            1.88,
+            7.28
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 1.1000000005587935,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.5487958863704443,
+            6.992792666817126,
+            7.142512444917681
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 12,
+          "position": [
+            0.25,
+            1.88,
+            7.16
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 0.900000000372529,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.5370196683697177,
+            6.87287177395322,
+            7.022765855677124
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 13,
+          "position": [
+            0.25,
+            1.88,
+            7.04
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 0.8000000007450581,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.5252434503689907,
+            6.7529508810893155,
+            6.903019266436568
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 14,
+          "position": [
+            0.25,
+            1.88,
+            6.92
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 0.7999999998137355,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.5134672323682645,
+            6.63302998822541,
+            6.783272677196012
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 15,
+          "position": [
+            0.25,
+            1.88,
+            6.8
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 0.7999999998137355,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.501691014367537,
+            6.513109095361505,
+            6.663526087955456
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 16,
+          "position": [
+            0.25,
+            1.88,
+            6.68
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 0.6999999992549419,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.48991479636681,
+            6.3931882024975994,
+            6.543779498714899
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 17,
+          "position": [
+            0.25,
+            1.88,
+            6.5600000000000005
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 1.2000000001862645,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.478138578366084,
+            6.273267309633695,
+            6.424032909474344
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 18,
+          "position": [
+            0.25,
+            1.88,
+            6.4399999999999995
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 1.2999999998137355,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.4663623603653564,
+            6.153346416769789,
+            6.304286320233787
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 19,
+          "position": [
+            0.25,
+            1.88,
+            6.32
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 0.7999999998137355,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.4545861423646294,
+            6.033425523905887,
+            6.184539730993232
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 20,
+          "position": [
+            0.25,
+            1.88,
+            6.2
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 0.7000000001862645,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.442809924363903,
+            5.913504631041981,
+            6.064793141752675
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 21,
+          "position": [
+            0.25,
+            1.88,
+            6.08
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 0.7999999998137355,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.431033706363176,
+            5.793583738178077,
+            5.945046552512119
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 22,
+          "position": [
+            0.25,
+            1.88,
+            5.96
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 0.6999999992549419,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.4192574883624487,
+            5.673662845314171,
+            5.825299963271563
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 23,
+          "position": [
+            0.25,
+            1.88,
+            5.84
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 1,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.4074812703617217,
+            5.553741952450267,
+            5.705553374031007
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 24,
+          "position": [
+            0.25,
+            1.88,
+            5.720000000000001
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 0.7999999998137355,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.3957050523609955,
+            5.4338210595863625,
+            5.585806784790452
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 25,
+          "position": [
+            0.25,
+            1.88,
+            5.6
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 0.8999999994412065,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.3839288343602685,
+            5.313900166722457,
+            5.466060195549894
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 26,
+          "position": [
+            0.25,
+            1.88,
+            5.48
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 1.1000000005587935,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.372152616359542,
+            5.193979273858552,
+            5.346313606309339
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 27,
+          "position": [
+            0.25,
+            1.88,
+            5.36
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 1,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.360376398358815,
+            5.074058380994648,
+            5.226567017068783
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 28,
+          "position": [
+            0.25,
+            1.88,
+            5.24
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 0.900000000372529,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.348600180358088,
+            4.954137488130742,
+            5.106820427828227
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 29,
+          "position": [
+            0.25,
+            1.88,
+            5.12
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 1.7999999998137355,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.3368239623573603,
+            4.834216595266836,
+            4.98707383858767
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 30,
+          "position": [
+            0.25,
+            1.88,
+            5
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 2.5,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.325047744356634,
+            4.714295702402932,
+            4.867327249347114
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 31,
+          "position": [
+            0.25,
+            1.88,
+            4.88
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 0.7000000001862645,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.313271526355907,
+            4.594374809539028,
+            4.747580660106558
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 32,
+          "position": [
+            0.25,
+            1.88,
+            4.76
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 0.5,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.3014953083551806,
+            4.474453916675124,
+            4.627834070866002
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 33,
+          "position": [
+            0.25,
+            1.88,
+            4.640000000000001
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 0.599999999627471,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.2897190903544535,
+            4.354533023811218,
+            4.508087481625446
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 34,
+          "position": [
+            0.25,
+            1.88,
+            4.52
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 1,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.2779428723537265,
+            4.234612130947312,
+            4.388340892384889
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 35,
+          "position": [
+            0.25,
+            1.88,
+            4.4
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 0.8999999994412065,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.2661666543529995,
+            4.1146912380834095,
+            4.268594303144334
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 36,
+          "position": [
+            0.25,
+            1.88,
+            4.28
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 0.5,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.254390436352273,
+            3.994770345219504,
+            4.148847713903778
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 37,
+          "position": [
+            0.25,
+            1.88,
+            4.16
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 1,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.242614218351546,
+            3.874849452355598,
+            4.029101124663221
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 38,
+          "position": [
+            0.25,
+            1.88,
+            4.04
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 0.6000000005587935,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.2308380003508193,
+            3.754928559491694,
+            3.9093545354226653
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 39,
+          "position": [
+            0.25,
+            1.88,
+            3.92
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 0.5,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.219061782350092,
+            3.6350076666277893,
+            3.7896079461821093
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 40,
+          "position": [
+            0.25,
+            1.88,
+            3.8
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 0.599999999627471,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.207285564349365,
+            3.5150867737638847,
+            3.6698613569415532
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 41,
+          "position": [
+            0.25,
+            1.88,
+            3.8
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 0.7000000001862645,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.207285564349365,
+            3.5150867737638847,
+            3.6698613569415532
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 42,
+          "position": [
+            0.25,
+            1.88,
+            3.8
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 0.8000000007450581,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.207285564349365,
+            3.5150867737638847,
+            3.6698613569415532
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 43,
+          "position": [
+            0.25,
+            1.88,
+            3.8
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 0.599999999627471,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.207285564349365,
+            3.5150867737638847,
+            3.6698613569415532
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 44,
+          "position": [
+            0.25,
+            1.88,
+            3.8
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 0.900000000372529,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.207285564349365,
+            3.5150867737638847,
+            3.6698613569415532
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 45,
+          "position": [
+            0.25,
+            1.88,
+            3.8
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 5842,
+          "submitMs": 0.7000000001862645,
+          "viewProjection": [
+            3.021670387229802,
+            0,
+            0,
+            0,
+            0,
+            1.5076446778331636,
+            0.06504878648956394,
+            0.0649542388347826,
+            0,
+            0.09813515000605728,
+            -0.9993407738658736,
+            -0.9978882436713011,
+            -0.7554175968074505,
+            -3.207285564349365,
+            3.5150867737638847,
+            3.6698613569415532
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        }
+      ]
+    },
+    "commons-fixed": {
+      "setup": {
+        "view": {
+          "scene": "studio",
+          "room": "commons",
+          "start": [
+            14.2,
+            1.88,
+            1.1
+          ],
+          "heading": -1.5707963267948966
+        },
+        "mood": "Daylight",
+        "quality": {
+          "mode": "hdr",
+          "level": 1,
+          "label": "Full bloom",
+          "shadows": true,
+          "dpr": 1,
+          "reason": "Normal startup: highest supported level first.",
+          "firstFramePassed": true
+        },
+        "variant": "flat"
+      },
+      "movie": "diagnostic-flat-commons-fixed.mp4",
+      "frames": [
+        {
+          "index": 0,
+          "position": [
+            14.2,
+            1.88,
+            1.1
+          ],
+          "dpr": 1,
+          "calls": 17,
+          "triangles": 12968,
+          "submitMs": 0.7000000001862645,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952787,
+            -1.440852864240334,
+            -14.473047155821845,
+            -14.29212702914187
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 1,
+          "position": [
+            14.2,
+            1.88,
+            1.1
+          ],
+          "dpr": 1,
+          "calls": 17,
+          "triangles": 12968,
+          "submitMs": 1,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952787,
+            -1.440852864240334,
+            -14.473047155821845,
+            -14.29212702914187
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 2,
+          "position": [
+            14.2,
+            1.88,
+            1.1
+          ],
+          "dpr": 1,
+          "calls": 17,
+          "triangles": 12968,
+          "submitMs": 0.6999999992549419,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952787,
+            -1.440852864240334,
+            -14.473047155821845,
+            -14.29212702914187
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 3,
+          "position": [
+            14.2,
+            1.88,
+            1.1
+          ],
+          "dpr": 1,
+          "calls": 17,
+          "triangles": 12968,
+          "submitMs": 0.7999999998137355,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952787,
+            -1.440852864240334,
+            -14.473047155821845,
+            -14.29212702914187
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 4,
+          "position": [
+            14.2,
+            1.88,
+            1.1
+          ],
+          "dpr": 1,
+          "calls": 17,
+          "triangles": 12968,
+          "submitMs": 0.7000000001862645,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952787,
+            -1.440852864240334,
+            -14.473047155821845,
+            -14.29212702914187
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 5,
+          "position": [
+            14.2,
+            1.88,
+            1.1
+          ],
+          "dpr": 1,
+          "calls": 17,
+          "triangles": 12968,
+          "submitMs": 0.7999999998137355,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952787,
+            -1.440852864240334,
+            -14.473047155821845,
+            -14.29212702914187
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 6,
+          "position": [
+            14.319999999999999,
+            1.88,
+            1.1
+          ],
+          "dpr": 1,
+          "calls": 17,
+          "triangles": 12968,
+          "submitMs": 0.5,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952787,
+            -1.4290766462396072,
+            -14.592968048685748,
+            -14.411873618382424
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 7,
+          "position": [
+            14.44,
+            1.88,
+            1.1
+          ],
+          "dpr": 1,
+          "calls": 17,
+          "triangles": 12968,
+          "submitMs": 0.7000000001862645,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952787,
+            -1.4173004282388804,
+            -14.712888941549654,
+            -14.531620207622982
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 8,
+          "position": [
+            14.559999999999999,
+            1.88,
+            1.1
+          ],
+          "dpr": 1,
+          "calls": 17,
+          "triangles": 12968,
+          "submitMs": 0.6000000005587935,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952787,
+            -1.4055242102381535,
+            -14.83280983441356,
+            -14.651366796863538
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 9,
+          "position": [
+            14.68,
+            1.88,
+            1.1
+          ],
+          "dpr": 1,
+          "calls": 17,
+          "triangles": 12968,
+          "submitMs": 0.7000000001862645,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952787,
+            -1.3937479922374267,
+            -14.952730727277464,
+            -14.771113386104094
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 10,
+          "position": [
+            14.799999999999999,
+            1.88,
+            1.1
+          ],
+          "dpr": 1,
+          "calls": 17,
+          "triangles": 12968,
+          "submitMs": 0.5,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952787,
+            -1.3819717742366997,
+            -15.072651620141368,
+            -14.89085997534465
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 11,
+          "position": [
+            14.92,
+            1.88,
+            1.1
+          ],
+          "dpr": 1,
+          "calls": 17,
+          "triangles": 12968,
+          "submitMs": 0.7999999998137355,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952787,
+            -1.370195556235973,
+            -15.192572513005272,
+            -15.010606564585206
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 12,
+          "position": [
+            15.04,
+            1.88,
+            1.1
+          ],
+          "dpr": 1,
+          "calls": 17,
+          "triangles": 12968,
+          "submitMs": 0.6999999992549419,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952788,
+            -1.358419338235246,
+            -15.312493405869178,
+            -15.130353153825762
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 13,
+          "position": [
+            15.16,
+            1.88,
+            1.1
+          ],
+          "dpr": 1,
+          "calls": 17,
+          "triangles": 12968,
+          "submitMs": 0.599999999627471,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952788,
+            -1.346643120234519,
+            -15.432414298733084,
+            -15.25009974306632
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 14,
+          "position": [
+            15.28,
+            1.88,
+            1.1
+          ],
+          "dpr": 1,
+          "calls": 17,
+          "triangles": 12968,
+          "submitMs": 0.7999999998137355,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952788,
+            -1.3348669022337922,
+            -15.552335191596987,
+            -15.369846332306874
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 15,
+          "position": [
+            15.399999999999999,
+            1.88,
+            1.1
+          ],
+          "dpr": 1,
+          "calls": 17,
+          "triangles": 12968,
+          "submitMs": 0.7000000001862645,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952788,
+            -1.3230906842330654,
+            -15.672256084460892,
+            -15.48959292154743
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 16,
+          "position": [
+            15.52,
+            1.88,
+            1.1
+          ],
+          "dpr": 1,
+          "calls": 17,
+          "triangles": 12968,
+          "submitMs": 0.6000000005587935,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952788,
+            -1.3113144662323384,
+            -15.792176977324798,
+            -15.609339510787988
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 17,
+          "position": [
+            15.639999999999999,
+            1.88,
+            1.1
+          ],
+          "dpr": 1,
+          "calls": 17,
+          "triangles": 12968,
+          "submitMs": 0.6000000005587935,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952788,
+            -1.2995382482316116,
+            -15.9120978701887,
+            -15.729086100028542
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 18,
+          "position": [
+            15.76,
+            1.88,
+            1.1
+          ],
+          "dpr": 1,
+          "calls": 17,
+          "triangles": 12968,
+          "submitMs": 0.7000000001862645,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952788,
+            -1.2877620302308848,
+            -16.03201876305261,
+            -15.8488326892691
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 19,
+          "position": [
+            15.879999999999999,
+            1.88,
+            1.1
+          ],
+          "dpr": 1,
+          "calls": 17,
+          "triangles": 12968,
+          "submitMs": 0.8000000007450581,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952788,
+            -1.275985812230158,
+            -16.15193965591651,
+            -15.968579278509655
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 20,
+          "position": [
+            16,
+            1.88,
+            1.1
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 12712,
+          "submitMs": 0.6000000005587935,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952788,
+            -1.264209594229431,
+            -16.271860548780417,
+            -16.088325867750214
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 21,
+          "position": [
+            16.119999999999997,
+            1.88,
+            1.0999999999999999
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 12712,
+          "submitMs": 0.7000000001862645,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952787,
+            -1.252433376228704,
+            -16.39178144164432,
+            -16.208072456990767
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 22,
+          "position": [
+            16.24,
+            1.88,
+            1.0999999999999999
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 12712,
+          "submitMs": 1,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952787,
+            -1.2406571582279775,
+            -16.511702334508225,
+            -16.327819046231323
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 23,
+          "position": [
+            16.36,
+            1.88,
+            1.0999999999999999
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 12712,
+          "submitMs": 0.7999999998137355,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952787,
+            -1.2288809402272503,
+            -16.631623227372128,
+            -16.44756563547188
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 24,
+          "position": [
+            16.48,
+            1.88,
+            1.0999999999999999
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 12712,
+          "submitMs": 0.599999999627471,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952787,
+            -1.2171047222265234,
+            -16.751544120236037,
+            -16.56731222471244
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 25,
+          "position": [
+            16.599999999999998,
+            1.88,
+            1.0999999999999999
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 12712,
+          "submitMs": 0.7000000001862645,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952787,
+            -1.2053285042257968,
+            -16.871465013099936,
+            -16.68705881395299
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 26,
+          "position": [
+            16.72,
+            1.88,
+            1.0999999999999999
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 12712,
+          "submitMs": 0.7000000001862645,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952787,
+            -1.1935522862250696,
+            -16.991385905963842,
+            -16.806805403193547
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 27,
+          "position": [
+            16.84,
+            1.88,
+            1.0999999999999999
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 12712,
+          "submitMs": 0.6999999992549419,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952787,
+            -1.181776068224343,
+            -17.11130679882775,
+            -16.926551992434106
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 28,
+          "position": [
+            16.96,
+            1.88,
+            1.0999999999999999
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 12712,
+          "submitMs": 0.7000000001862645,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952787,
+            -1.1699998502236157,
+            -17.231227691691654,
+            -17.046298581674662
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 29,
+          "position": [
+            17.08,
+            1.88,
+            1.0999999999999999
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 12712,
+          "submitMs": 0.7000000001862645,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952788,
+            -1.1582236322228892,
+            -17.351148584555556,
+            -17.166045170915215
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 30,
+          "position": [
+            17.2,
+            1.88,
+            1.0999999999999999
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 12712,
+          "submitMs": 0.599999999627471,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952788,
+            -1.1464474142221623,
+            -17.471069477419466,
+            -17.285791760155774
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 31,
+          "position": [
+            17.32,
+            1.88,
+            1.0999999999999999
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 12712,
+          "submitMs": 0.599999999627471,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952788,
+            -1.1346711962214353,
+            -17.590990370283368,
+            -17.40553834939633
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 32,
+          "position": [
+            17.439999999999998,
+            1.88,
+            1.0999999999999999
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 12712,
+          "submitMs": 0.900000000372529,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952788,
+            -1.1228949782207085,
+            -17.71091126314727,
+            -17.525284938636883
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 33,
+          "position": [
+            17.56,
+            1.88,
+            1.0999999999999999
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 12712,
+          "submitMs": 0.6999999992549419,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952788,
+            -1.1111187602199815,
+            -17.83083215601118,
+            -17.645031527877443
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 34,
+          "position": [
+            17.68,
+            1.88,
+            1.0999999999999999
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 12712,
+          "submitMs": 1,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952788,
+            -1.0993425422192544,
+            -17.950753048875082,
+            -17.764778117118
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 35,
+          "position": [
+            17.799999999999997,
+            1.88,
+            1.0999999999999999
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 12712,
+          "submitMs": 0.7999999998137355,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952788,
+            -1.087566324218528,
+            -18.070673941738985,
+            -17.88452470635855
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 36,
+          "position": [
+            17.919999999999998,
+            1.88,
+            1.0999999999999999
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 12712,
+          "submitMs": 0.6000000005587935,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952788,
+            -1.0757901062178008,
+            -18.19059483460289,
+            -18.004271295599107
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 37,
+          "position": [
+            18.04,
+            1.88,
+            1.0999999999999999
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 12712,
+          "submitMs": 0.7000000001862645,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952788,
+            -1.0640138882170742,
+            -18.310515727466797,
+            -18.124017884839667
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 38,
+          "position": [
+            18.16,
+            1.88,
+            1.0999999999999999
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 12712,
+          "submitMs": 0.6999999992549419,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952788,
+            -1.052237670216347,
+            -18.430436620330703,
+            -18.243764474080223
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 39,
+          "position": [
+            18.28,
+            1.88,
+            1.0999999999999999
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 12712,
+          "submitMs": 0.7000000001862645,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952788,
+            -1.04046145221562,
+            -18.55035751319461,
+            -18.36351106332078
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 40,
+          "position": [
+            18.4,
+            1.88,
+            1.0999999999999999
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 12712,
+          "submitMs": 0.7000000001862645,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952788,
+            -1.0286852342148936,
+            -18.67027840605851,
+            -18.483257652561335
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 41,
+          "position": [
+            18.4,
+            1.88,
+            1.0999999999999999
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 12712,
+          "submitMs": 0.7000000001862645,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952788,
+            -1.0286852342148936,
+            -18.67027840605851,
+            -18.483257652561335
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 42,
+          "position": [
+            18.4,
+            1.88,
+            1.0999999999999999
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 12712,
+          "submitMs": 0.6000000005587935,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952788,
+            -1.0286852342148936,
+            -18.67027840605851,
+            -18.483257652561335
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 43,
+          "position": [
+            18.4,
+            1.88,
+            1.0999999999999999
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 12712,
+          "submitMs": 0.6999999992549419,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952788,
+            -1.0286852342148936,
+            -18.67027840605851,
+            -18.483257652561335
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 44,
+          "position": [
+            18.4,
+            1.88,
+            1.0999999999999999
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 12712,
+          "submitMs": 0.7000000001862645,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952788,
+            -1.0286852342148936,
+            -18.67027840605851,
+            -18.483257652561335
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        },
+        {
+          "index": 45,
+          "position": [
+            18.4,
+            1.88,
+            1.0999999999999999
+          ],
+          "dpr": 1,
+          "calls": 16,
+          "triangles": 12712,
+          "submitMs": 0.6000000005587935,
+          "viewProjection": [
+            3.361262656450631e-16,
+            -0.09813515000605731,
+            0.9993407738658738,
+            0.9978882436713014,
+            8.676076838042434e-19,
+            1.5076446778331638,
+            0.06504878648956396,
+            0.06495423883478262,
+            3.021670387229802,
+            1.089519030617684e-17,
+            -1.109491136592615e-16,
+            -1.1078785041266374e-16,
+            -3.323837425952788,
+            -1.0286852342148936,
+            -18.67027840605851,
+            -18.483257652561335
+          ],
+          "quality": {
+            "mode": "hdr",
+            "level": 1,
+            "label": "Full bloom",
+            "shadows": true,
+            "dpr": 1,
+            "reason": "Normal startup: highest supported level first.",
+            "firstFramePassed": true
+          }
+        }
+      ]
+    }
+  },
+  "errors": []
+}

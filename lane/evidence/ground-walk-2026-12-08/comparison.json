@@ -1,0 +1,124 @@
+{
+  "baseline": "dd0472d",
+  "sourceSha256": "a68f2b26dc0c6bb63467cf578378b0729aca95f8939bfcd7591eba8212db2e92",
+  "method": "Same 46-frame path at 384x768, 1.88 m eye, 67 degree vertical field of view, full bloom and shadows. Ground residual: bilinear camera-homography registration on y=.0325 central paving; x=30-70%, y=90-98% of frame; excludes raised cross-strips and the end of the Commons path. Excludes frames with fewer than 500 valid paving pixels. Mean absolute RGB residual in 0-255 units, not a perceptual score. Expected lighting/vignette/resampling residual remains.",
+  "walks": {
+    "square-fixed": {
+      "matchedFrames": 46,
+      "drawCalls": [
+        16,
+        17
+      ],
+      "triangles": [
+        5842
+      ],
+      "dprs": [
+        1
+      ],
+      "before": {
+        "movingFrames": 35,
+        "movingMean": 0.5382601085735779,
+        "movingP95": 0.980122643368958,
+        "movingAbove8": 0.004601133527243807,
+        "restMean": 6.729080031935003e-14
+      },
+      "after": {
+        "movingFrames": 35,
+        "movingMean": 0.4661554465549164,
+        "movingP95": 0.9072114524973259,
+        "movingAbove8": 0.0,
+        "restMean": 6.783895286381298e-14
+      }
+    },
+    "square-adaptive": {
+      "matchedFrames": 46,
+      "drawCalls": [
+        16,
+        17
+      ],
+      "triangles": [
+        5842
+      ],
+      "dprs": [
+        1.65,
+        1.5,
+        1.35,
+        1.2000000000000002
+      ],
+      "before": {
+        "movingFrames": 35,
+        "movingMean": 0.5060751542258451,
+        "movingP95": 1.0279448922729386,
+        "movingAbove8": 0.0013520909223453637,
+        "restMean": 6.382703454186168e-14
+      },
+      "after": {
+        "movingFrames": 35,
+        "movingMean": 0.4746268103884577,
+        "movingP95": 0.9860311700537427,
+        "movingAbove8": 0.0,
+        "restMean": 6.445690241934181e-14
+      }
+    },
+    "commons-fixed": {
+      "matchedFrames": 46,
+      "drawCalls": [
+        16,
+        17
+      ],
+      "triangles": [
+        12712,
+        12968
+      ],
+      "dprs": [
+        1
+      ],
+      "before": {
+        "movingFrames": 34,
+        "movingMean": 0.5176863982277018,
+        "movingP95": 0.9935522492360408,
+        "movingAbove8": 0.0019097320702630132,
+        "restMean": 4.725064782297592e-13
+      },
+      "after": {
+        "movingFrames": 34,
+        "movingMean": 0.48984701373475514,
+        "movingP95": 0.952874334421617,
+        "movingAbove8": 0.0,
+        "restMean": 4.766693922757639e-13
+      }
+    },
+    "commons-adaptive": {
+      "matchedFrames": 46,
+      "drawCalls": [
+        16,
+        17
+      ],
+      "triangles": [
+        12712,
+        12968
+      ],
+      "dprs": [
+        1.65,
+        1.5,
+        1.35,
+        1.2000000000000002
+      ],
+      "before": {
+        "movingFrames": 34,
+        "movingMean": 0.5150760149400366,
+        "movingP95": 1.046798574278844,
+        "movingAbove8": 0.0009233523045991137,
+        "restMean": 4.727876601831226e-13
+      },
+      "after": {
+        "movingFrames": 34,
+        "movingMean": 0.495993428563402,
+        "movingP95": 1.019172587365584,
+        "movingAbove8": 0.0,
+        "restMean": 4.756081080438454e-13
+      }
+    }
+  },
+  "errors": []
+}

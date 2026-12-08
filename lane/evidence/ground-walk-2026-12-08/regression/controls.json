@@ -1,0 +1,118 @@
+{
+  "words": "You · make it evening\n\nAtlas · Done as you asked. Lighting set to Evening in My space’s space.",
+  "privateChange": {
+    "place": "home/2e9f8423-a4b1-4160-afaf-e5d41228a7f0",
+    "presentation": {
+      "lighting": "Evening"
+    },
+    "receipt": {
+      "id": 3,
+      "prevHash": "2e5fb2fb4d3ed604f24493bac42067e887cebb9b7b247ed0467eb96a81eac483",
+      "actor": "2e9f8423-a4b1-4160-afaf-e5d41228a7f0",
+      "action": "place_lighting_changed",
+      "time": "2026-12-08T17:16:54.394Z",
+      "diff": {
+        "from": "Hearth",
+        "to": "Evening",
+        "proposalReceipt": "cd9b7dfd5dfbcfcca431c431c589d3920ce4299fb712ef86400b93a550cfa016",
+        "confirmationReceipt": "8c63e92ec957c833de60d3804c008582b8f2ed6248cc59885607fb6d0c846916"
+      },
+      "hash": "68c06848b95b9c6b8ae8adcbddec3ac50c6437dbc55afea61888045ea7acfcc4"
+    },
+    "contentsUnchanged": true,
+    "stage": {
+      "place": "home/2e9f8423-a4b1-4160-afaf-e5d41228a7f0",
+      "preset": "Evening",
+      "ambientMotion": false
+    }
+  },
+  "reloaded": true,
+  "sharedProposal": "Proposal · not applied\n\nSet the lighting to Gallery in My space’s space.\n\nYes, make this changeNo, leave it unchanged\nRecord",
+  "lensGuard": {
+    "subject": {
+      "room": "home/2e9f8423-a4b1-4160-afaf-e5d41228a7f0",
+      "thing": "kit-ed56c01b-2ac7-49b0-bb01-583d6423321e"
+    },
+    "withheldBefore": true,
+    "presets": [
+      {
+        "preset": "daylight",
+        "renderedInstances": 0
+      },
+      {
+        "preset": "evening",
+        "renderedInstances": 0
+      },
+      {
+        "preset": "gallery",
+        "renderedInstances": 0
+      },
+      {
+        "preset": "hearth",
+        "renderedInstances": 0
+      }
+    ],
+    "aboveAndZoomed": {
+      "position": {
+        "x": 0,
+        "y": 2.38,
+        "z": 5.6
+      },
+      "view": {
+        "ready": true,
+        "fov": 39.65651872725316,
+        "direction": [
+          0,
+          0.0649542388347826,
+          -0.9978882436713011
+        ],
+        "normalFov": 61,
+        "flying": true,
+        "entrance": {
+          "key": "2e9f8423-a4b1-4160-afaf-e5d41228a7f0|home/2e9f8423-a4b1-4160-afaf-e5d41228a7f0|home/2e9f8423-a4b1-4160-afaf-e5d41228a7f0",
+          "room": "home/2e9f8423-a4b1-4160-afaf-e5d41228a7f0",
+          "scene": "home/2e9f8423-a4b1-4160-afaf-e5d41228a7f0",
+          "position": [
+            0,
+            1.88,
+            7.5
+          ],
+          "yaw": 0
+        }
+      },
+      "renderedInstances": 0
+    }
+  },
+  "pageWords": "You · make it daylight\n\nAtlas · Done as you asked. Lighting set to Daylight in My space’s space.",
+  "narrowed": "Atlas needs your active suggest grant for build. Ask for that grant first; nothing has changed.",
+  "pageTo3d": true,
+  "motion": {
+    "trees": 18,
+    "reduced": 0,
+    "on": 1,
+    "particleBufferVersionBefore": 0,
+    "particleBufferVersionAfter": 0,
+    "hardOff": 0,
+    "galleryOff": 0
+  },
+  "adaptive": {
+    "before": 1,
+    "after": 0.85,
+    "mode": "hdr"
+  },
+  "fallback": [
+    {
+      "faults": "render:hdr",
+      "mode": "ldr"
+    },
+    {
+      "faults": "render:hdr,render:ldr",
+      "mode": "direct"
+    },
+    {
+      "faults": "render:hdr,render:ldr,render:direct",
+      "mode": "unshadowed"
+    }
+  ],
+  "errors": []
+}

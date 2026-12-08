@@ -1,0 +1,1311 @@
+{
+  "label": "before",
+  "viewport": {
+    "width": 393,
+    "height": 852
+  },
+  "deviceScaleFactor": 2.75,
+  "walks": {
+    "square": {
+      "samples": [
+        {
+          "phase": "rest",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 4,
+          "drawCalls": 16,
+          "dpr": 1.65,
+          "triangles": 5842,
+          "position": {
+            "x": 0.25,
+            "z": 8
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "rest",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 4,
+          "drawCalls": 16,
+          "dpr": 1.65,
+          "triangles": 5842,
+          "position": {
+            "x": 0.25,
+            "z": 8
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "rest",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 4,
+          "drawCalls": 16,
+          "dpr": 1.65,
+          "triangles": 5842,
+          "position": {
+            "x": 0.25,
+            "z": 8
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "rest",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 4,
+          "drawCalls": 16,
+          "dpr": 1.65,
+          "triangles": 5842,
+          "position": {
+            "x": 0.25,
+            "z": 8
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "rest",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 4,
+          "drawCalls": 16,
+          "dpr": 1.65,
+          "triangles": 5842,
+          "position": {
+            "x": 0.25,
+            "z": 8
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "rest",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 4,
+          "drawCalls": 16,
+          "dpr": 1.65,
+          "triangles": 5842,
+          "position": {
+            "x": 0.25,
+            "z": 8
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "rest",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 4,
+          "drawCalls": 16,
+          "dpr": 1.5,
+          "triangles": 5842,
+          "position": {
+            "x": 0.25,
+            "z": 8
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "rest",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 5,
+          "drawCalls": 16,
+          "dpr": 1.5,
+          "triangles": 5842,
+          "position": {
+            "x": 0.25,
+            "z": 8
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-forward",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 5,
+          "drawCalls": 16,
+          "dpr": 1.5,
+          "triangles": 5842,
+          "position": {
+            "x": 0.25,
+            "z": 7.157048359058168
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-forward",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 6,
+          "drawCalls": 16,
+          "dpr": 1.5,
+          "triangles": 5842,
+          "position": {
+            "x": 0.25,
+            "z": 6.11270569095424
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-forward",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 6,
+          "drawCalls": 16,
+          "dpr": 1.5,
+          "triangles": 5842,
+          "position": {
+            "x": 0.25,
+            "z": 5.06286027032076
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-forward",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 6,
+          "drawCalls": 16,
+          "dpr": 1.35,
+          "triangles": 5842,
+          "position": {
+            "x": 0.25,
+            "z": 4.012864494004467
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-forward",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 6,
+          "drawCalls": 16,
+          "dpr": 1.35,
+          "triangles": 5842,
+          "position": {
+            "x": 0.25,
+            "z": 2.7878646108739464
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-forward",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 6,
+          "drawCalls": 16,
+          "dpr": 1.35,
+          "triangles": 5842,
+          "position": {
+            "x": 0.25,
+            "z": 1.562864612626472
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-forward",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 6,
+          "drawCalls": 16,
+          "dpr": 1.35,
+          "triangles": 5842,
+          "position": {
+            "x": 0.25,
+            "z": 0.33786461265275214
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-forward",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 7,
+          "drawCalls": 16,
+          "dpr": 1.35,
+          "triangles": 5842,
+          "position": {
+            "x": 0.25,
+            "z": -0.18713538734691393
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-back",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 7,
+          "drawCalls": 16,
+          "dpr": 1.35,
+          "triangles": 5842,
+          "position": {
+            "x": 0.25,
+            "z": 0.8854568842030093
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-back",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 7,
+          "drawCalls": 16,
+          "dpr": 1.2000000000000002,
+          "triangles": 5842,
+          "position": {
+            "x": 0.25,
+            "z": 2.4581877190312706
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-back",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 8,
+          "drawCalls": 16,
+          "dpr": 1.2000000000000002,
+          "triangles": 5842,
+          "position": {
+            "x": 0.25,
+            "z": 3.858177508391512
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-back",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 7,
+          "drawCalls": 16,
+          "dpr": 1.2000000000000002,
+          "triangles": 5842,
+          "position": {
+            "x": 0.25,
+            "z": 5.43317742404592
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-back",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 9,
+          "drawCalls": 16,
+          "dpr": 1.2000000000000002,
+          "triangles": 5842,
+          "position": {
+            "x": 0.25,
+            "z": 7.008177423664965
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-back",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 8,
+          "drawCalls": 17,
+          "dpr": 1.2000000000000002,
+          "triangles": 5842,
+          "position": {
+            "x": 0.25,
+            "z": 8.408177423663252
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-back",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 7,
+          "drawCalls": 17,
+          "dpr": 1.2000000000000002,
+          "triangles": 5842,
+          "position": {
+            "x": 0.25,
+            "z": 9.633177423663238
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-back",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 7,
+          "drawCalls": 18,
+          "dpr": 1.0500000000000003,
+          "triangles": 5850,
+          "position": {
+            "x": 0.25,
+            "z": 11.383177423663245
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "rest-after",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 11,
+          "drawCalls": 18,
+          "dpr": 1.0500000000000003,
+          "triangles": 5850,
+          "position": {
+            "x": 0.25,
+            "z": 11.770883114617487
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "rest-after",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 10,
+          "drawCalls": 18,
+          "dpr": 1.0500000000000003,
+          "triangles": 5850,
+          "position": {
+            "x": 0.25,
+            "z": 11.771041820124399
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "rest-after",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 11,
+          "drawCalls": 18,
+          "dpr": 1.0500000000000003,
+          "triangles": 5850,
+          "position": {
+            "x": 0.25,
+            "z": 11.771042036022298
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "rest-after",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 10,
+          "drawCalls": 18,
+          "dpr": 1.0500000000000003,
+          "triangles": 5850,
+          "position": {
+            "x": 0.25,
+            "z": 11.771042036315999
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "rest-after",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 9,
+          "drawCalls": 18,
+          "dpr": 0.9000000000000002,
+          "triangles": 5850,
+          "position": {
+            "x": 0.25,
+            "z": 11.7710420363164
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "rest-after",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 13,
+          "drawCalls": 18,
+          "dpr": 0.9000000000000002,
+          "triangles": 5850,
+          "position": {
+            "x": 0.25,
+            "z": 11.7710420363164
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "rest-after",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 13,
+          "drawCalls": 18,
+          "dpr": 0.9000000000000002,
+          "triangles": 5850,
+          "position": {
+            "x": 0.25,
+            "z": 11.7710420363164
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "rest-after",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "square",
+          "room": "square",
+          "fps": 12,
+          "drawCalls": 18,
+          "dpr": 0.9000000000000002,
+          "triangles": 5850,
+          "position": {
+            "x": 0.25,
+            "z": 11.7710420363164
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        }
+      ],
+      "tuning": [
+        {
+          "time": 11089.5,
+          "phase": "rest",
+          "fps": 4.166666666666667,
+          "before": 1.65,
+          "after": 1.5
+        },
+        {
+          "time": 17782.299999999814,
+          "phase": "walk-forward",
+          "fps": 5.714829983807975,
+          "before": 1.5,
+          "after": 1.35
+        },
+        {
+          "time": 24343.900000000373,
+          "phase": "walk-back",
+          "fps": 6.667301647775992,
+          "before": 1.35,
+          "after": 1.2000000000000002
+        },
+        {
+          "time": 30684,
+          "phase": "walk-back",
+          "fps": 6.8863748155435305,
+          "before": 1.2000000000000002,
+          "after": 1.0500000000000003
+        },
+        {
+          "time": 36944.10000000056,
+          "phase": "rest-after",
+          "fps": 8.85303954357664,
+          "before": 1.0500000000000003,
+          "after": 0.9000000000000002
+        }
+      ],
+      "errors": []
+    },
+    "commons": {
+      "samples": [
+        {
+          "phase": "rest",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "commons",
+          "fps": 3,
+          "drawCalls": 17,
+          "dpr": 1.65,
+          "triangles": 12968,
+          "position": {
+            "x": 14.2,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "rest",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "commons",
+          "fps": 5,
+          "drawCalls": 17,
+          "dpr": 1.65,
+          "triangles": 12968,
+          "position": {
+            "x": 14.2,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "rest",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "commons",
+          "fps": 5,
+          "drawCalls": 17,
+          "dpr": 1.65,
+          "triangles": 12968,
+          "position": {
+            "x": 14.2,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "rest",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "commons",
+          "fps": 5,
+          "drawCalls": 17,
+          "dpr": 1.65,
+          "triangles": 12968,
+          "position": {
+            "x": 14.2,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "rest",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "commons",
+          "fps": 5,
+          "drawCalls": 17,
+          "dpr": 1.65,
+          "triangles": 12968,
+          "position": {
+            "x": 14.2,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "rest",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "commons",
+          "fps": 5,
+          "drawCalls": 17,
+          "dpr": 1.5,
+          "triangles": 12968,
+          "position": {
+            "x": 14.2,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "rest",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "commons",
+          "fps": 6,
+          "drawCalls": 17,
+          "dpr": 1.5,
+          "triangles": 12968,
+          "position": {
+            "x": 14.2,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "rest",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "commons",
+          "fps": 6,
+          "drawCalls": 17,
+          "dpr": 1.5,
+          "triangles": 12968,
+          "position": {
+            "x": 14.2,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-forward",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "commons",
+          "fps": 7,
+          "drawCalls": 17,
+          "dpr": 1.5,
+          "triangles": 12968,
+          "position": {
+            "x": 15.215327414998251,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-forward",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "commons",
+          "fps": 6,
+          "drawCalls": 16,
+          "dpr": 1.5,
+          "triangles": 12712,
+          "position": {
+            "x": 16.262222605424437,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-forward",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "commons",
+          "fps": 6,
+          "drawCalls": 16,
+          "dpr": 1.35,
+          "triangles": 12712,
+          "position": {
+            "x": 17.48713669523223,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-forward",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "commons",
+          "fps": 8,
+          "drawCalls": 16,
+          "dpr": 1.35,
+          "triangles": 12712,
+          "position": {
+            "x": 19.062135393254017,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-forward",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "commons",
+          "fps": 8,
+          "drawCalls": 16,
+          "dpr": 1.35,
+          "triangles": 12712,
+          "position": {
+            "x": 20.637135387373533,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-forward",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "commons",
+          "fps": 8,
+          "drawCalls": 16,
+          "dpr": 1.35,
+          "triangles": 12712,
+          "position": {
+            "x": 22.037135387347067,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-forward",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "commons",
+          "fps": 8,
+          "drawCalls": 16,
+          "dpr": 1.35,
+          "triangles": 12712,
+          "position": {
+            "x": 23.437135387346846,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-forward",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "commons",
+          "fps": 7,
+          "drawCalls": 14,
+          "dpr": 1.35,
+          "triangles": 12340,
+          "position": {
+            "x": 24.66213538734685,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-back",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "commons",
+          "fps": 6,
+          "drawCalls": 16,
+          "dpr": 1.2000000000000002,
+          "triangles": 12712,
+          "position": {
+            "x": 23.860585152113384,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-back",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "commons",
+          "fps": 8,
+          "drawCalls": 16,
+          "dpr": 1.2000000000000002,
+          "triangles": 12712,
+          "position": {
+            "x": 22.112858962435382,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-back",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "commons",
+          "fps": 10,
+          "drawCalls": 16,
+          "dpr": 1.2000000000000002,
+          "triangles": 12712,
+          "position": {
+            "x": 20.012864608434782,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-back",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "commons",
+          "fps": 11,
+          "drawCalls": 16,
+          "dpr": 1.2000000000000002,
+          "triangles": 12712,
+          "position": {
+            "x": 17.912864612650004,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-back",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "commons",
+          "fps": 11,
+          "drawCalls": 17,
+          "dpr": 1.2000000000000002,
+          "triangles": 12968,
+          "position": {
+            "x": 15.987864612653144,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-back",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "commons",
+          "fps": 10,
+          "drawCalls": 17,
+          "dpr": 1.2000000000000002,
+          "triangles": 12968,
+          "position": {
+            "x": 14.062864612653144,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-back",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "studio",
+          "fps": 11,
+          "drawCalls": 17,
+          "dpr": 1.0500000000000003,
+          "triangles": 12968,
+          "position": {
+            "x": 11.962864612653135,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "walk-back",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "studio",
+          "fps": 11,
+          "drawCalls": 18,
+          "dpr": 1.0500000000000003,
+          "triangles": 13008,
+          "position": {
+            "x": 9.863214612653122,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "rest-after",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "studio",
+          "fps": 12,
+          "drawCalls": 18,
+          "dpr": 1.0500000000000003,
+          "triangles": 13008,
+          "position": {
+            "x": 9.47550892169888,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "rest-after",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "studio",
+          "fps": 11,
+          "drawCalls": 18,
+          "dpr": 1.0500000000000003,
+          "triangles": 13008,
+          "position": {
+            "x": 9.475350216191968,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "rest-after",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "studio",
+          "fps": 11,
+          "drawCalls": 18,
+          "dpr": 1.0500000000000003,
+          "triangles": 13008,
+          "position": {
+            "x": 9.47535000029407,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "rest-after",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "studio",
+          "fps": 11,
+          "drawCalls": 18,
+          "dpr": 1.0500000000000003,
+          "triangles": 13008,
+          "position": {
+            "x": 9.475350000000368,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "rest-after",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "studio",
+          "fps": 11,
+          "drawCalls": 18,
+          "dpr": 0.9000000000000002,
+          "triangles": 13008,
+          "position": {
+            "x": 9.475349999999967,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "rest-after",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "studio",
+          "fps": 14,
+          "drawCalls": 18,
+          "dpr": 0.9000000000000002,
+          "triangles": 13008,
+          "position": {
+            "x": 9.475349999999967,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "rest-after",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "studio",
+          "fps": 15,
+          "drawCalls": 18,
+          "dpr": 0.9000000000000002,
+          "triangles": 13008,
+          "position": {
+            "x": 9.475349999999967,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        },
+        {
+          "phase": "rest-after",
+          "mode": "3d",
+          "renderMode": "hdr",
+          "shadows": true,
+          "safe": false,
+          "scene": "studio",
+          "room": "studio",
+          "fps": 15,
+          "drawCalls": 18,
+          "dpr": 0.9000000000000002,
+          "triangles": 13008,
+          "position": {
+            "x": 9.475349999999967,
+            "z": 1.1
+          },
+          "reducedMotion": false,
+          "eye": 1.88
+        }
+      ],
+      "tuning": [
+        {
+          "time": 10217.899999999441,
+          "phase": "rest",
+          "fps": 5.373455131649648,
+          "before": 1.65,
+          "after": 1.5
+        },
+        {
+          "time": 16587.799999999814,
+          "phase": "walk-forward",
+          "fps": 5.902026362384427,
+          "before": 1.5,
+          "after": 1.35
+        },
+        {
+          "time": 22907.5,
+          "phase": "walk-back",
+          "fps": 6.364214928629888,
+          "before": 1.35,
+          "after": 1.2000000000000002
+        },
+        {
+          "time": 29179.200000000186,
+          "phase": "walk-back",
+          "fps": 10.646535036778934,
+          "before": 1.2000000000000002,
+          "after": 1.0500000000000003
+        },
+        {
+          "time": 35425.89999999944,
+          "phase": "rest-after",
+          "fps": 10.645504693699841,
+          "before": 1.0500000000000003,
+          "after": 0.9000000000000002
+        }
+      ],
+      "errors": []
+    }
+  },
+  "note": "Actual app loop and keyboard input, adaptive tuning ON. Synthetic local profile, no live model calls. Software renderer; not physical phone fps."
+}

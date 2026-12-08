@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ground while walking · before and after</title>
+<style>
+body{margin:0;background:#132027;color:#f2eee5;font:16px/1.5 system-ui,sans-serif}main{max-width:880px;margin:auto;padding:24px}h1{font-size:1.7rem}p{max-width:74ch;color:#d5d8d5}.controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:20px 0}select,button{font:inherit;padding:8px;border:1px solid #758e8d;border-radius:5px;background:#21363c;color:inherit}.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}figure{margin:0}video{display:block;width:100%;max-height:70vh;background:#0a151c}figcaption{margin:8px 0}a{color:#9fe2d1}small{color:#b3c1c0}
+</style><main>
+<h1>Ground while walking</h1>
+<p>Matching walks in the real visiting scenes, before and after the texture-filtering correction. The texture follows the ground; buildings, geometry, lighting, viewpoint and draw batches stay the same.</p>
+<div class="controls"><label>Place <select id="place"><option value="square">Town Square</option><option value="commons">Commons</option></select></label><label>Resolution <select id="resolution"><option value="adaptive">Adaptive steps</option><option value="fixed">Fixed DPR 1</option></select></label><button id="play">Play both from the start</button><button id="pause">Pause both</button></div>
+<div class="pair"><figure><video id="before" muted playsinline controls preload="metadata"></video><figcaption>Before · dd0472d</figcaption></figure><figure><video id="after" muted playsinline controls preload="metadata"></video><figcaption>After · stable repeat and independent mip levels</figcaption></figure></div>
+<p><small>384 × 768, 1.88 m eye height, 67° field of view, full bloom and shadows. Forty-six frames at 12 fps; ambient motion frozen for comparison. Adaptive clips replay the same slow-frame inputs through the real DPR controller (1.65 → 1.50 → 1.35 → 1.20). Separate application traces in the report run actual keyboard walking with adaptive tuning enabled. These captures are not a Pixel frame-rate measurement.</small></p>
+<p><a href="../../reports/2026-12-08-04.md">Report, method, counts and phone checklist</a></p>
+</main><script>
+const videos=[document.querySelector('#before'),document.querySelector('#after')],place=document.querySelector('#place'),resolution=document.querySelector('#resolution');
+function load(){for(const [i,v] of videos.entries()){v.pause();v.src=(i?'after':'before')+'-normal-'+place.value+'-'+resolution.value+'.mp4';v.poster=(i?'after':'before')+'-normal-'+place.value+'-'+resolution.value+'-start.png';v.load();}}
+place.onchange=resolution.onchange=load;document.querySelector('#play').onclick=async()=>{for(const v of videos)v.currentTime=0;await Promise.all(videos.map(v=>v.play()));};document.querySelector('#pause').onclick=()=>videos.forEach(v=>v.pause());load();
+</script></html>
