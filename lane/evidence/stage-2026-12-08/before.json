@@ -1,0 +1,300 @@
+{
+  "label": "before",
+  "at": "2026-12-08T16:13:05.031Z",
+  "viewport": {
+    "width": 960,
+    "height": 640
+  },
+  "devicePixelRatio": 1,
+  "renderer": "Chromium headless / SwiftShader; identical machine",
+  "measurement": "requestAnimationFrame intervals and CPU render submission + gl.finish wall time; 12 warmup frames, 3 rounds of 30 measured frames; fixed DPR, full bloom and shadows; no adaptive tuning during comparison. These are browser wall timings, not GPU timer queries or phone fps.",
+  "scenes": {
+    "square": {
+      "view": {
+        "scene": "square",
+        "room": "square",
+        "position": [
+          0,
+          1.8,
+          8
+        ],
+        "target": [
+          0,
+          1.6,
+          -3
+        ]
+      },
+      "quality": {
+        "mode": "hdr",
+        "level": 1,
+        "label": "Full bloom",
+        "shadows": true,
+        "dpr": 1,
+        "reason": "Normal startup: highest supported level first.",
+        "firstFramePassed": true
+      },
+      "status": {
+        "gpu": "WebKit WebGL",
+        "quality": {
+          "mode": "hdr",
+          "level": 1,
+          "label": "Full bloom",
+          "shadows": true,
+          "dpr": 1,
+          "reason": "Normal startup: highest supported level first.",
+          "firstFramePassed": true
+        },
+        "stage": null,
+        "renderedRooms": [
+          {
+            "id": "square",
+            "ghost": false,
+            "style": {
+              "control": "open",
+              "preset": "Studio",
+              "accent": "#65ddcf",
+              "mix": 0,
+              "scale": 1
+            }
+          },
+          {
+            "id": "noticeboard",
+            "ghost": false,
+            "style": {
+              "control": "open",
+              "preset": "Studio",
+              "accent": "#65ddcf",
+              "mix": 0,
+              "scale": 1
+            }
+          },
+          {
+            "id": "events-board",
+            "ghost": false,
+            "style": {
+              "control": "open",
+              "preset": "Studio",
+              "accent": "#65ddcf",
+              "mix": 0,
+              "scale": 1
+            }
+          },
+          {
+            "id": "trails-kiosk",
+            "ghost": false,
+            "style": {
+              "control": "open",
+              "preset": "Studio",
+              "accent": "#65ddcf",
+              "mix": 0,
+              "scale": 1
+            }
+          },
+          {
+            "id": "guide",
+            "ghost": false,
+            "style": {
+              "control": "open",
+              "preset": "Studio",
+              "accent": "#65ddcf",
+              "mix": 0,
+              "scale": 1
+            }
+          }
+        ],
+        "position": [
+          0,
+          1.8,
+          8
+        ],
+        "target": [
+          0,
+          1.6,
+          -3
+        ]
+      },
+      "screenshot": "square-before.png",
+      "frames": 90,
+      "frameMedianMs": 183.29999999999927,
+      "frameP95Ms": 216.60000000000036,
+      "submissionMedianMs": 0.6999999997206032,
+      "submissionP95Ms": 1.7999999998137355,
+      "drawCalls": [
+        19
+      ],
+      "triangles": [
+        5886
+      ]
+    },
+    "boycott": {
+      "view": {
+        "scene": "hall:boycott",
+        "room": "boycott",
+        "position": [
+          0,
+          1.8,
+          8
+        ],
+        "target": [
+          0,
+          1.8,
+          -5
+        ]
+      },
+      "quality": {
+        "mode": "hdr",
+        "level": 1,
+        "label": "Full bloom",
+        "shadows": true,
+        "dpr": 1,
+        "reason": "Normal startup: highest supported level first.",
+        "firstFramePassed": true
+      },
+      "status": {
+        "gpu": "WebKit WebGL",
+        "quality": {
+          "mode": "hdr",
+          "level": 1,
+          "label": "Full bloom",
+          "shadows": true,
+          "dpr": 1,
+          "reason": "Normal startup: highest supported level first.",
+          "firstFramePassed": true
+        },
+        "stage": null,
+        "renderedRooms": [
+          {
+            "id": "boycott",
+            "ghost": false,
+            "version": "documentary",
+            "style": {
+              "control": "open",
+              "preset": "Studio",
+              "accent": "#65ddcf",
+              "mix": 0,
+              "scale": 1
+            }
+          }
+        ],
+        "position": [
+          0,
+          1.8,
+          8
+        ],
+        "target": [
+          0,
+          1.8,
+          -5
+        ]
+      },
+      "screenshot": "boycott-before.png",
+      "frames": 90,
+      "frameMedianMs": 133.3000000000029,
+      "frameP95Ms": 166.59999999999854,
+      "submissionMedianMs": 0.5,
+      "submissionP95Ms": 1.5,
+      "drawCalls": [
+        14
+      ],
+      "triangles": [
+        2478
+      ]
+    },
+    "home": {
+      "view": {
+        "scene": "home/stage-study",
+        "room": "home/stage-study",
+        "position": [
+          0,
+          1.8,
+          9
+        ],
+        "target": [
+          0,
+          1.4,
+          -2
+        ]
+      },
+      "quality": {
+        "mode": "hdr",
+        "level": 1,
+        "label": "Full bloom",
+        "shadows": true,
+        "dpr": 1,
+        "reason": "Normal startup: highest supported level first.",
+        "firstFramePassed": true
+      },
+      "status": {
+        "gpu": "WebKit WebGL",
+        "quality": {
+          "mode": "hdr",
+          "level": 1,
+          "label": "Full bloom",
+          "shadows": true,
+          "dpr": 1,
+          "reason": "Normal startup: highest supported level first.",
+          "firstFramePassed": true
+        },
+        "stage": null,
+        "renderedRooms": [
+          {
+            "id": "home/stage-study",
+            "ghost": false,
+            "style": {
+              "control": "open",
+              "preset": "Studio",
+              "accent": "#65ddcf",
+              "mix": 0,
+              "scale": 1
+            }
+          },
+          {
+            "id": "home/stage-study/drive",
+            "ghost": false,
+            "style": {
+              "control": "open",
+              "preset": "Studio",
+              "accent": "#65ddcf",
+              "mix": 0,
+              "scale": 1
+            }
+          },
+          {
+            "id": "home/stage-study/workshop",
+            "ghost": false,
+            "style": {
+              "control": "open",
+              "preset": "Studio",
+              "accent": "#65ddcf",
+              "mix": 0,
+              "scale": 1
+            }
+          }
+        ],
+        "position": [
+          0,
+          1.8,
+          9
+        ],
+        "target": [
+          0,
+          1.4,
+          -2
+        ]
+      },
+      "screenshot": "home-before.png",
+      "frames": 90,
+      "frameMedianMs": 116.69999999999709,
+      "frameP95Ms": 166.70000000000437,
+      "submissionMedianMs": 0.6999999997206032,
+      "submissionP95Ms": 1.2999999998137355,
+      "drawCalls": [
+        20
+      ],
+      "triangles": [
+        2026
+      ]
+    }
+  },
+  "errors": []
+}

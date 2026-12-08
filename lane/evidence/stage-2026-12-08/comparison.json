@@ -1,0 +1,92 @@
+{
+  "beforeRevision": "4aa41d0",
+  "afterRevision": "04c9a68",
+  "sameViewAndQuality": true,
+  "scenes": {
+    "square": {
+      "view": {
+        "scene": "square",
+        "room": "square",
+        "position": [
+          0,
+          1.8,
+          8
+        ],
+        "target": [
+          0,
+          1.6,
+          -3
+        ]
+      },
+      "drawCalls": 19,
+      "triangles": 5886,
+      "beforeMedianMs": 183.3,
+      "afterMedianMs": 166.6,
+      "beforeP95Ms": 216.6,
+      "afterP95Ms": 183.4,
+      "medianDeltaPercent": -9.1
+    },
+    "boycott": {
+      "view": {
+        "scene": "hall:boycott",
+        "room": "boycott",
+        "position": [
+          0,
+          1.8,
+          8
+        ],
+        "target": [
+          0,
+          1.8,
+          -5
+        ]
+      },
+      "drawCalls": 14,
+      "triangles": 2478,
+      "beforeMedianMs": 133.3,
+      "afterMedianMs": 133.2,
+      "beforeP95Ms": 166.6,
+      "afterP95Ms": 150,
+      "medianDeltaPercent": -0.1
+    },
+    "home": {
+      "view": {
+        "scene": "home/stage-study",
+        "room": "home/stage-study",
+        "position": [
+          0,
+          1.8,
+          9
+        ],
+        "target": [
+          0,
+          1.4,
+          -2
+        ]
+      },
+      "drawCalls": 20,
+      "triangles": 2026,
+      "beforeMedianMs": 116.7,
+      "afterMedianMs": 116.7,
+      "beforeP95Ms": 166.7,
+      "afterP95Ms": 150.1,
+      "medianDeltaPercent": 0.0
+    }
+  },
+  "checks": {
+    "nodeTestsPassed": 433,
+    "aiCatalog": "unchanged; check passed",
+    "browserControls": "controls.json",
+    "olderRenderBudget": {
+      "expectedMax": 22,
+      "observed": 23,
+      "place": "Night Market",
+      "beforeRevision": "95ff089",
+      "beforeFailed": true,
+      "afterFailed": true,
+      "diagnosis": "Same failure on an untouched archive of main before the stage pass. Test unchanged."
+    }
+  },
+  "liveBackendActions": [],
+  "phonePerformance": "Not measured; Nic device check pending."
+}
