@@ -1,0 +1,44 @@
+{
+  "kind": "environment checks and local synthetic verification; not live sign-in acceptance",
+  "date": "2026-12-08",
+  "rulingHead": "457726f",
+  "implementationCommit": "c574ae8d9c5a58c8c5d2ab721efaf9f4665eb7bc",
+  "scope": "Owner account only. Fresh account world, per the owner's later instruction; local-world claim deferred.",
+  "environment": {
+    "checkedAt": "2026-12-08T15:32:10.423208+00:00",
+    "supabaseAccessTokenPresent": true,
+    "requiredHosts": [
+      {"host": "api.supabase.com", "method": "HEAD", "httpStatus": 404, "curlExit": 0},
+      {"host": "ftnxmuenqfqkodizyekk.supabase.co", "method": "HEAD", "httpStatus": 404, "curlExit": 0},
+      {"host": "zateslofl.github.io", "method": "HEAD", "httpStatus": 404, "curlExit": 0}
+    ],
+    "blockedNewDependencies": [
+      {"url": "https://getasecondlook.co/", "curlExit": 56, "error": "CONNECT tunnel failed, response 403"},
+      {"url": "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com", "curlExit": 56, "error": "CONNECT tunnel failed, response 403"}
+    ],
+    "blockedReferenceLookup": {"url": "https://supabase.com/changelog.md", "curlExit": 56, "error": "CONNECT tunnel failed, response 403"},
+    "networkChangeRequest": {
+      "addedHostsRequested": ["getasecondlook.co", "www.googleapis.com"],
+      "existingHostsAndPackagePresetPreserved": true,
+      "outcome": "The confirmation did not complete. No settings changed."
+    }
+  },
+  "verification": {
+    "targetedCommand": "node --test tests/firebase-identity.test.js",
+    "targetedPassed": 9,
+    "suiteCommand": "npm test",
+    "suitePassed": 417,
+    "suiteFailed": 0,
+    "syntheticIdentitiesOnly": true,
+    "realFirebaseProjectPinned": false,
+    "realOwnerTokenVerified": false,
+    "realNonOwnerTokenVerified": false
+  },
+  "liveActions": {"migrations": [], "deployments": [], "signInCalls": [], "aiCalls": []},
+  "acceptance": {
+    "ownerAcrossTwoDevices": "blocked",
+    "validOtherSecondLookAccountDeclined": "blocked; synthetic signed-token check passes",
+    "localWorldClaim": "deferred by owner; use fresh account world",
+    "revocationClosesSession": "not implemented"
+  }
+}
