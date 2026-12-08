@@ -11,8 +11,10 @@ import {DIMENSIONS} from './scores.js';
 import {lensBasis} from './lens-proposals.js';
 import {holderReference,resolveHolderDestination} from './holder-destinations.js';
 import {resolveDestination,placeQuestionWords,destinationWords} from './atlas-destinations.js';
+import {atlasActionBoundary} from './atlas-action-policy.js';
 
 export function intentWords(value,{applied=false}={}){
+ if(value.kind==='lighting')return `${applied?'Lighting set':'Set the lighting'} to ${value.preset} in ${ROOMS[value.place]?.title??'this Place'}.`;
  if(value.kind==='extension')return (AREA_LABELS[value.area]??value.area)+': '+value.action.replaceAll('-',' ')+' in '+(Object.values(ROOMS).find(r=>r.id===value.placeId)?.title??value.placeId)+'.';
  if(value.kind==='trip')return applied?'Trip requested. Pre-flight and the crossing record show its progress.':value.description+' This trip is proposed; nothing has moved yet.';
  if(value.kind==='lens')return 'Set your Lens to '+Object.entries(value.changes).map(([key,p])=>`${DIMENSIONS.find(([k])=>k===key)[1]}: amount ${p.amount}, graphicness ${p.graphicness}`).join('; ')+'. Only these dimensions change. Hard locks and account assurance stay in force.';
@@ -73,7 +75,7 @@ export class AtlasUI {
    if(found.matches.length===1){this.destinations=null;await this.offerTrip(found.matches[0].room,{words});return;}
   }
   else if(result.proposal.kind==='clarify')this.messages.push({who:'atlas',text:result.proposal.text});
-  else {this.pending=await this.records.propose(this.lens(),result.proposal,words);if(['lens','envelope','revoke','narrow'].includes(result.proposal.kind)){await this.confirm({requested:true});return;}}
+  else {if(result.proposal.kind==='lighting'&&!this.api.applyLighting)throw new Error('Enter your Place before changing its lighting.');this.pending=await this.records.propose(this.lens(),result.proposal,words);if(['lens','envelope','revoke','narrow'].includes(result.proposal.kind)||result.proposal.kind==='lighting'&&!atlasActionBoundary(result.proposal,this.lens()).ask){await this.confirm({requested:true});return;}}
   this.render();
  });}finally{this.busy=false;if(this.ui.mode==='ask-atlas'){this.render();this.ui.content.querySelector('#atlas-ask')?.focus({preventScroll:true});}}}
  async answerPlaceQuestion(value){
@@ -90,6 +92,11 @@ export class AtlasUI {
  });}
  async confirm({requested=false}={}){return this.run(async()=>{const pending=this.pending;if(!pending)return;this.sync();if(this.pending!==pending)throw new Error('The profile changed. Ask again in this profile.');
   const holder=this.holder,result=await this.records[requested?'confirmRequested':'confirm'](this.lens(),pending.id,async(value,refs)=>{
+   if(value.kind==='lighting'){
+    if(personId(this.lens())!==holder||this.api.room?.()!==value.place)throw new Error('The current Place changed. Ask again there.');
+    if(!this.api.applyLighting)throw new Error('Lighting changes are unavailable on this surface.');
+    return this.api.applyLighting(value.place,value.preset,refs);
+   }
    if(value.kind==='trip'){
     if(personId(this.lens())!==holder||this.api.tripDetails(value.target,value.choice).signature!==pending.basis)throw new Error('The route, Lens or door terms changed. Ask for the trip again.');
     if(!this.api.trip)throw new Error('Travel is unavailable on this surface.');return this.api.trip(value.target,{choice:value.choice,words:true,auto:true});

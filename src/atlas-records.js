@@ -5,6 +5,7 @@ import {lensBasis,validateLensChanges} from './lens-proposals.js';
 import {ROOMS} from './data.js';
 import {extensionAreas} from './atlas-builder-contract.js';
 import {atlasActionBoundary} from './atlas-action-policy.js';
+import {placeStage} from './stage-presets.js';
 
 export const ATLAS_RECORDS_KEY='living-atlas.atlas-records.v1';
 export const STARTER_GRANT_LINE='Atlas can help with your places and settings from the start — narrow or turn off any of it anytime, in words.';
@@ -74,6 +75,14 @@ export class AtlasRecords {
  proposeExtension(lens,value,words,{requested=false,supersedes=null}={}){
   return this.propose(lens,{...value,kind:'extension'},words,{requested,supersedes});
  }
+ lightingBasis(lens,value,scope,data,prior){
+  const room=Object.hasOwn(ROOMS,value.place)?ROOMS[value.place]:null;
+  if(!room||room.ownerId!==this.holder(lens))throw new Error('Ask from a Place you own to change its lighting.');
+  const grant=this.require(lens,'build',scope,data),envelope=this.state(lens,Date.now(),data).envelopes.build?.receipt??null;
+  const basis={owner:room.ownerId,grant:grant.id,envelope,lighting:placeStage(room,lens).name};
+  if(prior&&JSON.stringify(prior)!==JSON.stringify(basis))throw new Error('The Place lighting or your Build grant changed. Ask again.');
+  return basis;
+ }
  write(lens,operation){const holder=this.holder(lens);const job=this.queue.then(()=>{
   const run=async()=>{const data=this.read();if(!(await verifyChain(data.receipts)).valid)throw new Error('Atlas receipt verification failed. Preserved records cannot be changed.');
    const record=async(actor,action,diff)=>{const r=await appendEntry(data.receipts,actor,action,{holder,...diff});this.storage().setItem(ATLAS_RECORDS_KEY,JSON.stringify(data));return r;};
@@ -84,6 +93,7 @@ export class AtlasRecords {
   if(value.kind==='lens'){this.require(lens,'lens','suggest',data);validateLensChanges(value.changes,lens);}
   if(value.kind==='trip'){this.require(lens,'travel','suggest',data);if(typeof tripBasis!=='string')throw new Error('A current route is required.');}
   let basis=value.kind==='lens'?lensBasis(lens):value.kind==='trip'?tripBasis:null;
+  if(value.kind==='lighting')basis=this.lightingBasis(lens,value,'suggest',data);
   if(value.kind==='extension'){
    basis=this.extensionBasis(lens,value,'suggest',data,{requested});
    if(supersedes){
@@ -101,7 +111,8 @@ export class AtlasRecords {
   if(p.value.kind==='extension'){
    this.extensionBasis(lens,p.value,'edit',data,{requested:p.basis?.requested,prior:p.basis});
    if(typeof apply!=='function')throw new Error('No actuator can apply this Atlas proposal here.');
-  }else if(!['grant','envelope','revoke','narrow'].includes(p.value.kind))this.require(lens,p.value.kind==='lens'?'lens':'travel','edit',data);
+  }else if(p.value.kind==='lighting'){this.lightingBasis(lens,p.value,'edit',data,p.basis);if(typeof apply!=='function')throw new Error('Lighting changes are unavailable on this surface.');}
+  else if(!['grant','envelope','revoke','narrow'].includes(p.value.kind))this.require(lens,p.value.kind==='lens'?'lens':'travel','edit',data);
   if(p.value.kind==='lens'){if(p.basis!==lensBasis(lens))throw new Error('Your Lens or assurance changed. Decline this proposal and ask again.');validateLensChanges(p.value.changes,lens);if(!apply)throw new Error('No Lens actuator is connected.');}
   const confirmation=await record(holder,'atlas_confirmed',{id,proposalReceipt:p.receipt,source:fromRequest?'holder request':'confirmation',...(fromRequest?{words:p.words}:{})});
   if(p.value.kind==='narrow')for(const g of this.state(lens,Date.now(),data).grants.filter(g=>g.active)){

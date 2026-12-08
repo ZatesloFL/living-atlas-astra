@@ -1,0 +1,32 @@
+<!doctype html><meta charset="utf-8"><title>Atlas stage measurement</title>
+<style>html,body{margin:0;background:#111;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style>
+<canvas id="world"></canvas>
+<script type="module">
+import * as THREE from '../vendor/three/three.module.min.js';
+import {World} from '../src/world.js';
+import {Renderer} from '../src/renderer.js';
+import {ProfileStore} from '../src/profiles.js';
+import {AccessStore} from '../src/access-store.js';
+import {Staff} from '../src/staff.js';
+import {ArrivalRecords} from '../src/arrival-records.js';
+import {starterDraft} from '../src/starter-data.js';
+import {loadArrivalSeed} from '../src/arrival-seed.js';
+import {ROOMS,DIMENSIONS} from '../src/data.js';
+const profiles=new ProfileStore();await profiles.ready;
+const profile=await profiles.setup({id:'stage-study',name:'Stage study',age:34,preset:'Custom',limits:Object.fromEntries(DIMENSIONS.map(([k])=>[k,{amount:1,graphicness:1}])),depth:'Standard',form:'3d'});
+const arrivals=new ArrivalRecords();await arrivals.ready;
+const interview=await arrivals.saveInterview({hobbies:'reading',includeLocal:'no'},profile.id);
+const starter=starterDraft({profile,interview,start:'reading'});await arrivals.claimStarter(starter,profile.id);loadArrivalSeed(starter);
+const access=new AccessStore();await access.ready;const staff=new Staff(access);await staff.ready;await staff.seedArrival('home/stage-study',profiles.current());
+const renderer=new Renderer(document.getElementById('world'));renderer.ratio=1;renderer.setupShadows(true);renderer.initPost();
+const camera=new THREE.PerspectiveCamera(61,innerWidth/innerHeight,.08,110);
+const views={square:{scene:'square',room:'square',position:[0,1.8,8],target:[0,1.6,-3]},boycott:{scene:'hall:boycott',room:'boycott',position:[0,1.8,8],target:[0,1.8,-5]},home:{scene:'home/stage-study',room:'home/stage-study',position:[0,1.8,9],target:[0,1.4,-2]}};
+let world,view;
+window.stageStudy={
+ async set(name){view=views[name];world?.dispose();world=new World(view.scene,access.lens(profiles.current()),true);world.setStage?.(view.room);camera.position.set(...view.position);camera.lookAt(...view.target);camera.updateMatrixWorld();world.update(0,camera.position);renderer.renderer.shadowMap.needsUpdate=true;renderer.render(world.scene,camera);renderer.renderer.getContext().finish();return {view,quality:renderer.status()};},
+ frame(time=0){world.update(time,camera.position);const start=performance.now();renderer.render(world.scene,camera);renderer.renderer.getContext().finish();return {ms:performance.now()-start,calls:renderer.calls,triangles:renderer.renderer.info.render.triangles};},
+ status(){return {gpu:renderer.renderer.getContext().getParameter(renderer.renderer.getContext().RENDERER),quality:renderer.status(),stage:world.stage?.name??null,renderedRooms:world.renderedRooms,position:camera.position.toArray(),target:view.target};},
+ motion(time){world.reduced=false;world.update(time,camera.position);return world.scene.userData.stage??null;},
+ scene:()=>world.scene,world:()=>world,renderer,access,profiles,ROOMS
+};
+</script>

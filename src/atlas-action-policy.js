@@ -4,6 +4,12 @@ import {personId,visibilityOf} from './permissions.js';
 
 // Decide from the validated action and current records, never from model assurances.
 export function atlasActionBoundary(value,lens){
+ if(value.kind==='lighting'){
+  const room=Object.hasOwn(ROOMS,value.place)?ROOMS[value.place]:null;
+  if(!room||room.ownerId!==personId(lens))return {ask:true,reason:'This Place belongs to someone else.'};
+  const shared=visibilityOf(room,lens)==='public'||(lens.access?.grants??room.grants??[]).some(g=>g.room===room.id&&g.kind!=='helper'&&!g.denied&&!g.revokedAt&&(!g.expires||Date.parse(g.expires)>Date.now())&&(g.to?.group||g.to?.person&&g.to.person!==personId(lens)));
+  return shared?{ask:true,reason:'Change the lighting where other people can see it?'}:{ask:false};
+ }
  if(['lens','envelope','revoke','narrow'].includes(value.kind))return {ask:false};
  if(value.kind==='trip'&&ROOMS[value.target]?.ownerId===personId(lens))return {ask:false};
  if(value.kind==='grant')return {ask:true,reason:'Change what Atlas may do for you?'};

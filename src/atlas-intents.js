@@ -1,5 +1,6 @@
 import {DIMENSIONS,validPair} from './scores.js';
 import {BUILDER_ATLAS_AREAS,extensionAreas} from './atlas-builder-contract.js';
+import {lightingRequest,stageName} from './stage-presets.js';
 
 export const ATLAS_INTENT_SCHEMA={name:'atlas-personal-intent-v1'};
 export const ATLAS_AREAS=['lens','travel','discovery',...Object.keys(BUILDER_ATLAS_AREAS),'standing'];
@@ -12,8 +13,9 @@ const areasIn=text=>ATLAS_AREAS.filter(area=>new RegExp('\\b('+areaWords[area]+'
 const clause=(text,start)=>text.match(new RegExp(start+'\\s+([^.;\\n]+)','i'))?.[1]?.trim()??'';
 
 // Local interpretation, through ai.request. It cannot actuate anything.
-export function atlasIntent(text,{limits={}}={}){
+export function atlasIntent(text,{limits={},place}={}){
  if(typeof text!=='string'||!text.trim()||text.length>1600)throw new Error('Use one request of up to 1,600 characters.');
+ const lighting=lightingRequest(text,place);if(lighting)return place?lighting:clear('Enter your Place before changing its lighting.');
  const topic=/\b(?:what['’]?s new|what is new|since I was last|recent updates)\b/i.test(text)?'news':/\b(?:clubs?|groups?)\b.*\b(?:join|here|available)\b/i.test(text)?'clubs':/\b(?:anyone else|who (?:is|can I follow)|people here|busy|right now)\b/i.test(text)?'people':null;
  if(topic&&/^(?:what|where|who|is|are|can|does|did|anyone|how|when)\b/i.test(text))return {kind:'index',topic,query:text};
  // Questions about a Place are reads, not implicit requests to travel or edit a dial.
@@ -69,8 +71,9 @@ export function atlasIntent(text,{limits={}}={}){
 
 export function validateAtlasIntent(value){
  if(value?.kind==='extension'){extensionAreas(value);return value;}
- const fields={'place-question':['question','query'],index:['topic','query'],clarify:['text'],grant:['areas','scope','durationMs'],envelope:['areas','posture','specification','unasked','alwaysAsk','watch'],revoke:['areas'],narrow:['areas','scope'],lens:['changes'],trip:['target','choice','description'],destination:['query']};
+ const fields={lighting:['place','preset'],'place-question':['question','query'],index:['topic','query'],clarify:['text'],grant:['areas','scope','durationMs'],envelope:['areas','posture','specification','unasked','alwaysAsk','watch'],revoke:['areas'],narrow:['areas','scope'],lens:['changes'],trip:['target','choice','description'],destination:['query']};
  if(!value||!fields[value.kind]||Object.keys(value).some(k=>!['kind',...fields[value.kind]].includes(k)))throw new Error('Invalid Atlas intent.');
+ if(value.kind==='lighting'){if(typeof value.place!=='string'||!value.place.trim()||value.place.length>320||!stageName(value.preset))throw new Error('Choose Daylight, Evening, Gallery or Hearth for the current Place.');return value;}
  if(value.kind==='place-question'){if(!['overview','location'].includes(value.question)||typeof value.query!=='string'||!value.query.trim()||value.query.length>1600)throw new Error('Invalid Place question.');return value;}
  if(value.kind==='index'){if(!['news','clubs','people'].includes(value.topic)||typeof value.query!=='string'||value.query.length>1600)throw new Error('Invalid index question.');return value;}
  if(value.kind==='clarify'){if(typeof value.text!=='string'||!value.text||value.text.length>2000)throw new Error('Invalid clarification.');return value;}

@@ -8,6 +8,7 @@ import {DIMENSIONS} from './data.js';
 import {doorPolicy,containingPlaces} from './admission.js';
 import {emptyStanding} from './standing-records.js';
 import {StandingStore} from './standing-store.js';
+import {placeStage,stageName} from './stage-presets.js';
 export const ACCESS_KEY='living-atlas.access.v4';
 export const GROUP_RECORDS=[{id:'family',name:'Family',kind:'made',members:[],maxScope:'enter'},{id:'writing-circle',name:'Writing circle',kind:'made',members:[],maxScope:'suggest'},{id:'tallahassee-resident',name:'Verified Tallahassee resident',kind:'credential',members:[],maxScope:'enter'},{id:'neighborhood',name:'My neighborhood',kind:'credential',members:[],maxScope:'look'}];
 const stamp=()=>new Date().toISOString(),id=()=>crypto.randomUUID();
@@ -29,6 +30,14 @@ export class AccessStore {
  transaction(fn){const job=this.queue.then(async()=>{await this.ready;if(!this.valid)throw new Error('Room receipts failed verification. Preserved data cannot be changed.');const result=await fn();this.persist();return result;});this.queue=job.catch(()=>{});return job;}
  room(key){const r=ROOMS[key]??Object.values(ROOMS).find(r=>r.id===key);if(!r)throw new Error('Room not found');return r;}
  owner(lens,key){if(lens.preview)throw new Error('Exit Preview as before changing access.');if(lens.isAgent||!(key?permission(this.room(key),this.lens(lens)).owner:lens.playAs==='owner'))throw new Error('A person playing as owner must approve this action. Agents cannot approve.');}
+ lighting(key,preset,lens,refs={}){return this.transaction(async()=>{
+  const room=this.room(key);if(lens.preview||lens.isAgent||room.ownerId!==personId(lens))throw new Error('Only this Place’s owner may change its lighting.');
+  if(!stageName(preset))throw new Error('Choose Daylight, Evening, Gallery or Hearth.');
+  const from=placeStage(room,this.lens(lens)).name;
+  const receipt=await this.record(key,lens,'place_lighting_changed',{from,to:preset,proposalReceipt:refs.proposalReceipt??null,confirmationReceipt:refs.confirmationReceipt??null});
+  const policy=this.data.policies[room.id]??={};policy.presentation={...policy.presentation,lighting:preset};
+  return {receipt:receipt.hash,preset};
+ });}
  async record(room,lens,action,diff){const key=this.room(room).id;this.data.ledgers[key]??=[];const receipt=await appendEntry(this.data.ledgers[key],personId(lens),action,diff);await this.standing.observeReceipt(this.room(room),lens,receipt);return receipt;}
  admission(key,policy,lens){return this.transaction(async()=>{
   this.owner(lens,key);const r=this.room(key),minimum=Object.fromEntries(DIMENSIONS.map(([k])=>[k,asPair(policy.minimum?.[k])]));
