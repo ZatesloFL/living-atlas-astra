@@ -1,0 +1,20 @@
+{
+  "build": "13dc99492e01e6d14bceb49826b2d2ac26d0727c",
+  "matchingFiles": {
+    "src/build-ui.js": "987f48170c0f2a32be5c40119c24ee0927265a98ca6f82e0ecaca4985d7c20f8",
+    "src/builder-fixtures.js": "68f75752436e254563f612a86c9b4e6be69380bcc783c9e1c29ceb108e3f8e2d",
+    "src/builder-pieces.js": "2106077b817f1460b327b1cd0f799b901f5808270319074bb3ae80b4cad687d0",
+    "src/builder.js": "39f8418460e8d21dc1b3ff94d063ab027ad4158ea54556870c4264e1f0017ac0",
+    "src/model-intake.js": "0c820280555f1053e8062381be5c5c57289d530c0df8cdb0559f8d2e3cb18ea7",
+    "src/model-source-view.js": "dd1fb621015f4db4165e946a100528b9f90f479eb8329a132e0a07d9648daff3",
+    "src/model-world.js": "82366238840f10b77e5d35403112e48305aed2d578c168805792466b9cca336b",
+    "src/source-catalog.js": "c7602ee0f17f371145bbc28ce21599728c7e84483cc1423817e3b942478feea1",
+    "src/source-conversation-ui.js": "1d440052b22e7e1564e09988e07cd7073a5a885f3b604c155703fcff72f6300f",
+    "src/source-media.js": "c968a453227f55037b9a861362e0d2f073308c48eea825fd7b5f88b25cbab0fe",
+    "src/sources-ui.js": "c3a1a8c63dd5facca7674a371d8700541c6a3ae918e8ab05197a021869265d5b",
+    "src/upload-client.js": "984d739f2b630e4695d48aeb576a3b235fafbce2ec5eb7381173c85ff3e0cfc0",
+    "vendor/three/README.md": "f6a3575a102c29e8b61efcd2ae1a6475216a5619c996edf89de8d4a0e84627c0",
+    "vendor/three/loaders/GLTFLoader.js": "9c0a5b22a568c4bfb85c93fade2c23f9ebb15e7bea04e3c974a106519dbfd9cf",
+    "vendor/three/utils/BufferGeometryUtils.js": "8bc775b53574a67c61c94c61ab0951d09612d1cc07a9d405e965263ff0059f12"
+  }
+}

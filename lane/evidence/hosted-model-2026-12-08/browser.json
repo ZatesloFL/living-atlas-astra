@@ -1,0 +1,297 @@
+{
+  "served": true,
+  "live": true,
+  "assetBytes": 3552,
+  "calls": [
+    {
+      "gateway": "ai-proxy",
+      "action": "session",
+      "status": 200
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "list",
+      "status": 200
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "upload",
+      "status": 200,
+      "record": {
+        "id": "c902aba9-d0ef-4179-ac7d-70abddcf9e2b",
+        "state": "uploaded",
+        "sha256": "b4bc8d1d77b7160599ce6bf5501feef5dd12d4fd595a6d8b0a14fc7fd6c33e78",
+        "snapshotReceiptId": "814ff6bf-5678-4c9f-bf90-6d403a7fc003",
+        "declarationReceiptId": null,
+        "modelMeasurements": {
+          "textures": [
+            {
+              "bytes": 191,
+              "width": 64,
+              "height": 64,
+              "mimeType": "image/png"
+            }
+          ],
+          "fileBytes": 3552,
+          "meshCount": 2,
+          "textureCount": 1,
+          "materialCount": 2,
+          "meshInstances": 2,
+          "meshNodeCount": 2,
+          "triangleCount": 24,
+          "editableMaterials": [
+            {
+              "id": "0",
+              "name": "Base enamel",
+              "color": "#598b93"
+            }
+          ]
+        },
+        "usage": {
+          "usedBytes": 3552,
+          "reservedBytes": 0,
+          "allotmentBytes": 1000000000
+        }
+      }
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "publish",
+      "status": 200,
+      "record": {
+        "id": "c902aba9-d0ef-4179-ac7d-70abddcf9e2b",
+        "state": "published",
+        "sha256": "b4bc8d1d77b7160599ce6bf5501feef5dd12d4fd595a6d8b0a14fc7fd6c33e78",
+        "snapshotReceiptId": "814ff6bf-5678-4c9f-bf90-6d403a7fc003",
+        "declarationReceiptId": "480e70fd-eaef-4ea0-b87f-f5b1ef12dff6",
+        "modelMeasurements": {
+          "textures": [
+            {
+              "bytes": 191,
+              "width": 64,
+              "height": 64,
+              "mimeType": "image/png"
+            }
+          ],
+          "fileBytes": 3552,
+          "meshCount": 2,
+          "textureCount": 1,
+          "materialCount": 2,
+          "meshInstances": 2,
+          "meshNodeCount": 2,
+          "triangleCount": 24,
+          "editableMaterials": [
+            {
+              "id": "0",
+              "name": "Base enamel",
+              "color": "#598b93"
+            }
+          ]
+        },
+        "usage": {
+          "usedBytes": 3552,
+          "reservedBytes": 0,
+          "allotmentBytes": 1000000000
+        }
+      }
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media",
+      "status": 200
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media",
+      "status": 200
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media",
+      "status": 200
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media",
+      "status": 409,
+      "code": "TRANSFER_PENDING"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media",
+      "status": 200
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media",
+      "status": 200
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media",
+      "status": 200
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "list",
+      "status": 200
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "delete",
+      "status": 200,
+      "record": {
+        "id": "c902aba9-d0ef-4179-ac7d-70abddcf9e2b",
+        "state": "deleted",
+        "sha256": "b4bc8d1d77b7160599ce6bf5501feef5dd12d4fd595a6d8b0a14fc7fd6c33e78",
+        "snapshotReceiptId": "814ff6bf-5678-4c9f-bf90-6d403a7fc003",
+        "declarationReceiptId": "480e70fd-eaef-4ea0-b87f-f5b1ef12dff6",
+        "modelMeasurements": {
+          "textures": [
+            {
+              "bytes": 191,
+              "width": 64,
+              "height": 64,
+              "mimeType": "image/png"
+            }
+          ],
+          "fileBytes": 3552,
+          "meshCount": 2,
+          "textureCount": 1,
+          "materialCount": 2,
+          "meshInstances": 2,
+          "meshNodeCount": 2,
+          "triangleCount": 24,
+          "editableMaterials": [
+            {
+              "id": "0",
+              "name": "Base enamel",
+              "color": "#598b93"
+            }
+          ]
+        },
+        "usage": {
+          "usedBytes": 0,
+          "reservedBytes": 0,
+          "allotmentBytes": 1000000000
+        }
+      }
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "list",
+      "status": 200
+    }
+  ],
+  "errors": [],
+  "intake": "3.55 kB · 24 triangles · 1 texture\n\n2 mesh nodes with separate parts · 2 mesh definitions\n\nTexture sizes\n64 × 64 px · 191 B encoded",
+  "draft": {
+    "position": [
+      0,
+      0,
+      0
+    ],
+    "yaw": 0.6981317007977318,
+    "scale": 1.5
+  },
+  "color": {
+    "0": "#df8151"
+  },
+  "publication": "Published · Receipt 5a7a94fd",
+  "card": "In Drive room · this card and its readings belong to this Thing.\n\n3.55 kB · 24 triangles · 1 texture\n\n2 mesh nodes with separate parts · 2 mesh definitions\n\nTexture sizes\n64 × 64 px · 191 B encoded\n\nSource: Atlas Storage · uploaded copy, as of Dec 8, 2026 · Rights: Owner-supplied copy · owner access\n\nDeclared · Steward · Audience · this Thing\nSee it up closeContaining Place infoBack to the walk",
+  "view": {
+    "room": "home/d4dfd1b7-5d42-47dd-9733-8cd5a4f494b7/drive",
+    "position": [
+      -1.431176589222198,
+      1.88,
+      -0.3624714396090063
+    ],
+    "direction": [
+      -0.39269027448387794,
+      -0.24609844687147792,
+      -0.8861319894762986
+    ],
+    "bounds": [
+      -3.962776782426486,
+      0,
+      -4.2999157973759425,
+      -1.237223217573514,
+      2.295,
+      -1.7000842026240577
+    ],
+    "materials": [
+      {
+        "name": "Base enamel",
+        "color": "df8151",
+        "textured": false
+      },
+      {
+        "name": "Printed tile",
+        "color": "ffffff",
+        "textured": true
+      }
+    ]
+  },
+  "snapshot": {
+    "sourceId": "upload-c902aba9-d0ef-4179-ac7d-70abddcf9e2b",
+    "itemId": "c902aba9-d0ef-4179-ac7d-70abddcf9e2b",
+    "placeId": "home/d4dfd1b7-5d42-47dd-9733-8cd5a4f494b7/drive",
+    "kind": "upload",
+    "label": "Atlas Storage",
+    "url": null,
+    "owner": "d4dfd1b7-5d42-47dd-9733-8cd5a4f494b7",
+    "visibility": "private",
+    "rights": "Owner-supplied copy · owner access",
+    "syncMode": "snapshot",
+    "mode": "snapshot",
+    "uploadedAt": "2026-12-08T16:11:34.519Z",
+    "syncedAt": "2026-12-08T16:11:34.519Z",
+    "status": "ready",
+    "sha256": "b4bc8d1d77b7160599ce6bf5501feef5dd12d4fd595a6d8b0a14fc7fd6c33e78",
+    "snapshotReceiptRef": "814ff6bf-5678-4c9f-bf90-6d403a7fc003"
+  },
+  "receipts": [
+    {
+      "action": "declare-upload",
+      "proposed": "0454907cb6dd189eee89c2fe79fc1f087a2fac1f28aab8489593082c3aea40f8",
+      "confirmed": "945c214ed71cca2a105c0ecf9549d69216437352edb1c5628ecd1b91bd74bfb6",
+      "applied": "70fcf28e32bcf10ba2ad8a1c298c3bcf928327e54b3a375c263b40bc5faa09d2",
+      "domainReceipt": "480e70fd-eaef-4ea0-b87f-f5b1ef12dff6"
+    },
+    {
+      "action": "place-source",
+      "proposed": "2dcf69dca50b414b2596afad13cf95075cab6c59cd580e96b32e9defb859388b",
+      "confirmed": "17ce39ca74b73d104dcf93c1e5d0c489339646363d03b8ec2b0ee3dfba37661c",
+      "applied": "8fe15a4401a38de454fc4166be495d26b10a2ea3fd8a024fc67af4b19e2b861a",
+      "domainReceipt": null
+    }
+  ],
+  "removed": true,
+  "build": "13dc99492e01e6d14bceb49826b2d2ac26d0727c",
+  "result": "pass"
+}

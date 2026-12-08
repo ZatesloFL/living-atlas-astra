@@ -1,0 +1,89 @@
+{
+  "modelMeasurements": {
+    "fileBytes": 3552,
+    "triangleCount": 24,
+    "meshCount": 2,
+    "meshInstances": 2,
+    "meshNodeCount": 2,
+    "materialCount": 2,
+    "editableMaterials": [
+      {
+        "id": "0",
+        "name": "Base enamel",
+        "color": "#598b93"
+      }
+    ],
+    "textureCount": 1,
+    "textures": [
+      {
+        "width": 64,
+        "height": 64,
+        "bytes": 191,
+        "mimeType": "image/png"
+      }
+    ]
+  },
+  "position": [
+    3,
+    0,
+    -4
+  ],
+  "yaw": 0.5235987755982988,
+  "scale": [
+    1.25,
+    1.25,
+    1.25
+  ],
+  "bounds": {
+    "min": [
+      1.846474596215561,
+      0,
+      -4.997964607176052
+    ],
+    "max": [
+      4.153525403784439,
+      1.9125,
+      -3.002035392823948
+    ]
+  },
+  "parts": [
+    "Base",
+    "Illustrated_tile"
+  ],
+  "renderDraws": 2,
+  "renderTriangles": 24,
+  "trueColor": "d99048",
+  "texturedColor": "ffffff",
+  "texture": [
+    64,
+    64
+  ],
+  "hits": [
+    "exhibit:synthetic-model-room:model"
+  ],
+  "label": "uploaded copy, as of Dec 8, 2026",
+  "retainedGltfParts": 1,
+  "separateFileState": "unavailable",
+  "visitorPickables": 0,
+  "beforeDisposal": 2,
+  "afterDisposal": 0,
+  "fetches": [
+    {
+      "placeId": "synthetic-model-room",
+      "itemId": "snapshot",
+      "variant": "original"
+    },
+    {
+      "placeId": "synthetic-model-room",
+      "itemId": "snapshot",
+      "variant": "original"
+    },
+    {
+      "placeId": "synthetic-model-room",
+      "itemId": "snapshot",
+      "variant": "original"
+    }
+  ],
+  "errors": [],
+  "offsite": []
+}

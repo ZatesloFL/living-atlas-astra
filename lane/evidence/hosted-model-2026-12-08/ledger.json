@@ -1,0 +1,82 @@
+{
+  "migration": {
+    "name": "20261208155600_atlas_model_uploads",
+    "recordedVersion": "20261208160438",
+    "privateModelBucket": true,
+    "uploadRls": true,
+    "validatedConstraints": true
+  },
+  "deployment": {
+    "name": "atlas-sources",
+    "status": "ACTIVE",
+    "version": 4,
+    "deployedAt": "2026-12-08T16:05:00.869Z",
+    "sha256": "e095527d48a7db650b74e917c9d423b9251deb688366acd5a668dced4414da6c"
+  },
+  "uploadReceipts": [
+    {
+      "id": "814ff6bf-5678-4c9f-bf90-6d403a7fc003",
+      "action": "snapshot",
+      "time": "2026-12-08 16:11:34.519536+00",
+      "original_bytes": 3552,
+      "preview_bytes": 0,
+      "content_sha256": "b4bc8d1d77b7160599ce6bf5501feef5dd12d4fd595a6d8b0a14fc7fd6c33e78",
+      "sensory": null,
+      "proposal_provenance": null
+    },
+    {
+      "id": "480e70fd-eaef-4ea0-b87f-f5b1ef12dff6",
+      "action": "declared",
+      "time": "2026-12-08 16:11:36.73891+00",
+      "original_bytes": 3552,
+      "preview_bytes": 0,
+      "content_sha256": "b4bc8d1d77b7160599ce6bf5501feef5dd12d4fd595a6d8b0a14fc7fd6c33e78",
+      "sensory": {
+        "amount": 1,
+        "graphicness": 0
+      },
+      "proposal_provenance": null
+    },
+    {
+      "id": "e28b3359-ac7e-4511-a77e-78c52fff1d4c",
+      "action": "deleted",
+      "time": "2026-12-08 16:11:54.782186+00",
+      "original_bytes": 3552,
+      "preview_bytes": 0,
+      "content_sha256": "b4bc8d1d77b7160599ce6bf5501feef5dd12d4fd595a6d8b0a14fc7fd6c33e78",
+      "sensory": null,
+      "proposal_provenance": null
+    }
+  ],
+  "storage": {
+    "id": "c902aba9-d0ef-4179-ac7d-70abddcf9e2b",
+    "state": "deleted",
+    "model_measurements": {
+      "textures": [
+        {
+          "bytes": 191,
+          "width": 64,
+          "height": 64,
+          "mimeType": "image/png"
+        }
+      ],
+      "fileBytes": 3552,
+      "meshCount": 2,
+      "textureCount": 1,
+      "materialCount": 2,
+      "meshInstances": 2,
+      "meshNodeCount": 2,
+      "triangleCount": 24,
+      "editableMaterials": [
+        {
+          "id": "0",
+          "name": "Base enamel",
+          "color": "#598b93"
+        }
+      ]
+    },
+    "served_bytes": 35520,
+    "default_allotment_bytes": 1000000000,
+    "no_stored_object": true
+  }
+}
