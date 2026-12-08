@@ -1,6 +1,6 @@
 const {chromium}=require(process.env.ATLAS_PLAYWRIGHT_MODULE||'/opt/codex/cua_node/lib/node_modules/playwright-core');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),arrival=require('./arrival-setup.cjs');
-const base=process.env.ATLAS_URL||'http://127.0.0.1:8012/',out='lane/evidence/stage-2026-12-08';
+const base=process.env.ATLAS_URL||'http://127.0.0.1:8012/',out=process.env.ATLAS_STAGE_OUTPUT||'lane/evidence/stage-2026-12-08';
 (async()=>{
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']}),page=await browser.newPage({viewport:{width:960,height:640},reducedMotion:'reduce'}),errors=[],evidence={};
  page.on('pageerror',e=>errors.push(e.message));

@@ -1,0 +1,52 @@
+<!doctype html><meta charset="utf-8"><title>Ground walking study</title>
+<style>html,body{margin:0;overflow:hidden;background:#182a30}canvas{display:block;width:100vw;height:100vh}</style>
+<canvas id="world"></canvas>
+<script type="module">
+import * as THREE from '../vendor/three/three.module.min.js';
+import {World} from '../src/world.js';
+import {Renderer} from '../src/renderer.js';
+import {ProfileStore} from '../src/profiles.js';
+import {AccessStore} from '../src/access-store.js';
+import {Staff} from '../src/staff.js';
+import {ROOMS,DIMENSIONS} from '../src/data.js';
+const profiles=new ProfileStore();await profiles.ready;
+await profiles.setup({id:'ground-study',name:'Synthetic ground study',age:34,preset:'Custom',limits:Object.fromEntries(DIMENSIONS.map(([k])=>[k,{amount:1,graphicness:1}])),depth:'Standard',form:'3d'});
+const access=new AccessStore();await access.ready;const staff=new Staff(access);await staff.ready;
+const graphics=new Renderer(document.getElementById('world'));graphics.setupShadows(true);graphics.initPost();
+const camera=new THREE.PerspectiveCamera(67,innerWidth/innerHeight,.08,110);camera.rotation.order='YXZ';
+const views={square:{scene:'square',room:'square',start:[.25,1.88,8],heading:0},commons:{scene:'studio',room:'commons',start:[14.2,1.88,1.1],heading:-Math.PI/2}};
+let world,view,variant,frame;
+window.groundWalk={
+ set(name,{mood='Daylight',dpr=1,diagnostic='normal'}={}){
+  world?.dispose();view=views[name];variant=diagnostic;frame=-1;
+  access.data.policies[ROOMS[view.room].id]={presentation:{lighting:mood}};
+  world=new World(view.scene,access.lens(profiles.current()),true);world.setStage(view.room);
+  // Read-only diagnostic controls: compare identical geometry with either a
+  // fragment-computed world projection or the detail sample replaced by a flat tint.
+  if(diagnostic!=='normal'){
+   const material=world.material.ground,compile=material.onBeforeCompile;
+   material.onBeforeCompile=shader=>{compile(shader);
+    if(diagnostic==='fragment-projection'){
+     shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGroundWorld;').replace('vec3 stageWorld=(modelMatrix*stagePosition).xyz;','vec3 stageWorld=(modelMatrix*stagePosition).xyz;vGroundWorld=stageWorld;');
+     shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vGroundWorld;').replaceAll('fract(vStageUV)','fract(vGroundWorld.xz*(vStageSurface>4.5?.09:.35))').replace('vec3(vStageUV,vStageSurface)','vec3(vGroundWorld.xz*(vStageSurface>4.5?.09:.35),vStageSurface)');
+    }
+    if(diagnostic==='flat')shader.fragmentShader=shader.fragmentShader.replace(/vec4 stageTex=(?:texture2D|texture)\([^;]+;/,'vec4 stageTex=vec4(.9,.9,.9,.88);');
+   };material.customProgramCacheKey=()=>diagnostic;
+  }
+  graphics.ratio=dpr;graphics.resize();graphics.renderer.shadowMap.needsUpdate=true;
+  camera.position.fromArray(view.start);camera.rotation.set(.065,view.heading,0);camera.updateMatrixWorld();world.update(0,camera.position);graphics.render(world.scene,camera);
+  return {view,mood,quality:graphics.status(),variant};
+ },
+ step(index,{fps=null}={}){
+  frame=index;if(fps!==null)graphics.adjust(fps);
+  // Fixed trajectory for before/after image registration, at walking eye height.
+  const distance=Math.max(0,Math.min(4.2,(index-5)*.12));camera.position.fromArray(view.start);
+  camera.position.x-=Math.sin(view.heading)*distance;camera.position.z-=Math.cos(view.heading)*distance;
+  camera.updateMatrixWorld();world.update(0,camera.position);
+  const start=performance.now();graphics.render(world.scene,camera);graphics.renderer.getContext().finish();
+  const matrix=new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+  return {index,position:camera.position.toArray(),dpr:graphics.ratio,calls:graphics.calls,triangles:graphics.renderer.info.render.triangles,submitMs:performance.now()-start,viewProjection:matrix.toArray(),quality:graphics.status()};
+ },
+ quality:()=>graphics.status(),world:()=>world,graphics,camera
+};
+</script>
