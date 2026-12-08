@@ -43,11 +43,20 @@ export class SourceStore {
   }
 
   async reserve(owner, data) {
-    const [row] = await this.sql`SELECT * FROM atlas_sources.reserve_upload(
+    const reserve = sql => sql`SELECT * FROM atlas_sources.reserve_upload(
       ${owner}, ${data.id}::uuid, ${data.placeId}, ${data.sourceId}, ${data.filename}, ${data.contentType},
       ${data.contentSha256}, ${data.originalBytes}, ${data.previewBytes}, ${data.previewSha256}
     )`;
-    return row;
+    if (!data.modelMeasurements) return (await reserve(this.sql))[0];
+    return this.sql.begin(async tx => {
+      const [row] = await reserve(tx);
+      if (row.state !== 'reserved' || row.model_measurements) return row;
+      const [measured] = await tx`UPDATE atlas_sources.uploads
+        SET model_measurements = ${tx.json(data.modelMeasurements)}::jsonb
+        WHERE owner_id = ${owner} AND id = ${data.id}::uuid
+        RETURNING *`;
+      return measured;
+    });
   }
 
   async finishUpload(owner, id) {

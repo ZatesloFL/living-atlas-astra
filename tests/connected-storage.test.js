@@ -7,9 +7,13 @@ import test, { after, before } from 'node:test';
 import EmbeddedPostgres from 'embedded-postgres';
 import postgres from 'postgres';
 import { pair } from '../src/scores.js';
+import { MODEL_GLB, MODEL_GLTF, measureModel } from '../src/model-intake.js';
+import { SourceStore } from '../supabase/functions/atlas-sources/store.js';
 
 const migration = await readFile(new URL('../supabase/migrations/20261124180017_atlas_connected_sources.sql', import.meta.url), 'utf8');
 const rollback = await readFile(new URL('../supabase/migrations/rollback/20261124180017_atlas_connected_sources.rollback.sql', import.meta.url), 'utf8');
+const modelMigration = await readFile(new URL('../supabase/migrations/20261208155600_atlas_model_uploads.sql', import.meta.url), 'utf8');
+const modelRollback = await readFile(new URL('../supabase/migrations/rollback/20261208155600_atlas_model_uploads.rollback.sql', import.meta.url), 'utf8');
 const bucket = 'atlas-user-uploads';
 const originalHash = 'a'.repeat(64);
 const previewHash = 'b'.repeat(64);
@@ -428,4 +432,41 @@ test('expired or deleted audio review text is erased without discarding the tran
   assert.equal((await getTranscript(owner, deleted.id)).length, 0);
   assert.equal(await transcriptInStorage(deleted.id), null);
   assert.equal((await sql`SELECT id FROM atlas_ai.call_receipts WHERE id IN (${expiredReceipt}, ${deletedReceipt})`).length, 2);
+});
+
+test('model intake retains measured data and the same quota and Receipt chain in Postgres', async () => {
+  const getBucket=async ()=>(await sql`SELECT * FROM storage.buckets WHERE id=${bucket}`)[0];
+  const before=await getBucket();
+  await runMigration(modelMigration);
+  const expanded=await getBucket();
+  assert.deepEqual(expanded,{...before,allowed_mime_types:[...before.allowed_mime_types,MODEL_GLB,MODEL_GLTF]});
+  await runMigration(modelRollback);
+  assert.deepEqual(await getBucket(),before);
+  await runMigration(modelMigration);
+
+  const bytes=await readFile(new URL('./fixtures/atlas-model-study.glb',import.meta.url));
+  const owner=randomUUID(),id=randomUUID(),modelMeasurements=measureModel(bytes,MODEL_GLB);
+  const store=new SourceStore(sql,sql);
+  const spec={id,placeId:'fixture/drive',sourceId:'upload-model',filename:'study.glb',contentType:MODEL_GLB,
+    contentSha256:originalHash,originalBytes:bytes.length,previewBytes:0,previewSha256:null,modelMeasurements};
+  await assert.rejects(store.reserve(owner,{...spec,modelMeasurements:{...modelMeasurements,fileBytes:1}}), error=>error.code==='23514');
+  assert.deepEqual(await usage(owner),{allotmentBytes:1000000000,usedBytes:0,reservedBytes:0});
+  assert.deepEqual((await store.reserve(owner,spec)).model_measurements,modelMeasurements);
+  assert.equal((await usage(owner)).reservedBytes,bytes.length);
+  await asFixtureStorage(id,'original',bytes.length,MODEL_GLB);
+  const staged=await store.finishUpload(owner,id);
+  const declared=await store.publish(owner,id,photoScores);
+  assert.equal(declared.state,'published');
+  assert.deepEqual((await store.list(owner))[0].model_measurements,modelMeasurements);
+  assert.deepEqual((await store.reserve(owner,spec)).model_measurements,modelMeasurements);
+  assert.equal((await usage(owner)).usedBytes,bytes.length);
+  for (const role of ['anon','authenticated']) {
+    await assert.rejects(byRole(role,tx=>tx`SELECT model_measurements FROM atlas_sources.uploads WHERE id=${id}`), error=>error.code==='42501');
+  }
+  await assert.rejects(runMigration(modelRollback), failure('MODEL_UPLOADS_EXIST'));
+  const receipts=await sql`SELECT id, action, content_sha256 FROM atlas_sources.upload_receipts WHERE upload_id=${id} ORDER BY time`;
+  assert.deepEqual(Array.from(receipts), [
+    {id:staged.snapshot_receipt_id,action:'snapshot',content_sha256:originalHash},
+    {id:declared.declaration_receipt_id,action:'declared',content_sha256:originalHash},
+  ]);
 });

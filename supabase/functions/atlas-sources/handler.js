@@ -1,4 +1,5 @@
 import { MAX_ORIGINAL_BYTES, MAX_PREVIEW_BYTES, isMedia, mediaType, smallPreview } from './media.js';
+import { isModelMime, measureModel, ModelIntakeError } from '../../../src/model-intake.js';
 
 export const ORIGIN = 'https://zateslofl.github.io';
 const routes = new Set(['/list', '/upload', '/publish', '/delete', '/media']);
@@ -134,6 +135,7 @@ function item(row) {
     sha256: row.content_sha256,
     originalBytes: Number(row.original_bytes),
     previewBytes: Number(row.preview_bytes),
+    ...(isModelMime(row.content_type) ? {modelMeasurements: row.model_measurements ?? null} : {}),
     state: row.state,
     scores: row.scores ?? null,
     proposalProvenance: row.proposal_provenance ?? null,
@@ -234,12 +236,19 @@ export function createHandler({ store, storage, origin = ORIGIN }) {
         const bytes = await readBytes(request.body, spec.size, spec.size);
         const original = bytes.subarray(0, spec.originalBytes);
         const preview = bytes.subarray(spec.originalBytes);
-        if (!isMedia(original, spec.contentType) || (preview.length && !smallPreview(preview))) fail('BAD_MEDIA', 415);
+        let modelMeasurements;
+        if (isModelMime(spec.contentType)) {
+          try { modelMeasurements = measureModel(original, spec.contentType); }
+          catch (error) {
+            if (error instanceof ModelIntakeError) fail(error.message, 415);
+            throw error;
+          }
+        } else if (!isMedia(original, spec.contentType) || (preview.length && !smallPreview(preview))) fail('BAD_MEDIA', 415);
         const [contentSha256, previewSha256] = await Promise.all([
           sha256(original), preview.length ? sha256(preview) : null,
         ]);
         const upload = await withUpload(spec.id, async () => {
-          const row = await store.reserve(owner, { ...spec, sourceId: 'upload-' + spec.id, contentSha256, previewSha256 });
+          const row = await store.reserve(owner, { ...spec, sourceId: 'upload-' + spec.id, contentSha256, previewSha256, modelMeasurements });
           if (viewable.has(row.state)) return row;
           if (row.state !== 'reserved') fail('UPLOAD_STATE_CONFLICT', 409);
           await storeObject(storage, objectPath(row.id, 'original'), original, spec.contentType, contentSha256);

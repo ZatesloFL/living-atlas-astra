@@ -1,4 +1,5 @@
 // Media bytes are checked before reserving space or contacting Storage.
+import { MODEL_GLB, MODEL_GLTF } from '../../../src/model-intake.js';
 export const MAX_ORIGINAL_BYTES = 16 * 1024 * 1024;
 export const MAX_PREVIEW_BYTES = 512 * 1024;
 export const MAX_PREVIEW_EDGE = 640;
@@ -11,6 +12,7 @@ const types = new Map([
   ['audio/ogg', 'audio/ogg'], ['audio/opus', 'audio/ogg'],
   ['audio/aac', 'audio/aac'], ['audio/mp4', 'audio/mp4'],
   ['audio/m4a', 'audio/mp4'], ['audio/x-m4a', 'audio/mp4'],
+  [MODEL_GLB, MODEL_GLB], [MODEL_GLTF, MODEL_GLTF],
 ]);
 export const mediaType = value => types.get(value.split(';', 1)[0].trim().toLowerCase());
 const ascii = (bytes, at, text) => Array.from(text).every((c, i) => bytes[at + i] === c.charCodeAt(0));

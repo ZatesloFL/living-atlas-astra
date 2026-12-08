@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { isDeepStrictEqual } from 'node:util';
+import { MODEL_GLB, MODEL_GLTF, measureModel, readModelDocument } from '../src/model-intake.js';
 import { createHandler, ORIGIN, sha256 } from '../supabase/functions/atlas-sources/handler.js';
 import { Storage } from '../supabase/functions/atlas-sources/storage.js';
 
@@ -79,6 +81,7 @@ async function fixture({ allotmentBytes = 1000000000 } = {}) {
         id: data.id, owner_id: owner, place_id: data.placeId, source_id: data.sourceId, filename: data.filename,
         content_type: data.contentType, content_sha256: data.contentSha256, preview_sha256: data.previewSha256,
         original_bytes: data.originalBytes, preview_bytes: data.previewBytes, state: 'reserved',
+        model_measurements: data.modelMeasurements,
       };
       rows.set(row.id, row);
       return row;
@@ -200,6 +203,74 @@ test('stages, confirms, meters and deletes the same private immutable upload', a
   assert.equal(deleted.usage.usedBytes, 0);
   assert.equal(blobs.size, 0);
   assert.equal((await call(handler, '/media', { id, variant: 'original' })).status, 404);
+});
+
+const model = await readFile(new URL('./fixtures/atlas-model-study.glb',import.meta.url));
+
+test('accepts a GLB and self-contained glTF with the same private snapshot, measurement, and declaration path', async () => {
+  const {json:document,binary}=readModelDocument(model,MODEL_GLB);
+  document.buffers[0].uri='data:application/octet-stream;base64,'+Buffer.from(binary).toString('base64');
+  for (const [type,original] of [[MODEL_GLB,model],[MODEL_GLTF,encoded(JSON.stringify(document))]]) {
+    const {handler,counters}=await fixture();
+    const response=await put(handler,original,type);
+    assert.equal(response.status,200);
+    const staged=await response.json();
+    assert.equal(staged.item.state,'uploaded');
+    assert.equal(staged.item.sha256,await sha256(original));
+    assert.equal(staged.item.snapshotReceiptId,'receipt-upload');
+    assert.deepEqual(staged.item.modelMeasurements,{
+      fileBytes:original.length,triangleCount:24,meshCount:2,meshInstances:2,meshNodeCount:2,materialCount:2,
+      editableMaterials:[{id:'0',name:'Base enamel',color:'#598b93'}],
+      textureCount:1,textures:[{width:64,height:64,bytes:191,mimeType:'image/png'}],
+    });
+    assert.deepEqual(staged.usage,{allotmentBytes:1000000000,usedBytes:original.length,reservedBytes:0});
+    assert.equal((await call(handler,'/publish',{id,scores,proposalReceiptId})).status,400);
+    const declared=await (await call(handler,'/publish',{id,scores})).json();
+    assert.equal(declared.item.declarationReceiptId,'receipt-declare');
+    assert.equal(declared.item.proposalProvenance,null);
+    assert.deepEqual(declared.item.modelMeasurements,staged.item.modelMeasurements);
+    assert.equal((await call(handler,'/media',{id,variant:'original'},strangerToken)).status,404);
+    const media=await call(handler,'/media',{id,variant:'original'});
+    assert.equal(media.headers.get('content-type'),type);
+    assert.deepEqual(Buffer.from(await media.arrayBuffer()),Buffer.from(original));
+    assert.equal((await call(handler,'/media',{id,variant:'preview'})).status,404);
+    assert.equal((await call(handler,'/delete',{id}).then(result=>result.json())).usage.usedBytes,0);
+    assert.equal(counters.writes,1);
+  }
+});
+
+test('rejects ambiguous and unsupported model bytes before making a reservation or contacting Storage', async () => {
+  const {handler,counters}=await fixture();
+  const {json:document}=readModelDocument(model,MODEL_GLB);
+  document.buffers[0].uri='textures/mesh.bin';
+  const external=await put(handler,encoded(JSON.stringify(document)),MODEL_GLTF);
+  assert.equal(external.status,415);
+  assert.deepEqual(await external.json(),{code:'MODEL_EXTERNAL_RESOURCES'});
+  document.extensionsRequired=['KHR_draco_mesh_compression'];
+  const unsupported=await put(handler,encoded(JSON.stringify(document)),MODEL_GLTF);
+  assert.equal(unsupported.status,415);
+  assert.deepEqual(await unsupported.json(),{code:'MODEL_UNSUPPORTED_EXTENSION'});
+  const truncated=await put(handler,model.subarray(0,model.length-4),MODEL_GLB);
+  assert.equal(truncated.status,415);
+  assert.deepEqual(await truncated.json(),{code:'BAD_MODEL'});
+  assert.equal((await put(handler,model,MODEL_GLB,jpeg)).status,415);
+  assert.deepEqual(counters,{writes:0,reservations:0,reads:0});
+});
+
+test('triangle counts include GPU instance draws while parts name actual mesh nodes', () => {
+  const {json:document,binary}=readModelDocument(model,MODEL_GLB);
+  document.buffers[0].uri='data:application/octet-stream;base64,'+Buffer.from(binary).toString('base64');
+  document.extensionsUsed=['EXT_mesh_gpu_instancing'];
+  const node=document.nodes[document.scenes[document.scene??0].nodes[0]];
+  const primitive=document.meshes[node.mesh].primitives[0];
+  const position=primitive.attributes.POSITION;
+  node.extensions={EXT_mesh_gpu_instancing:{attributes:{TRANSLATION:position}}};
+  const copies=document.accessors[position].count;
+  const triangles=document.accessors[primitive.indices].count/3;
+  const measured=measureModel(encoded(JSON.stringify(document)),MODEL_GLTF);
+  assert.equal(measured.meshNodeCount,2);
+  assert.equal(measured.meshInstances,copies+1);
+  assert.equal(measured.triangleCount,24+(copies-1)*triangles);
 });
 
 test('keeps partial image bytes reserved and resumes immutable variants on retry', async () => {
