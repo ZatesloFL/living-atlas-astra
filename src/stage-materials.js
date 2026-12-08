@@ -1,9 +1,10 @@
 import * as THREE from '../vendor/three/three.module.min.js';
 
-// One small generated atlas shared by every visiting scene. RGB modulates the
-// authored colour; alpha carries roughness. No added geometry or draw batches.
-const size=128,tiles=6,canvas=document.createElement('canvas');canvas.width=size*tiles;canvas.height=size;
-const ctx=canvas.getContext('2d'),pixels=ctx.createImageData(canvas.width,canvas.height);
+// One small generated texture array shared by every visiting scene. Separate
+// layers keep each material's mip levels independent. Hardware repeat preserves
+// continuous UV derivatives at tile seams, including at walking/grazing angles.
+// RGB modulates authored colour; alpha carries roughness. No extra draw batches.
+const size=128,tiles=6,pixels=new Uint8Array(size*size*tiles*4);
 let seed=208;const noise=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
 for(let y=0;y<size;y++)for(let x=0;x<size*tiles;x++){
  const type=Math.floor(x/size),u=x%size,n=noise();let value,tint=[1,1,1];
@@ -13,11 +14,15 @@ for(let y=0;y<size;y++)for(let x=0;x<size*tiles;x++){
  if(type===3)value=.93+n*.04+Math.sin(u*.09)*Math.sin(y*.08)*.02;
  if(type===4){const row=Math.floor(y/32),col=Math.floor((u+(row%2)*16)/32),grout=y%32<1||(u+(row%2)*16)%32<1;value=grout?.67:.88+n*.07+Math.sin(col*12.1+row*7.3)*.04;}
  if(type===5){const patch=Math.sin(u*Math.PI/64+Math.sin(y*Math.PI/64))*Math.sin(y*Math.PI/64);value=.88+n*.07+patch*.075;tint=[1.02+patch*.035,1,.92-patch*.04];}
- const i=(y*canvas.width+x)*4,rgb=tint.map(t=>Math.round(Math.max(0,Math.min(1,value*t))*255));
- pixels.data.set([...rgb,Math.round((type===1?.72:type===2?.94:.88)*255)],i);
+ // Match CanvasTexture's former Y orientation without WebGL unpack flipping.
+ const i=(type*size*size+(size-1-y)*size+u)*4,rgb=tint.map(t=>Math.round(Math.max(0,Math.min(1,value*t))*255));
+ pixels.set([...rgb,Math.round((type===1?.72:type===2?.94:.88)*255)],i);
 }
-ctx.putImageData(pixels,0,0);
-const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.NoColorSpace;texture.anisotropy=4;
+const texture=new THREE.DataArrayTexture(pixels,size,size,tiles);
+texture.colorSpace=THREE.NoColorSpace;texture.anisotropy=4;
+texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+texture.magFilter=THREE.LinearFilter;texture.minFilter=THREE.LinearMipmapLinearFilter;
+texture.generateMipmaps=true;texture.needsUpdate=true;
 export function stageSurface(mat,{sx,sy,sz,id,color}={}){
  if(mat==='wood')return 1;
  if((id?.startsWith('staff:')||id?.startsWith('person:'))&&mat==='stone')return 2;
@@ -51,15 +56,14 @@ export function stageMaterial(source,uniforms){
    vStageUV*=vStageSurface>4.5?.09:(vStageSurface>3.5?.35:(vStageSurface==1.?1.6:2.4));
    #include <project_vertex>`);
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
-   varying vec2 vStageUV; varying float vStageSurface; uniform sampler2D stageAtlas;`);
+   varying vec2 vStageUV; varying float vStageSurface; uniform highp sampler2DArray stageAtlas;`);
   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-   vec2 tiled=clamp(fract(vStageUV),.006,.994);
-   vec4 stageTex=texture2D(stageAtlas,vec2((tiled.x+vStageSurface)/6.,tiled.y));
+   vec4 stageTex=texture(stageAtlas,vec3(vStageUV,vStageSurface));
    diffuseColor.rgb*=stageTex.rgb;`);
   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
    roughnessFactor=clamp(roughnessFactor*.72+stageTex.a*.28,.35,1.);`);
  };
- material.customProgramCacheKey=()=> 'atlas-stage-v2';
+ material.customProgramCacheKey=()=> 'atlas-stage-v3';
  return material;
 }
 export function stageGeometry(base,items){
