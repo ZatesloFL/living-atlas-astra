@@ -1,0 +1,9 @@
+{
+  "at": "2026-12-08T17:29:21.997641+00:00",
+  "build": "3391c6688a4c485db33b5fd0a1d0bc5bc0f8c413",
+  "matchingFiles": {
+    "src/stage-materials.js": "a68f2b26dc0c6bb63467cf578378b0729aca95f8939bfcd7591eba8212db2e92"
+  },
+  "evidenceHosting": "The repository _config.yml intentionally excludes lane/ from Pages. Walk videos and the comparison HTML are filed in the repository, not published at the live app URL.",
+  "networkActions": "Public static GET/HEAD requests only. No account, upload, Edge Function or model call."
+}
