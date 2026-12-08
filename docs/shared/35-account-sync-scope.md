@@ -48,3 +48,9 @@
 - **Atlas side (lane A):** the sign-in surface in arrival/profile, the profile keyed to the master account, the verification Edge Function, the claim-your-local-world flow, honest signed-in/signed-out states on every surface that currently says TEST MODE.
 - **Second Look side (backend lane):** the identity acceptance contract (what the Atlas presents, what Second Look confirms), the link receipt in the member's record, and in phase 2 the member-API read path for backed projects.
 - **Verification:** a named beta holder signs in on a second device and finds their place; a local world is claimed by its owner's word and by no other path; a revoked link closes the Atlas session; Duet's playtest charter gains a signed-in seat for the re-walk.
+
+## 7. Ruling — 2026-12-08 (Nic): phase 1 is a go, tester accounts only
+
+- **§5.3 is ruled, in a new form:** the proving case is **Nic's own Second Look account plus dedicated Second Look tester accounts** — not a named beta holder, and **no real member accounts sync yet**. The Atlas verification function enforces a **tester allowlist**: a non-tester account that tries to sign in is declined in plain words. Adding a name to the list is a config change on Nic's word.
+- **§5.1, §5.2, §5.4 proceed on this brief's recommendations for the tester build:** a pre-existing local world is offered a claim in words (never a silent merge; claiming is one-way; declining keeps it local); synced testers arrive **Unverified**; phase 1 accepts existing accounts only — **no Atlas-first creation**.
+- Build orders issue per §6, one per side (Atlas lane A; Second Look backend lane), plus the allowlist gate above. Phase 2 (workshop pre-stocked) is not part of this ruling.
