@@ -40,6 +40,26 @@ test('upload client rejects video before getting a holder or making a request', 
   assert.equal(directUploadType(file('audio', 'music.m4a', 'audio/x-m4a')), 'audio/mp4');
 });
 
+test('GLB and self-contained glTF use their canonical snapshot MIME types and carry no image preview', async () => {
+  const names = ['study.glb','study.gltf'];
+  const types = ['model/gltf-binary','model/gltf+json'];
+  let calls=0;
+  const client=new UploadClient({endpoint,getHolder:()=>holder,preview:()=>assert.fail('Model used image preview'),fetch:async (url,request)=>{
+    assert.equal(url,endpoint+'/upload');
+    assert.equal(request.headers['Content-Type'],types[calls]);
+    const {filename,originalBytes,previewBytes}=JSON.parse(decodeURIComponent(request.headers['X-Atlas-Upload']));
+    assert.equal(filename,names[calls]);
+    assert.equal(originalBytes,request.body.size);
+    assert.equal(previewBytes,0);
+    calls++;
+    return Response.json({});
+  }});
+  await client.upload({placeId:'home/dev/drive',file:file('binary',names[0],'')});
+  await client.upload({placeId:'home/dev/drive',file:file('{}',names[1],'application/json')});
+  assert.equal(calls,2);
+  assert.equal(directUploadType(file('video','misnamed.glb','video/mp4')),null);
+});
+
 test('photo request carries byte-accurate metadata, original and sized preview under one retry ID', async () => {
   const calls = [];
   const client = new UploadClient({

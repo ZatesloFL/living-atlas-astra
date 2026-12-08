@@ -5,10 +5,11 @@ import {registerProjection} from '../src/build-projection.js';
 import {validateBuilderPiece} from '../src/builder-pieces.js';
 import {Builder,BUILDER_STORAGE} from '../src/builder.js';
 import {connectedSources} from '../src/connected-sources.js';
+import {selectContent} from '../src/content.js';
 import {PRESETS,ROOMS} from '../src/data.js';
 import {formatRecordDate} from '../src/record-display.js';
 import {scores} from '../src/scores.js';
-import {makeSourcePiece,recordUploadInventory,sourcedRoom,subscribeHostedSourceChanges} from '../src/source-catalog.js';
+import {editableModelMaterials,makeSourcePiece,placedModelSource,recordUploadInventory,sourcedRoom,subscribeHostedSourceChanges} from '../src/source-catalog.js';
 
 function place(){
   const id='hosted-place-'+crypto.randomUUID(), ownerId='test-owner-'+crypto.randomUUID();
@@ -121,4 +122,61 @@ test('Hosted preview refresh scopes inventory changes to the Place, including wh
     recordUploadInventory([{...photo,state:'deleted'}],lens);
     assert.deepEqual(changes,[id,id]);
   } finally {unsub();}
+});
+
+test('Uploaded 3D model placement retains its source declaration, supports eligible material edits, and publishes without copying the snapshot',async()=>{
+  const {id,lens,room}=place();
+  const model={...uploadedPhoto(id),sourceId:'model-'+crypto.randomUUID(),filename:'Model study.glb',contentType:'model/gltf-binary',
+    modelMeasurements:{fileBytes:4120,triangleCount:24,textureCount:1,textures:[{width:2,height:2,bytes:80,mimeType:'image/png'}],
+      meshCount:2,meshInstances:2,materialCount:2,editableMaterials:[{id:'0',name:'Paint',color:'#e2a880'}]}};
+  const reference={kind:'upload',sourceId:model.sourceId,itemId:model.id};
+  let saved=null;
+  const disk={getItem:key=>key===BUILDER_STORAGE?saved:null,setItem:(key,value)=>{saved=value;}};
+  const builder=new Builder({storage:()=>disk});
+  recordUploadInventory([{...model,state:'uploaded',declarationReceiptId:null}],lens);
+  await assert.rejects(builder.placeSource(id,lens,reference),/unavailable/);
+  recordUploadInventory([model],lens);
+
+  const staged=builder.previewSource(id,lens,reference,[0,0,-1]);
+  assert.equal(staged.piece.kind,'hosted-model');
+  assert.equal(builder.open(id,lens).pieces.length,0);
+  await builder.placeSource(id,lens,reference,[0,0,-1]);
+  const [piece]=builder.open(id,lens).pieces;
+  assert.deepEqual(piece.ref,{placeId:id,thingId:model.sourceId});
+  assert.deepEqual(editableModelMaterials(placedModelSource(room,lens,piece)),model.modelMeasurements.editableMaterials);
+  await assert.rejects(builder.update(id,lens,piece.id,{settings:{materialColors:{1:'#2980bd'}}}),/editable solid-colour/);
+  await assert.rejects(builder.update(id,lens,piece.id,{settings:{materialColors:{0:'url(asset)'}}}),/solid colour/);
+
+  const transform={position:[2,.5,-3],yaw:Math.PI/4,scale:1.75};
+  const settings={materialColors:{0:'#2980bd'}};
+  await builder.update(id,lens,piece.id,{transform,settings});
+  assert.equal(ROOMS[id].builderFixtures,undefined);
+  const draft=sourcedRoom(builder.roomFor(id,lens),lens);
+  const block=draft.blocks.find(block=>block.id===model.sourceId);
+  assert.deepEqual(block.sourceMedia,{kind:'model',modelMeasurements:model.modelMeasurements});
+  assert.deepEqual(block.content,model.scores);
+  assert.equal(block.source.snapshotReceiptRef,model.snapshotReceiptId);
+  const withheld=structuredClone(lens);
+  withheld.hard.viewpoint={amount:0,graphicness:0};
+  assert.ok(!selectContent(draft,withheld).blocks.some(block=>block.id===model.sourceId&&!block.filtered));
+  await builder.preview(id,lens,lens);
+  await builder.publish(id,lens);
+
+  const publication=sourcedRoom(ROOMS[id],lens);
+  assert.deepEqual(publication.builderFixtures.find(fixture=>fixture.block===model.sourceId),{
+    block:model.sourceId,id:piece.id,kind:'hosted-model',position:[2,-3],elevation:.5,facing:Math.PI/4,scale:1.75,settings
+  });
+  assert.equal(sourcedRoom(ROOMS[id],{...lens,profileId:'another'}).builderFixtures.length,0);
+  assert.doesNotMatch(saved,/Model study\.glb|Paint|modelMeasurements|snapshot-receipt|declaration-receipt/);
+  assert.ok(articleHTML(id,lens).includes('uploaded copy, as of '+formatRecordDate(model.uploadedAt)));
+
+  recordUploadInventory([{...model,state:'deleted'}],lens);
+  assert.equal(placedModelSource(ROOMS[id],lens,piece),null);
+  const dead=sourcedRoom(ROOMS[id],lens).blocks.find(block=>block.id===model.sourceId);
+  assert.equal(dead.state,'deleted');
+  assert.equal(dead.sourceMedia.modelMeasurements,undefined);
+  assert.match(articleHTML(id,lens),/owner deleted this uploaded copy/);
+  ROOMS[id]=room;
+  await new Builder({storage:()=>disk}).recover(lens);
+  assert.equal(sourcedRoom(ROOMS[id],lens).blocks.find(block=>block.id===model.sourceId).state,'deleted');
 });

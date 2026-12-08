@@ -43,7 +43,7 @@ const hosted = (label, blockType, instances, drawCalls, liveTextures) => ({
   cost: {...fixturesCost(instances, drawCalls), liveTextures},
   defaultSettings: {}, settingsFields: [], behaviorChoices: [],
 });
-export const isHostedSourceKind = kind => kind === 'hosted-photo' || kind === 'hosted-video';
+export const isHostedSourceKind = kind => kind === 'hosted-photo' || kind === 'hosted-video' || kind === 'hosted-model';
 
 const definitions = {
   courtyard: space('Courtyard', 'courtyard', 7, 2),
@@ -82,6 +82,7 @@ const definitions = {
   maintainer: helper('Maintainer'),
   'hosted-photo': hosted('Photo plinth', 'image', 3, 2, 1),
   'hosted-video': hosted('Video screen', 'video', 4, 2, 0),
+  'hosted-model': {...hosted('3D model', 'model', 1, 1, 0), limits:{minScale:0.05,maxScale:4}},
   'thing-reference': {
     label: 'Thing reference', category: null, recordKind: 'reference', cost: fixturesCost(2, 1),
     defaultSettings: {}, settingsFields: [], behaviorChoices: [],
@@ -105,6 +106,8 @@ const pieceIdPattern = /^[a-z0-9-]{1,60}$/;
 const isPlaceId = value => typeof value === 'string' && placeIdPattern.test(value);
 const isPieceId = value => typeof value === 'string' && pieceIdPattern.test(value);
 const isCoordinate = value => Number.isFinite(value) && Math.abs(value) <= 30;
+const modelMaterialId = /^(?:0|[1-9][0-9]{0,8})$/;
+const modelMaterialColor = /^#[0-9a-f]{6}$/i;
 const boundedText = (value, max, empty = false) => typeof value === 'string' &&
   (empty || value.trim().length > 0) && [...value].length <= max;
 const isScene = value => Number.isInteger(value) && value >= 0 && value < 6;
@@ -151,7 +154,12 @@ function validateSettings(definition, settings) {
   const permitted = new Set(definition.settingsFields.map(setting => setting.key));
   // The runtime already accepts device-speech metadata on legacy stations.
   if (definition.kind === 'listening') permitted.add('voice');
+  if (definition.kind === 'hosted-model') permitted.add('materialColors');
   if (Object.keys(settings).some(key => !permitted.has(key))) throw new Error('Unknown setting for ' + definition.label + '.');
+  if (Object.hasOwn(settings, 'materialColors') && (!isObject(settings.materialColors) ||
+      Object.entries(settings.materialColors).some(([key,color]) => !modelMaterialId.test(key) || typeof color !== 'string' || !modelMaterialColor.test(color)))) {
+    throw new Error('Choose a solid colour for a model material.');
+  }
   for (const setting of definition.settingsFields) {
     const value = settings[setting.key];
     if (setting.type === 'text' && !boundedText(value, setting.maxLength, setting.key === 'text') ||

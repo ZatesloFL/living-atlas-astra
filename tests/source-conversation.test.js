@@ -8,12 +8,15 @@ import {ROOMS} from '../src/data.js';
 import {scores} from '../src/scores.js';
 import {PHOTO_SCORE_MODEL} from '../src/upload-scores.js';
 import {verifyChain} from '../src/ledger.js';
+import {modelMeasurementsHTML} from '../src/model-source-view.js';
 
 const uploadId = '10000000-0000-4000-8000-000000000001';
 const assessmentReceiptId = '10000000-0000-4000-8000-000000000002';
 const declaration = {itemId:uploadId,scores:scores(),assessmentReceiptId};
 const placement = {reference:{kind:'upload',sourceId:'source-example',itemId:uploadId},position:[2,0,0]};
 const quotedPhoto = {id:uploadId,filename:'Study.png',contentType:'image/png',state:'uploaded',sourceId:'source-example'};
+const studyMeasurements={fileBytes:3552,triangleCount:24,meshCount:2,meshNodeCount:2,meshInstances:2,materialCount:2,
+  textureCount:1,textures:[{width:64,height:64,bytes:191,mimeType:'image/png'}]};
 
 function fixture(t){
   const legacy = '{"version":1,"receipts":[{"historical":true}]}';
@@ -188,6 +191,52 @@ test('A failed upload stays identified at retry, and dismissal leaves hosted rec
   assert.equal(chat.pendingTransfer,null);
   assert.equal(attempts,1);
   assert.deepEqual(chat.host.hostedItems,[saved]);
+});
+
+test('A measured model offers an owner declaration in conversation and can be placed under the existing source grant',async t=>{
+  const {room,lens,records,storage,chain}=fixture(t);
+  room.visibility='hidden';
+  await records.ensureStarter(lens);
+  let published;
+  const placementEvents=[];
+  const ui=new SourcesUI({records,storage,proposeScores:()=>assert.fail('A model must not run an AI assessment'),uploads:{
+    upload:async ({id,placeId})=>({item:{id,placeId,filename:'Study.glb',contentType:'model/gltf-binary',state:'uploaded',
+      sourceId:'upload-'+id,modelMeasurements:studyMeasurements}}),
+    publish:async (id,pairs,options)=>{
+      assert.equal(options,undefined);
+      published={...ui.hostedItem(id),state:'published',scores:pairs,declarationReceiptId:'1'.repeat(32)};
+      return {item:published};
+    }},onChange:async event=>{
+      if(event.type==='source-preview')return {piece:{transform:{position:event.position}}};
+      if(event.type==='source-placed')placementEvents.push(event);
+    }});
+  ui.context={room,lens,placeId:room.id,actorId:lens.profileId};
+  const chat=new SourceConversationUI(ui);
+  chat.begin(room,lens);
+  await chat.attach(new File(['fixture'],'Study.glb',{type:'model/gltf-binary'}));
+  assert.equal(ui.hostedItems.length,0);
+  await chat.ask('Yes.');
+  assert.equal(ui.hostedItems[0].state,'uploaded');
+  assert.match(chat.render(),/24 triangles · 1 texture/);
+  assert.match(chat.render(),/64 × 64 px · 191 B encoded/);
+  assert.match(chat.render(),/The starting values are zero/);
+  await chat.ask('Set sensory amount to 1.');
+  assert.equal(published,undefined);
+  await chat.ask('Yes.');
+  assert.equal(published.scores.sensory.amount,1);
+  assert.equal(published.scores.sensory.graphicness,0);
+  assert.equal(chain().at(-2).action,'atlas_confirmed');
+  assert.equal(chain().at(-1).diff.result.appliedReceipt,published.declarationReceiptId);
+  await chat.ask('Place Study.glb on the left');
+  assert.deepEqual(placementEvents[0].reference,{kind:'upload',sourceId:published.sourceId,itemId:published.id});
+  assert.deepEqual(placementEvents[0].position,[-2,0,0]);
+});
+
+test('Model measurements display soft file and scene triangle warnings at intake',()=>{
+  assert.doesNotMatch(modelMeasurementsHTML(studyMeasurements),/warning/);
+  const large=modelMeasurementsHTML({...studyMeasurements,fileBytes:5*1024*1024,triangleCount:100000});
+  assert.match(large,/Phone performance warning.*over 4 MiB and over 75,000 scene triangles/);
+  assert.match(modelMeasurementsHTML(null),/measurements unavailable/i);
 });
 
 test('An edit grant confirmed in a chat cannot authorize a proposal made under a suggest grant',async t=>{

@@ -2,12 +2,14 @@ import {connectedSources} from './connected-sources.js';
 import {videoReference} from './source-media.js';
 import {isStarterArchive} from './arrival-archive.js';
 import {ROOMS} from './data.js';
-import {AXES, DIMENSIONS, validPair} from './scores.js';
+import {AXES, DIMENSIONS, scores, validPair} from './scores.js';
 import {formatRecordDate,formatRecordDateTime,placeAddressLabel} from './record-display.js';
 import {uploadAccept, uploadLimitLabel} from './upload-client.js';
 import {PHOTO_DESCRIPTION_LIMIT, PHOTO_SCORE_MODEL, uploadScoreBasis, validPhotoObservation, validPhotoRecordId} from './upload-scores.js';
 import {SourceConversationUI, confirmedSourceScores} from './source-conversation-ui.js';
 import {requireSourceScope,sourceAssessmentEdge} from './source-conversation.js';
+import {isModelMime} from './model-intake.js';
+import {formatSourceBytes,MODEL_DECLARATION,modelDeclarationPrompt,modelMeasurementsHTML} from './model-source-view.js';
 
 const proposalKey = 'living-atlas.upload-proposals.v1';
 const modeLabels = {live: 'Live reference', indexed: 'Fed by the source', snapshot: 'Snapshot'};
@@ -21,12 +23,7 @@ const hasLiveReview = proposal => ['image','audio-transcript'].includes(proposal
   (proposal.basis !== 'audio-transcript' || validPhotoRecordId(proposal.transcriptionReceiptId)) &&
   typeof proposal.descriptionDisagrees === 'boolean';
 
-export function formatSourceBytes(bytes) {
-  if (!Number.isSafeInteger(bytes) || bytes < 0) return 'Unavailable';
-  const units = [[1e9, 'GB'], [1e6, 'MB'], [1e3, 'kB']];
-  const unit = units.find(([size]) => bytes >= size);
-  return unit ? (bytes / unit[0]).toLocaleString(undefined, {maximumFractionDigits: 2}) + ' ' + unit[1] : bytes.toLocaleString() + ' B';
-}
+export {formatSourceBytes};
 
 function styleSheet() {
   if (document.querySelector('[data-sources-styles]')) return;
@@ -314,6 +311,11 @@ export class SourcesUI {
         current.placeId!==context.placeId) throw new Error('This upload is no longer available for review.');
     if (sourceAssessmentEdge(item,file) && (permitted?.context!==context || permitted.itemId!==item.id ||
         permitted.contentType!==item.contentType || permitted.file!==file)) throw new Error('Confirm this metered review before it starts.');
+    if (isModelMime(current.contentType)) {
+      if (!current.modelMeasurements) throw new Error('Model measurements are unavailable. Refresh hosted storage before declaring this copy.');
+      this.saveProposal(item.id,{basis:MODEL_DECLARATION,scores:scores(),provenance:modelDeclarationPrompt});
+      return;
+    }
     if (!this.proposeScores) throw new Error('The proposal is unavailable. Your upload is still unpublished.');
     const basis = uploadScoreBasis(item.contentType);
     if (!basis) throw new Error('Use a photo, text file, or short PCM WAV with speech for review.');
@@ -340,6 +342,7 @@ export class SourcesUI {
   proposalFor(item) {
     const proposal = this.proposals[item.id];
     if (proposal?.actorId !== this.context.actorId || !pairsValid(proposal.scores)) return null;
+    if (isModelMime(item.contentType)) return item.modelMeasurements && proposal.basis===MODEL_DECLARATION ? proposal : null;
     const basis = uploadScoreBasis(item.contentType);
     if (basis === 'image' || basis === 'audio-transcript') return proposal.basis===basis && hasLiveReview(proposal) ? proposal : null;
     return basis === 'text' && (proposal.basis ?? 'text') === 'text' ? proposal : null;
@@ -354,12 +357,12 @@ export class SourcesUI {
     if (!pairsValid(scores)) throw new Error('Choose amount and graphicness for every dimension.');
     let item;
     try {
-      const result = proposal.basis !== 'text'
+      const result = proposal.proposalReceiptId
         ? await this.uploads.publish(itemId, scores, {proposalReceiptId:proposal.proposalReceiptId})
         : await this.uploads.publish(itemId, scores);
       item = this.updateHostedItem(result);
     } catch (error) {
-      if (proposal.basis !== 'text' && ['PHOTO_ASSESSMENT_REQUIRED','PHOTO_ASSESSMENT_MISMATCH','AUDIO_ASSESSMENT_REQUIRED','AUDIO_ASSESSMENT_MISMATCH'].includes(error?.code)) {
+      if (proposal.proposalReceiptId && ['PHOTO_ASSESSMENT_REQUIRED','PHOTO_ASSESSMENT_MISMATCH','AUDIO_ASSESSMENT_REQUIRED','AUDIO_ASSESSMENT_MISMATCH'].includes(error?.code)) {
         this.saveProposal(itemId, null);
         throw new Error('Request a fresh proposal before publishing. Your upload is still unpublished.');
       }
@@ -518,7 +521,7 @@ export class SourcesUI {
       ? `<img class="source-upload-review" src="${esc(url)}" alt="${esc(item.filename)}">`
       : item.contentType.startsWith('audio/')
         ? `<audio controls src="${esc(url)}"></audio>`
-        : `<pre class="source-preview-text">${esc(text)}</pre>`;
+        : isModelMime(item.contentType) ? modelMeasurementsHTML(item.modelMeasurements) : `<pre class="source-preview-text">${esc(text)}</pre>`;
     return `<section class="source-panel"><h3>${esc(item.filename)}</h3>${media}
       <a href="${esc(url)}" download="${esc(item.filename)}">Save original</a>
       ${command('close-review', 'Return to uploads')}</section>`;
@@ -533,7 +536,7 @@ export class SourcesUI {
       ${uploadUsage(this.hosted)}
       ${command('refresh-uploads', 'Refresh storage usage')}
       <form data-form="upload" class="source-upload-form">
-        <label>Choose a photo, text or audio file<input type="file" name="file" accept="${uploadAccept}" required></label>
+        <label>Choose a photo, text, audio or 3D model file<input type="file" name="file" accept="${uploadAccept}" required></label>
         <p class="source-caption">Uploads use your Atlas storage allotment. Each file can be up to ${uploadLimitLabel} and stays unpublished until you confirm its declaration.</p>
         <button type="submit">Upload to Atlas storage</button>
       </form>
@@ -545,6 +548,7 @@ export class SourcesUI {
   renderUpload(item) {
     const proposal = this.proposalFor(item);
     const basis = uploadScoreBasis(item.contentType);
+    const model = isModelMime(item.contentType);
     const reviewEdge=sourceAssessmentEdge(item,this.localTextFiles.get(item.id));
     const date = formatRecordDate(item.uploadedAt);
     const readable = ['uploaded','published'].includes(item.state);
@@ -553,9 +557,10 @@ export class SourcesUI {
     return `<li data-upload-id="${esc(item.id)}">
       <strong>${esc(item.filename)}</strong>
       <small>${esc(states[item.state] ?? 'Upload state unavailable')}${date && item.state!=='deleted' ? ' · uploaded copy, as of ' + date : ''}</small>
-      ${item.state !== 'deleted' ? `<p>${formatSourceBytes((item.originalBytes ?? 0) + (item.previewBytes ?? 0))} including preview</p>` : ''}
+      ${item.state !== 'deleted' ? (model ? modelMeasurementsHTML(item.modelMeasurements) : `<p>${formatSourceBytes((item.originalBytes ?? 0) + (item.previewBytes ?? 0))} including preview</p>`) : ''}
       ${readable ? command('review-upload', 'Open copy for review', {itemId:item.id}) : ''}
       ${item.state==='published' && item.contentType.startsWith('image/') ? command('place-photo','Place in this room',{itemId:item.id}) : ''}
+      ${item.state==='published' && model ? command('place-model','Place in this room',{itemId:item.id}) : ''}
       ${item.declarationReceiptId && pairsValid(item.scores) ? `<details class="source-details" data-confirmed-declaration><summary>Confirmed declaration</summary>
         ${confirmedSourceScores(item.scores)}<p>Declaration Receipt <code>${esc(item.declarationReceiptId)}</code></p>
       </details>` : ''}
@@ -563,14 +568,14 @@ export class SourcesUI {
         <form data-form="publish" data-item-id="${esc(item.id)}">
           <fieldset class="source-standing"><legend>Confirm declaration</legend>
             <p class="source-caption">${esc(proposal.provenance)} Review the file and check both dials for each dimension.</p>
-            ${basis !== 'text' ? `
+            ${basis==='image' || basis==='audio-transcript' ? `
               <p><strong>${basis==='image'?'What the Atlas saw':'What the Atlas heard'}</strong> ${esc(proposal.observation)}</p>
               ${proposal.descriptionDisagrees ? `<p class="source-error"><strong>${basis==='image'?'Image':'Speech'} and description disagree.</strong></p>` : ''}
             ` : ''}
             ${scoreInputs(proposal.scores)}
           </fieldset>
           <button type="submit">Confirm declaration and publish</button>
-        </form>` : basis ? `
+        </form>` : model ? `<form data-form="score" data-item-id="${esc(item.id)}"><button type="submit">Prepare model declaration</button></form>` : basis ? `
         <form data-form="score" data-item-id="${esc(item.id)}">
           ${basis !== 'text' ? `<label>${basis==='image'?'Photo':'Audio'} description <span>(optional)</span><textarea name="description" maxlength="${PHOTO_DESCRIPTION_LIMIT}" rows="2"></textarea></label>` : ''}
           ${reviewEdge ? `<p class="source-caption" data-assessment-disclosure>${esc(reviewEdge)}</p>` : ''}
@@ -610,7 +615,7 @@ export class SourcesUI {
     this.pendingFile = null;
     if (item.state !== 'uploaded') return 'Upload received.';
     const basis = uploadScoreBasis(item.contentType);
-    if (!basis) return 'Audio uploaded. This copy stays unpublished. Live assessment requires a short PCM WAV with speech.';
+    if (!basis && !isModelMime(item.contentType)) return 'Audio uploaded. This copy stays unpublished. Live assessment requires a short PCM WAV with speech.';
     if(basis==='text')this.localTextFiles.set(item.id,pending.file);
     return 'Upload received. Review this copy when you’re ready. It is still unpublished.';
   }
@@ -699,10 +704,11 @@ export class SourcesUI {
         return 'Hosted usage refreshed.';
       }
       if (action === 'retry-upload') return this.uploadPending();
-      if (action === 'place-photo' || action === 'place-video') {
-        const photo=action==='place-photo'&&this.hosted?.items?.find(item=>item.id===itemId&&item.state==='published'&&item.placeId===this.context.placeId);
-        if(action==='place-photo'&&!photo)throw new Error('This published photo is unavailable.');
-        const reference={kind:photo?'upload':'video',sourceId:photo?photo.sourceId:sourceId,itemId};
+      if (action === 'place-photo' || action === 'place-model' || action === 'place-video') {
+        const upload=action!=='place-video'&&this.hosted?.items?.find(item=>item.id===itemId&&item.state==='published'&&item.placeId===this.context.placeId&&
+          (action==='place-model'?isModelMime(item.contentType):item.contentType.startsWith('image/')));
+        if(action!=='place-video'&&!upload)throw new Error('This published copy is unavailable.');
+        const reference={kind:upload?'upload':'video',sourceId:upload?upload.sourceId:sourceId,itemId};
         await this.emit('source-placed-manual',{reference});
         return 'Placed in your draft. Review and publish from Build when you are ready.';
       }
@@ -770,7 +776,7 @@ export class SourcesUI {
         const item = this.hosted?.items?.find(candidate => candidate.id === itemId && candidate.state === 'uploaded');
         if (!item || item.placeId !== this.context.placeId) throw new Error('This upload is unavailable.');
         const basis = uploadScoreBasis(item.contentType);
-        if (!basis) throw new Error('Live assessment requires a short PCM WAV with speech. This upload remains unpublished.');
+        if (!basis && !isModelMime(item.contentType)) throw new Error('Live assessment requires a short PCM WAV with speech. This upload remains unpublished.');
         const file=this.localTextFiles.get(item.id);
         const approval=this.approveAssessment(item,file);
         await this.score(item,file,values.get('description')?.trim() ?? '',{approval});

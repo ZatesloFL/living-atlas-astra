@@ -5,13 +5,15 @@ import {connectionPlanFingerprint} from './connected-sources.js';
 import {SourceConversation, SOURCE_GRANT_COMMAND, sourceAssessmentEdge} from './source-conversation.js';
 import {uploadLimitLabel} from './upload-client.js';
 import {PHOTO_DESCRIPTION_LIMIT, uploadScoreBasis} from './upload-scores.js';
+import {isModelMime} from './model-intake.js';
+import {MODEL_DECLARATION,modelMeasurementsHTML} from './model-source-view.js';
 
 const entities = {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'};
 const esc = value => String(value ?? '').replace(/[&<>"']/g, character => entities[character]);
 const short = input => input.trim().replace(/[.!?]+$/, '').trim();
 const normalize = input => short(input).toLowerCase();
 const commandText = input => short(input).replace(/^(?:(?:can|could|would) you |please )+/i, '');
-const capabilities = 'I can review an attached photo, short WAV with speech or text file, connect a simulated Drive or gallery, and place an existing photo or video in your draft.';
+const capabilities = 'I can review a photo, short WAV with speech, text file or 3D model, connect a simulated Drive or gallery, and place a photo, model or video in your draft.';
 const locationPattern = /\s+(?:on|to|at|near|in|by)\s+(?:the\s+)?(left|right|front|back|cent(?:er|re)|middle|entrance|window)$/i;
 const positions = {left:[-2,0,0], right:[2,0,0], front:[0,0,2], back:[0,0,-2], center:[0,0,0], entrance:[0,0,2]};
 const numberWords = ['zero','one','two','three'];
@@ -180,6 +182,7 @@ export class SourceConversationUI {
     const image = review.basis === 'image';
     const live = image || review.basis === 'audio-transcript';
     return `<div class="source-preview-data"><p><strong>${esc(item.filename)}</strong></p><p>${esc(review.provenance)}</p>
+      ${review.basis===MODEL_DECLARATION ? modelMeasurementsHTML(item.modelMeasurements) : ''}
       ${live ? `<p><strong>${image?'What the Atlas saw':'What the Atlas heard'}</strong> ${esc(review.observation)}</p>` : ''}
       ${review.descriptionDisagrees ? `<p class="source-error"><strong>${image?'Image':'Speech'} and description disagree.</strong></p>` : ''}
       <ul class="source-score-lines">${DIMENSIONS.map(([key,label])=>`<li>${label} · ${AXES.map(axis=>`${axis} <strong data-proposed-dial="${key}.${axis}">${esc(proposal.data.scores[key][axis])}</strong>`).join(' · ')}</li>`).join('')}</ul>
@@ -210,6 +213,7 @@ export class SourceConversationUI {
 
   async startReview(item,file) {
     await this.conversation.requireScope();
+    if (isModelMime(item.contentType)) return this.review({item,description:''});
     const basis = uploadScoreBasis(item.contentType);
     if (!basis) {
       this.respond('Live assessment requires a short PCM WAV with speech. This file is uploaded and stays unpublished.');
@@ -243,7 +247,8 @@ export class SourceConversationUI {
       ...(review.proposalReceiptId ? {assessmentReceiptId:review.proposalReceiptId} : {}),
       ...(review.transcriptionReceiptId ? {transcriptionReceiptId:review.transcriptionReceiptId} : {}),
     }, 'Confirm the upload’s declaration and publish its copy');
-    this.respond(`Here is my proposed declaration for ${item.filename}. Confirming will publish this copy to ${host.context.room.title}.`);
+    this.respond(review.basis===MODEL_DECLARATION ? `Here are the measurements for ${item.filename} and the dials for your declaration. Confirming will publish this copy to ${host.context.room.title}.` :
+      `Here is my proposed declaration for ${item.filename}. Confirming will publish this copy to ${host.context.room.title}.`);
   }
 
   async ask(input) {
@@ -301,7 +306,7 @@ export class SourceConversationUI {
     if (this.attachment) return this.requestReview(words === 'skip' ? '' : value);
     if (/^connect\b/.test(words) || /^attach\b.*\b(?:drive|gallery)\b/.test(words)) return this.connect(words);
     if (/^(attach|upload)\b/.test(words)) {
-      this.respond(this.host.uploadAvailable ? `Choose a photo, text file or audio file up to ${uploadLimitLabel}. I’ll ask before storing it. Videos use YouTube or Vimeo links.` : 'Hosted uploads are unavailable in this session.');
+      this.respond(this.host.uploadAvailable ? `Choose a photo, text, audio, GLB or self-contained glTF file up to ${uploadLimitLabel}. I’ll ask before storing it. Videos use YouTube or Vimeo links.` : 'Hosted uploads are unavailable in this session.');
       if (this.host.uploadAvailable) this.host.fileInput.click();
       return;
     }
@@ -311,7 +316,7 @@ export class SourceConversationUI {
       await this.conversation.requireScope();
       const target = words.replace(/^(review|score)\s+/, '');
       const match = this.find(this.host.hostedItems.filter(item=>item.state==='uploaded').map(item=>({...item,title:item.filename,
-        media:item.contentType.startsWith('image/')?'photo':'upload'})),target);
+        media:isModelMime(item.contentType)?'model':item.contentType.startsWith('image/')?'photo':'upload'})),target);
       if (match) return this.startReview(match);
       return;
     }
@@ -363,8 +368,8 @@ export class SourceConversationUI {
   find(items, target) {
     const term = normalize(target).replace(/^(?:the|my)\s+/, '').replace(/^['“"]|['”"]$/g,'');
     const exact = items.filter(item=>normalize(item.title)===term);
-    const generic = ['photo','upload','video','file'].includes(term);
-    const matches = exact.length ? exact : items.filter(item => generic ? (term === 'file' || item.media === term || term === 'upload' && item.media === 'photo') : item.title.toLowerCase().includes(term));
+    const generic = ['photo','model','upload','video','file'].includes(term);
+    const matches = exact.length ? exact : items.filter(item => generic ? (term === 'file' || item.media === term || term === 'upload' && item.media !== 'video') : item.title.toLowerCase().includes(term));
     if (matches.length === 1) return matches[0];
     this.respond(matches.length > 1 ? `Which item did you mean? ${matches.slice(0,6).map(item=>item.title).join(', ')}.` : 'I couldn’t find that item in this Place. Use the exact filename or video title.');
     return null;
@@ -376,14 +381,14 @@ export class SourceConversationUI {
     const phrase = short(input).replace(/^(?:place|hang|put|add)\s+/i,'');
     const suffix = phrase.match(locationPattern);
     const target = suffix ? phrase.slice(0,suffix.index) : phrase.replace(/\s+in (?:the|this|my) (?:draft|room|place)$/i,'');
-    const photos = host.hostedItems.filter(item=>item.state==='published' && item.contentType.startsWith('image/')).map(item=>({
-      title:item.filename,media:'photo',reference:{kind:'upload',sourceId:item.sourceId,itemId:item.id}
+    const uploads = host.hostedItems.filter(item=>item.state==='published' && (item.contentType.startsWith('image/') || isModelMime(item.contentType))).map(item=>({
+      title:item.filename,media:isModelMime(item.contentType)?'model':'photo',reference:{kind:'upload',sourceId:item.sourceId,itemId:item.id}
     }));
     const videos = host.sources.list(host.context.placeId,host.actor).filter(source=>source.kind==='public-api').flatMap(source=>
       (host.sources.view(source.id,host.actor)?.items ?? []).filter(item=>item.kind==='video' && item.available && !item.excluded).map(item=>({
         title:item.title,media:'video',reference:{kind:'video',sourceId:source.id,itemId:item.id}
       })));
-    const match = this.find([...photos,...videos],target);
+    const match = this.find([...uploads,...videos],target);
     if (!match) return;
     const location = suffix?.[1].toLowerCase().replace(/^centre$|^middle$/,'center');
     const position = positions[location];

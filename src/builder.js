@@ -7,7 +7,7 @@ import {appendEntry, canonical, verifyChain} from './ledger.js';
 import {validateScores} from './standing-records.js';
 import {scores} from './scores.js';
 import {LOOKS} from './item-style.js';
-import {makeSourcePiece, sourcedRoom} from './source-catalog.js';
+import {editableModelMaterials,makeSourcePiece,placedModelSource,sourcedRoom} from './source-catalog.js';
 import {composeBuilderRoom, prepareBuilderStructures, withBuilderRoom} from './build-projection.js';
 import {builderHallIdentity, builderHallPlacementFits, materializeBuilderHall, validateBuilderHallPlacement} from './builder-hall.js';
 import {materializeRecoveredBuilderHall} from './builder-hall-recovery.js';
@@ -295,7 +295,18 @@ export class Builder {
         if(!same(piece.transform,transform))checkHallPosition(room,{...piece,transform});
         piece.transform = transform;
       }
-      if(piece.kind.startsWith('hosted-'))return;
+      if(piece.kind.startsWith('hosted-')){
+        if(piece.kind==='hosted-model' && Object.hasOwn(patch.settings??{},'materialColors')) {
+          const {materialColors}=patch.settings;
+          if(same(materialColors,piece.settings.materialColors??{})) return;
+          const settings={materialColors};
+          validateBuilderPiece({...piece,settings},{placeId:room.id});
+          const ids = new Set(editableModelMaterials(placedModelSource(room,lens,piece)).map(slot=>slot.id));
+          if(Object.keys(materialColors).some(colorId=>!ids.has(colorId))) throw new Error('Choose an editable solid-colour material from this model.');
+          piece.settings=Object.keys(materialColors).length?copy(settings):{};
+        }
+        return;
+      }
       if (patch.settings) piece.settings={...piece.settings,...patch.settings};
       if (patch.behaviors) piece.behaviors=copy(patch.behaviors);
       if (patch.block) {

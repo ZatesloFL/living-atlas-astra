@@ -2,6 +2,7 @@ import * as THREE from '../vendor/three/three.module.min.js';
 import {BUILDER_PIECES,isHostedSourceKind} from './builder-pieces.js';
 import {authoredPiecePlacement} from './kit-placement.js';
 import {drawModel} from './world-models.js';
+import {drawHostedModel} from './model-world.js';
 import {readHostedPhotoPreview,sourceStateMessage,uploadedCopyLabel} from './source-media.js';
 
 const SIGN_BOARD = {width:1.15,height:.66,depth:.16,y:1.1};
@@ -174,7 +175,8 @@ export function drawBuilderFixtures(world,room,roomKey,blocks){
       world.box(x,y,z,width,height,depth,color,material,marker);
     if(hosted){
       world.placement.style=null;
-      drawHostedFixture(world,room,piece,block,box,marker);
+      if(piece.kind==='hosted-model')drawHostedModel(world,room,piece,block,marker);
+      else drawHostedFixture(world,room,piece,block,box,marker);
       world.placement=parent;
       continue;
     }

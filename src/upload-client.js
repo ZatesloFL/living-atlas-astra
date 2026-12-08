@@ -9,22 +9,27 @@ const contentTypes = new Map([
   ['audio/flac', 'audio/flac'], ['audio/x-flac', 'audio/flac'],
   ['audio/ogg', 'audio/ogg'], ['audio/aac', 'audio/aac'], ['audio/mp4', 'audio/mp4'],
   ['audio/m4a', 'audio/mp4'], ['audio/x-m4a', 'audio/mp4'], ['audio/opus', 'audio/ogg'],
+  ['model/gltf-binary','model/gltf-binary'], ['model/gltf+json','model/gltf+json'],
 ]);
 const extensions = new Map([
   ['jpeg','image/jpeg'], ['jpg','image/jpeg'], ['png','image/png'], ['webp','image/webp'],
   ['txt','text/plain'], ['md','text/plain'], ['csv','text/plain'],
   ['mp3','audio/mpeg'], ['wav','audio/wav'], ['flac','audio/flac'], ['ogg','audio/ogg'],
   ['opus','audio/ogg'], ['aac','audio/aac'], ['m4a','audio/mp4'],
+  ['glb','model/gltf-binary'], ['gltf','model/gltf+json'],
 ]);
 
-export const uploadAccept = '.jpg,.jpeg,.png,.webp,.txt,.md,.csv,.mp3,.wav,.flac,.ogg,.opus,.aac,.m4a';
+export const uploadAccept = '.jpg,.jpeg,.png,.webp,.txt,.md,.csv,.mp3,.wav,.flac,.ogg,.opus,.aac,.m4a,.glb,.gltf';
 export const uploadLimitLabel = '16 MiB';
 
 const messages = {
   UNAUTHORIZED: 'This browser’s dev upload access is unavailable.',
   ORIGIN_DENIED: 'Hosted uploads are unavailable from this page.',
   ALLOTMENT_EXCEEDED: 'This file and its preview would exceed your upload allotment.',
-  BAD_MEDIA: 'Choose a supported still photo, text or audio file.',
+  BAD_MEDIA: 'Choose a supported photo, text, audio or 3D model file.',
+  BAD_MODEL: 'The 3D model could not be read as glTF 2.0. Check the export and try again.',
+  MODEL_EXTERNAL_RESOURCES: 'Export one GLB with its textures and buffers embedded, or choose a self-contained glTF file.',
+  MODEL_UNSUPPORTED_EXTENSION: 'This model needs a glTF extension the Atlas cannot load. Try a core glTF 2.0 export with embedded textures.',
   BAD_REQUEST: 'The upload details are invalid. Review the file and try again.',
   NOT_FOUND: 'This upload is unavailable.',
   UPLOAD_NOT_FOUND: 'This upload is unavailable.',
@@ -47,6 +52,7 @@ const messages = {
 export function directUploadType(file) {
   const mime = String(file?.type ?? '').split(';')[0].toLowerCase();
   const extension = String(file?.name ?? '').split('.').at(-1).toLowerCase();
+  if (extension==='gltf' && ['application/json','text/plain'].includes(mime)) return extensions.get(extension);
   return contentTypes.get(mime) ?? ((!mime || mime === 'application/octet-stream') ? extensions.get(extension) : null) ?? null;
 }
 
@@ -112,7 +118,7 @@ export class UploadClient {
 
   async upload({placeId, file, id = crypto.randomUUID()}, {signal} = {}) {
     const type = directUploadType(file);
-    if (!type) throw new Error('Choose a JPEG, PNG, WebP, text or audio file. Add video by link.');
+    if (!type) throw new Error('Choose a photo, text, audio, GLB or self-contained glTF file. Add video by link.');
     if (!Number.isSafeInteger(file.size) || file.size < 1 || file.size > MAX_ORIGINAL) {
       throw new Error('Choose a non-empty file of ' + uploadLimitLabel + ' or less.');
     }

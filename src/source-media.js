@@ -1,5 +1,6 @@
 import {artSVG,artURL} from './kit-art.js';
 import {formatRecordDate,formatRecordDateTime} from './record-display.js';
+import {modelMeasurementsHTML} from './model-source-view.js';
 
 const escapeHTML=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const youtubeHosts=new Set(['youtube.com','www.youtube.com','m.youtube.com','youtu.be','www.youtu.be','youtube-nocookie.com','www.youtube-nocookie.com']);
@@ -116,6 +117,7 @@ function uploadHTML(block,room){
 }
 
 export function connectedMediaHTML(block,room){
+ if(isUploadSource(block.source)&&block.sourceMedia?.kind==='model')return modelMeasurementsHTML(block.sourceMedia.modelMeasurements);
  if(isUploadSource(block.source))return uploadHTML(block,room);
  if(block.sourceMedia?.kind==='procedural-gallery'){
   const title=String(block.body??'Simulated gallery item'),alt=block.reps?.alt??title;
@@ -152,6 +154,15 @@ export async function readHostedPhotoPreview(block,room,lens,{signal}={}){
  const {sourceId,itemId}=block.source;
  const bytes=await fetchSourceBytes({placeId:room.id,sourceId,itemId},'preview',signal);
  if(!/^image\/(?:jpe?g|png|webp)$/i.test(bytes.type))throw new Error('The preview is unavailable.');
+ return bytes;
+}
+
+export async function readHostedModel(block,room,lens,{signal}={}){
+ if(block?.type!=='model'||block.sourceMedia?.kind!=='model'||!isUploadSource(block.source)||
+    sourceStateMessage(block)||!sourceVisible(block,room,lens))throw new Error('The hosted model is unavailable.');
+ const {sourceId,itemId}=block.source;
+ const bytes=await fetchSourceBytes({placeId:room.id,sourceId,itemId},'original',signal);
+ if(!/^model\/gltf(?:-binary|\+json)$/i.test(bytes.type))throw new Error('The hosted model type is unavailable.');
  return bytes;
 }
 

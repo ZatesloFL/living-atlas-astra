@@ -7,6 +7,7 @@ import { permission, personId } from './permissions.js';
 import { configureSourceMedia, isUploadSource, sourceStateMessage, sourceVisible, videoReference } from './source-media.js';
 import { currentUploadHolder, uploadClient } from './source-session.js';
 import { scores } from './scores.js';
+import { isModelMime } from './model-intake.js';
 
 export const GALLERY_PLACE = 'source-gallery';
 const GALLERY_OWNER = 'simulated-gallery-owner';
@@ -72,15 +73,22 @@ function readsOwnedSources(room, lens) {
   return !!room?.ownerId && !!lens && room.ownerId === personId(lens) && !lens.isAgent;
 }
 const ownedRoom = (room, lens) => readsOwnedSources(room, lens) && !lens.preview;
-const hostedPhoto = item => item?.contentType?.startsWith('image/') && !!item.declarationReceiptId;
+const uploadType = item => {
+  const kind = item?.contentType?.split('/')[0];
+  return kind === 'model' && !isModelMime(item.contentType) ? null : kind;
+};
+const projectedUpload = item => ['image','model'].includes(uploadType(item)) && !!item.declarationReceiptId;
+const uploadedThing = item => !!item.declarationReceiptId && ['published', 'deleting', 'deleted'].includes(item.state);
+const fixtureForItem = {image:'hosted-photo', model:'hosted-model'};
 
 function uploadBlock(item, room) {
-  const kind = item.contentType.split('/')[0];
+  const kind = uploadType(item);
   const id = item.sourceId;
   const state = item.state === 'deleted' || item.state === 'deleting' ? 'deleted' : 'ready';
   const content = item.scores;
+  const type = ['image','audio','model'].includes(kind) ? kind : 'text';
   return {
-    id, type: kind === 'image' ? 'image' : kind === 'audio' ? 'audio' : 'text', importance: 'core',
+    id, type, importance: 'core',
     ...(state === 'ready' ? {body: item.filename} : {}), content, ownerId: room.ownerId, author: room.author, styleControl: 'fixed',
     recordVersionId: item.sha256,
     standing: {
@@ -94,7 +102,7 @@ function uploadBlock(item, room) {
       syncMode: 'snapshot', mode: 'snapshot', uploadedAt: item.uploadedAt, syncedAt: item.uploadedAt,
       status: state, sha256: item.sha256, snapshotReceiptRef: item.snapshotReceiptId
     },
-    sourceMedia: {kind: kind === 'image' || kind === 'audio' ? kind : 'text'}
+    sourceMedia: {kind:type, ...(type === 'model' && state === 'ready' ? {modelMeasurements:item.modelMeasurements} : {})}
   };
 }
 
@@ -107,7 +115,7 @@ export function recordUploadInventory(items, lens) {
   const changed = new Set();
   for (const id of new Set([...previous.keys(), ...incoming.keys()])) {
     const before = previous.get(id), after = incoming.get(id);
-    if ((!hostedPhoto(before) && !hostedPhoto(after)) || JSON.stringify(before)===JSON.stringify(after)) continue;
+    if ((!projectedUpload(before) && !projectedUpload(after)) || JSON.stringify(before)===JSON.stringify(after)) continue;
     if (before?.placeId) changed.add(before.placeId);
     if (after?.placeId) changed.add(after.placeId);
   }
@@ -141,7 +149,7 @@ function availableSources(room, lens) {
   const views = connectedSources.list(room.id, {actorId}).map(source => connectedSources.view(source.id, {actorId})).filter(Boolean);
   if (ownedRoom(room, lens)) refreshUploads(lens);
   const uploads = readsOwnedSources(room, lens) ? (uploadInventory.get(actorId) ?? []).filter(item =>
-    item.placeId === room.id && item.declarationReceiptId && ['published', 'deleting', 'deleted'].includes(item.state)) : [];
+    item.placeId === room.id && uploadedThing(item)) : [];
   const uploadedBlocks = uploads.map(item => withSourceBadge(uploadBlock(item, room)));
   const blocks = [...views.flatMap(view => view.blocks.map(withSourceBadge)), ...uploadedBlocks];
   return {views, uploadedBlocks, blocks};
@@ -149,9 +157,8 @@ function availableSources(room, lens) {
 
 function sourceMatchesKind(block, kind) {
   if (!block?.source) return false;
-  return kind === 'hosted-photo'
-    ? block.type==='image' && isUploadSource(block.source)
-    : block.type==='video' && block.source.kind==='public-api' && !!videoReference(block.sourceMedia?.url);
+  if (kind === 'hosted-video') return block.type==='video' && block.source.kind==='public-api' && !!videoReference(block.sourceMedia?.url);
+  return fixtureForItem[block.type] === kind && isUploadSource(block.source);
 }
 
 /** A placement refers to the current source Thing. Its draft block is a marker, never a media copy. */
@@ -160,11 +167,12 @@ export function makeSourcePiece(room, lens, {kind,sourceId,itemId} = {}, {id,pos
     typeof sourceId!=='string' || kind==='upload' && typeof itemId!=='string') {
     throw new Error('Choose a published source Thing in your Place.');
   }
-  const fixture = kind==='upload'?'hosted-photo':'hosted-video';
   const source = availableSources(room,lens).blocks.find(block => block.source?.sourceId===sourceId &&
-    (itemId===undefined || block.source.itemId===itemId) && sourceMatchesKind(block,fixture) &&
+    (itemId===undefined || block.source.itemId===itemId) &&
+    (kind==='upload'?isUploadSource(block.source)&&!!fixtureForItem[block.type]:sourceMatchesKind(block,'hosted-video')) &&
     block.state==='ready' && !sourceStateMessage(block) && sourceVisible(block,room,lens));
   if (!source) throw new Error('That source Thing is unavailable.');
+  const fixture = kind==='upload'?fixtureForItem[source.type]:'hosted-video';
   const piece = makeBuilderPiece(fixture,{placeId:room.id,thingId:source.id,id,position,yaw,scale});
   const {label,blockType} = BUILDER_PIECES[fixture];
   piece.block = {id:piece.id,type:blockType,title:label,body:label,importance:'core',content:scores(),sources:[],backing_ref:null};
@@ -172,13 +180,27 @@ export function makeSourcePiece(room, lens, {kind,sourceId,itemId} = {}, {id,pos
   return piece;
 }
 
+export function placedModelSource(room,lens,piece) {
+  if (piece?.kind!=='hosted-model' || !ownedRoom(room,lens) || piece.ref?.placeId!==room.id) return null;
+  const item = (uploadInventory.get(personId(lens)) ?? []).find(item => item.placeId===room.id &&
+    item.sourceId===piece.ref.thingId && uploadType(item)==='model' && item.state==='published' && uploadedThing(item));
+  const block = item && uploadBlock(item,room);
+  return block && sourceVisible(block,room,lens) ? block : null;
+}
+
+export function editableModelMaterials(block) {
+  const slots = block?.sourceMedia?.modelMeasurements?.editableMaterials;
+  return Array.isArray(slots) ? slots : [];
+}
+
 function missingPlacedSource(room, lens, piece, visibility = 'private') {
-  const photo = piece.kind==='hosted-photo';
-  const label = photo?'Photo source':'Video source';
-  const state = photo && !uploadInventory.has(personId(lens)) && currentUploadHolder()?'pending':'unavailable';
-  return withSourceBadge({id:piece.ref.thingId,type:photo?'image':'video',title:label,importance:'core',
+  const snapshot = piece.kind!=='hosted-video';
+  const type = BUILDER_PIECES[piece.kind].blockType;
+  const label = {image:'Photo source', video:'Video source', model:'3D model source'}[type];
+  const state = snapshot && !uploadInventory.has(personId(lens)) && currentUploadHolder()?'pending':'unavailable';
+  return withSourceBadge({id:piece.ref.thingId,type,title:label,importance:'core',
     content:scores(),styleControl:'fixed',state,source:{sourceId:piece.ref.thingId,owner:room.ownerId,
-      visibility,label,syncMode:photo?'snapshot':'live',status:state,rights:'Unavailable'}});
+      visibility,label,syncMode:snapshot?'snapshot':'live',status:state,rights:'Unavailable'}});
 }
 
 /** Projects the current source and Lens into read/scene blocks without persisting the resolution. */

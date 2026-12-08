@@ -7,14 +7,14 @@ import {declaredStandingRules,stewardGrants} from './standing-policy.js';
 import {esc} from './block-renderer.js';
 import {ai} from './ai.js';
 import {SourcesUI} from './sources-ui.js';
-import {GALLERY_PLACE, recordUploadInventory} from './source-catalog.js';
+import {GALLERY_PLACE,editableModelMaterials,placedModelSource,recordUploadInventory} from './source-catalog.js';
 import {uploadClient} from './source-session.js';
 import {proposeUploadScores} from './upload-scores.js';
 import {contentStore,roomEntry} from './content.js';
 import {withBuilderRoom} from './build-projection.js';
 import {requireSourceScope} from './source-conversation.js';
 import {AXES,DIMENSIONS,scores,scoreText} from './scores.js';
-import {BUILDER_PIECES,describeBuilderBehavior} from './builder-pieces.js';
+import {BUILDER_PIECES,describeBuilderBehavior,isHostedSourceKind} from './builder-pieces.js';
 import {LOOKS} from './item-style.js';
 import {artURL} from './kit-art.js';
 import {formatRecordDateTime,shortReceipt} from './record-display.js';
@@ -82,6 +82,10 @@ function changesIn(draft) {
   for (const [id,piece] of after) {
     const old = before.get(id);
     if (!old) {
+      if (piece.kind==='hosted-model') {
+        result.push({label:'Added',piece,details:'Uses the model’s source declaration.'});
+        continue;
+      }
       const declaration=scores(piece.block?.content);
       const changed= DIMENSIONS.filter(([key])=>AXES.some(axis=>declaration[key][axis]!==0));
       const details=changed.map(([key,label])=>label+' '+scoreText(declaration[key]));
@@ -91,7 +95,7 @@ function changesIn(draft) {
     else {
       const changes = [];
       if (JSON.stringify(old.transform)!==JSON.stringify(piece.transform)) changes.push('Position, rotation or size');
-      if (JSON.stringify(old.settings)!==JSON.stringify(piece.settings) || old.block?.title!==piece.block?.title) changes.push('Settings');
+      if (JSON.stringify(old.settings)!==JSON.stringify(piece.settings) || old.block?.title!==piece.block?.title) changes.push(piece.kind==='hosted-model'?'Material colours':'Settings');
       if (JSON.stringify(old.block?.style)!==JSON.stringify(piece.block?.style)) changes.push('Style');
       if (JSON.stringify(old.behaviors)!==JSON.stringify(piece.behaviors)) changes.push('Behaviors');
       const dials = DIMENSIONS.filter(([key])=>JSON.stringify(old.block?.content?.[key])!==JSON.stringify(piece.block?.content?.[key]));
@@ -448,14 +452,32 @@ export class BuildUI {
     }).join('')}</details>`;
   }
 
+  modelSource(piece) {
+    return placedModelSource(ROOMS[this.draft?.roomKey],this.lens,piece);
+  }
+
+  pieceTitle(piece) {
+    return this.modelSource(piece)?.body ?? title(piece);
+  }
+
+  renderModelMaterials(piece,source) {
+    if (!source) return '';
+    const materials=editableModelMaterials(source);
+    if (!materials.length) return '<p>This model uses its authored materials.</p>';
+    return `<fieldset><legend>Model materials</legend><p>Solid colours available for this placement.</p><div class="builder-fields">
+      ${materials.map(({id,name,color})=>`<label>${esc(name)}<input type="color" name="material.${esc(id)}" value="${esc(piece.settings.materialColors?.[id]??color)}" title="Original colour ${esc(color)}"></label>`).join('')}
+    </div></fieldset>`;
+  }
+
   renderInspector() {
     const piece = this.draft.pieces.find(item=>item.id===this.selectedId);
     if (!piece) return `<header class="builder-panel-head"><h3>Inspector</h3>${click('Hide panel','hide-panel')}</header><p>Tap a Thing in the Blueprint or choose one from the outline.</p>${click('Open outline','panel','outline')}`;
     const definition = BUILDER_PIECES[piece.kind];
     const {position,yaw,scale} = piece.transform;
     const choices = this.availableBehaviors(piece);
-    const editableContent=piece.block&&!piece.kind.startsWith('hosted-');
-    return `<header class="builder-panel-head"><h3>${esc(title(piece))}</h3>${click('Hide panel','hide-panel')}</header>
+    const editableContent=piece.block&&!isHostedSourceKind(piece.kind);
+    const modelSource=this.modelSource(piece);
+    return `<header class="builder-panel-head"><h3>${esc(modelSource?.body??title(piece))}</h3>${click('Hide panel','hide-panel')}</header>
       <form data-builder-form="piece">
         <fieldset><legend>Placement</legend><div class="builder-fields">
           ${positions.map((label,index)=>`<label>${label}<input type="number" inputmode="decimal" name="position.${index}" value="${position[index]}" step=".5" min="-30" max="30" required></label>`).join('')}
@@ -468,6 +490,7 @@ export class BuildUI {
           ${Object.keys(LOOKS).map(look=>option(look,look,look===piece.block.style?.preset)).join('')}
         </select></label>` : ''}
         ${editableContent?this.renderSettings(piece,definition):'<p>The source supplies the content and declaration.</p>'}
+        ${this.renderModelMaterials(piece,modelSource)}
         ${editableContent ? `<details class="builder-record"><summary>Declaration</summary><fieldset><legend>Amount and graphicness</legend>${renderedScores(piece.block.content)}</fieldset></details>` : ''}
         <button type="submit" class="builder-primary">Apply draft edits</button>
       </form>
@@ -496,7 +519,7 @@ export class BuildUI {
         ${option(places.length?'Choose a Place':'No editable Places', '',!this.draft)}
         ${places.map(place=>option(place.title+(place.dirty?' · Draft':''),place.roomKey,place.roomKey===this.draft?.roomKey)).join('')}
       </select></label>
-      ${pieces.length ? `<ul class="builder-outline">${pieces.map(piece=>`<li>${click(title(piece),'select',piece.id,`aria-pressed="${piece.id===this.selectedId}"`)}<small>${esc(BUILDER_PIECES[piece.kind]?.label??piece.kind)}</small></li>`).join('')}</ul>`:''}
+      ${pieces.length ? `<ul class="builder-outline">${pieces.map(piece=>`<li>${click(this.pieceTitle(piece),'select',piece.id,`aria-pressed="${piece.id===this.selectedId}"`)}<small>${esc(BUILDER_PIECES[piece.kind]?.label??piece.kind)}</small></li>`).join('')}</ul>`:''}
       ${this.draft ? `<div class="builder-actions">${click('Undo','undo',undefined,this.draft.canUndo?'':'disabled')}${click('Redo','redo',undefined,this.draft.canRedo?'':'disabled')}</div>${this.renderBudget()}` : ''}
       ${history?.length ? `<details class="builder-record" data-publication-record><summary>Published versions and Receipts</summary>
         <ul class="builder-outline">${history.map(revision=>`<li><div><p>${esc(formatRecordDateTime(revision.receipt?.time)??'Publication date unavailable')}</p>${revision.receipt?.id?`<code>${receiptCode(revision.receipt.id)}</code>`:''}</div>
@@ -605,7 +628,7 @@ export class BuildUI {
       ${changes.length ? `<ul class="builder-review-list">${changes.map(({label,piece,details})=>`<li>
         ${this.reviewImage(piece)}
         <span class="builder-review-kind">${esc(BUILDER_PIECES[piece.kind]?.label??piece.kind)}</span>
-        <strong>${esc(label)} · ${esc(title(piece))}</strong>${details?`<p>${esc(details)}</p>`:''}</li>`).join('')}</ul>` : '<p>No changes from the published version.</p>'}
+        <strong>${esc(label)} · ${esc(this.pieceTitle(piece))}</strong>${details?`<p>${esc(details)}</p>`:''}</li>`).join('')}</ul>` : '<p>No changes from the published version.</p>'}
       ${budget?.valid===false?'<p class="builder-error">This draft exceeds the room budget. Review the limits in Outline.</p>':''}
       ${click('Publish this draft','publish',undefined,`class="builder-primary"${!budget?.valid||!this.draft.dirty?' disabled':''}`)}
     `;
@@ -802,6 +825,18 @@ export class BuildUI {
       return;
     }
     const position=positions.map((label,index)=>Number(values.get('position.'+index)));
+    const turn=Number(values.get('yaw'));
+    const yaw=turn===degrees(piece.transform.yaw)?piece.transform.yaw:radians(turn);
+    const transform={position,yaw,scale:Number(values.get('scale'))};
+    if (isHostedSourceKind(piece.kind)) {
+      const materials=editableModelMaterials(this.modelSource(piece));
+      const materialColors=Object.fromEntries(materials.flatMap(({id,color})=>{
+        const selected=values.get('material.'+id);
+        return selected===null||selected===color?[]:[[id,selected]];
+      }));
+      this.edit('update',piece.id,{transform,...(materials.length?{settings:{materialColors}}:{})});
+      return;
+    }
     const settings={...(piece.settings??{})};
     for (const field of definition?.settingsFields ?? []) {
       const name='settings.'+field.key;
@@ -818,9 +853,7 @@ export class BuildUI {
       const value=values.get(field.key==='title' && piece.block?'title':name);
       if (value!==null) settings[field.key]=field.type==='number' ? Number(value) : value;
     }
-    const turn=Number(values.get('yaw'));
-    const yaw=turn===degrees(piece.transform.yaw)?piece.transform.yaw:radians(turn);
-    const patch={transform:{position,yaw,scale:Number(values.get('scale'))},settings};
+    const patch={transform,settings};
     if (piece.block) patch.block={
       title:String(values.get('title')??''),
       content:Object.fromEntries(DIMENSIONS.map(([key])=>[key,Object.fromEntries(AXES.map(axis=>[axis,Number(values.get('score.'+key+'.'+axis))]))]))
