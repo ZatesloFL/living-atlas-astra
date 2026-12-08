@@ -1,0 +1,18 @@
+{
+  "at": "2026-12-08T16:39:19.880963+00:00",
+  "build": "268dc02d8bfe55f65921a88d6e2746aef518c7a5",
+  "matchingFiles": {
+    "src/access-store.js": "ccb54c3a4f267b4735112bf56bc58ae07536e7ca8e9d813c7d4e52e657144b1a",
+    "src/ai.js": "16543bcd92f69c08cb18731e99d1ae09dac1308153597a24fb9dabec2e6eab5f",
+    "src/atlas-action-policy.js": "4465269d68e2133c3d3a7bd40ee0f9cd249d0acc2e70bc2cf41aedeb053ee67c",
+    "src/atlas-intents.js": "9ecf96fe85ae066ce6648034f70766aadfe6b0255038d98079a51386a66c2eff",
+    "src/atlas-records.js": "9df2c5b1677e992f7be5f3b28b4c2c91cdfe30cc01cc7630d04ca2a225eb20ae",
+    "src/atlas-ui.js": "541453cfde7f10730fa368e4625d2a0abea469a8583925fadbffb9952591b47e",
+    "src/page.js": "d7fea604b53d2a46ceded54bd60b81718062585a0433218b5790bb6a01177c7b",
+    "src/runtime.js": "4d96bb719fa2eaa18fc6ab0fe3d2ba666add567368e6679acd8d72ba8add3e47",
+    "src/stage-materials.js": "5f63e6463fe63eb574b82a9a25a334563d24a7c151cc121000f8c48f1aae7370",
+    "src/stage-presets.js": "d425471aebead731c62a8c23956715f229b2a068d554341820ddecf40e59ccba",
+    "src/world.js": "2e90b746705836216d080c3e5d222f68ccb2fac94b3720fa76e1beb3b703ea9f"
+  },
+  "networkActions": "Public static GET requests only. No account, upload, Edge Function or model call."
+}
