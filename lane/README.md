@@ -6,7 +6,7 @@ Standing direction adopted: [Ask the Atlas, file 31](../docs/shared/31-ask-the-a
 
 ## Where the build lives
 
-- Brief 35 account identity: [report 2026-12-09-05](reports/2026-12-09-05.md) — the Firebase API is now reachable, but its authorized domains exclude `zateslofl.github.io`; the single configuration addition needs an exception to the owner's no-Second-Look-changes ruling. `atlas-account` v1 is deployed; live rejection checks passed in report 04. Sign-in UI/device acceptance also await lane B's [minimal account source guard](proposals/account-source-guard-2026-12-09.md). Signed-out local worlds are untouched.
+- Brief 35 account identity: [report 2026-12-09-06](reports/2026-12-09-06.md) — Nic approved the single `zateslofl.github.io` Firebase authorized-domain addition. It is not applied yet: Firebase Console is network-blocked, and the official Firebase plugin has been offered but is not confirmed connected. Do not re-ask the same approval. `atlas-account` v1 is deployed; live rejection checks passed in report 04. Sign-in UI/device acceptance also await lane B's [minimal account source guard](proposals/account-source-guard-2026-12-09.md). Signed-out local worlds are untouched.
 - Repo: ZatesloFL/living-atlas-astra
 - Live Pages URL: https://zateslofl.github.io/living-atlas-astra/
 - Current session: [Starter grant and run-2 fixes](reports/2026-11-26-04.md); brief 33 supersedes the no-default-grant term for first entry.
