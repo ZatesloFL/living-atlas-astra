@@ -6,6 +6,7 @@ Standing direction adopted: [Ask the Atlas, file 31](../docs/shared/31-ask-the-a
 
 ## Where the build lives
 
+- Brief 35 account identity: [report 2026-12-09-04](reports/2026-12-09-04.md) — real Firebase project pinned and `atlas-account` v1 deployed; live rejection checks pass. Sign-in UI/device acceptance remain blocked on the public Firebase API host and lane B's [minimal account source guard](proposals/account-source-guard-2026-12-09.md). Signed-out local worlds are untouched.
 - Repo: ZatesloFL/living-atlas-astra
 - Live Pages URL: https://zateslofl.github.io/living-atlas-astra/
 - Current session: [Starter grant and run-2 fixes](reports/2026-11-26-04.md); brief 33 supersedes the no-default-grant term for first entry.

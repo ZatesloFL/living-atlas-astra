@@ -1,0 +1,109 @@
+{
+  "kind": "real deployed endpoint rejection captures; all presented credentials synthetic and invalid",
+  "endpoint": "https://ftnxmuenqfqkodizyekk.supabase.co/functions/v1/atlas-account",
+  "realOwnerSignIn": false,
+  "positiveRevocationProof": false,
+  "calls": [
+    {
+      "case": "preflight",
+      "at": "2026-12-09T18:35:42.309827+00:00",
+      "status": 204,
+      "failureClass": null,
+      "cors": "https://zateslofl.github.io",
+      "receiptId": null
+    },
+    {
+      "case": "missing account credential",
+      "at": "2026-12-09T18:35:42.439363+00:00",
+      "status": 401,
+      "failureClass": "SESSION_CLOSED",
+      "cors": "https://zateslofl.github.io",
+      "receiptId": null
+    },
+    {
+      "case": "anonymous browser holder is not an account session",
+      "at": "2026-12-09T18:35:42.582767+00:00",
+      "status": 401,
+      "failureClass": "SESSION_CLOSED",
+      "cors": "https://zateslofl.github.io",
+      "receiptId": null
+    },
+    {
+      "case": "anonymous holder cannot revoke a link",
+      "at": "2026-12-09T18:35:42.678340+00:00",
+      "status": 401,
+      "failureClass": "SESSION_CLOSED",
+      "cors": "https://zateslofl.github.io",
+      "receiptId": null
+    },
+    {
+      "case": "unsigned synthetic token",
+      "at": "2026-12-09T18:35:42.783671+00:00",
+      "status": 401,
+      "failureClass": "IDENTITY_INVALID",
+      "cors": "https://zateslofl.github.io",
+      "receiptId": null
+    },
+    {
+      "case": "real Google key id with forged signature",
+      "at": "2026-12-09T18:35:42.974432+00:00",
+      "status": 401,
+      "failureClass": "IDENTITY_INVALID",
+      "cors": "https://zateslofl.github.io",
+      "receiptId": null
+    },
+    {
+      "case": "client-claimed identity in body",
+      "at": "2026-12-09T18:35:43.080404+00:00",
+      "status": 400,
+      "failureClass": "INVALID_REQUEST",
+      "cors": "https://zateslofl.github.io",
+      "receiptId": null
+    },
+    {
+      "case": "unrelated web origin",
+      "at": "2026-12-09T18:35:43.163894+00:00",
+      "status": 403,
+      "failureClass": "ORIGIN_REFUSED",
+      "cors": null,
+      "receiptId": null
+    }
+  ],
+  "base": "e2ed37f",
+  "deploymentCommit": "985ebaf",
+  "functionVersion": 1,
+  "functionStatus": "ACTIVE",
+  "bundleSha256": "aee3abe17386c9d057322babc03e2fb26ac284cbb139f5f85cbb3d9b97285c79",
+  "firebaseProject": "secondlook-512814",
+  "publicConfigurationSource": {
+    "url": "https://app.getasecondlook.co/assets/App-Df_cIIPc.js",
+    "bytes": 1391435,
+    "sha256": "50fcdfc5b1a15a8840f08301e1b45583b34131c996fc14561f0c3fea00671ccc"
+  },
+  "environment": {
+    "SUPABASE_ACCESS_TOKEN_present": true,
+    "memberAppStatus": 200,
+    "blockedPublicConfigHost": "identitytoolkit.googleapis.com",
+    "failure": "proxy CONNECT 403",
+    "changeRequest": "The confirmation did not complete. No settings changed."
+  },
+  "databaseAfterProbes": {
+    "allowlisted": 1,
+    "ownerOnly": true,
+    "links": 0,
+    "sessions": 0,
+    "worlds": 0,
+    "receipts": 0
+  },
+  "servedPublicConfig": {
+    "url": "https://zateslofl.github.io/living-atlas-astra/src/second-look-config.js",
+    "status": 200,
+    "matches_commit_file": true
+  },
+  "focusedTests": 20,
+  "fullTests": 457,
+  "liveSignInUI": false,
+  "secondLookChanges": 0,
+  "laneBModuleChanges": 0,
+  "sharedDocsChanges": 0
+}
