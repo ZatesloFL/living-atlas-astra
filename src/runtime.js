@@ -1,3 +1,4 @@
+import {haloSubject} from './agent-halo.js';
 import {safeArrivalPosition} from './arrival-position.js';
 import {tripDetails} from './trip-words.js';
 import {doorAgreement} from './travel-agreement.js';
@@ -112,6 +113,7 @@ function enter(edge){
   ui.toast(result.oddness.length?`${ROOMS[edge.to].title} reads louder: ${result.oddness.join(', ')}`:`Entered ${ROOMS[edge.to].title}`);updateContext();
 }
 function selectId(id){
+  const halo=haloSubject(id);if(halo){staffUI.grantCard(halo.place,halo.agent);return;}
   mediaContext({mode:'3d',lens,scene:kind,position:controls.position});
   const recovered=pickedRecoveredHall(id,lens);if(recovered){ui.entrance(recovered.id);return;}
   if(id==='noticeboard'||id==='neighborhood-board'){communityUI.open('board');return;}if(id==='events-board'){communityUI.open('events');return;}if(id==='trails-kiosk'){communityUI.open('trails');return;}if(id==='guide'){staffUI.docent('guide');return;}if(id?.startsWith('staff:')){staffUI.open(id.split(':')[1]);return;}if(id?.startsWith('person:')){communityUI.open('people');return;}

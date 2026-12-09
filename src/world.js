@@ -1,3 +1,4 @@
+import {updateAgentHalos} from './agent-halo-world.js';
 import {identityBadge} from './identity.js';
 import {hallRoom,hallEntry} from './interior-space.js';
 import {exhibitSpace} from './interior-kit.js';
@@ -324,6 +325,7 @@ export class World {
   }
   moveMarker(t){if(!this.markerBatch)return;const p=this.markerPoint;pose.position.set(p?.[0]??0,p?2.4+Math.sin(t*1.5)*.08:0,p?.[1]??0);pose.scale.set(p ? .18 : 0,p ? .55 : 0,p ? .18 : 0);pose.rotation.set(0,t*.35,0);pose.updateMatrix();this.markerBatch.setMatrixAt(this.markerIndex,pose.matrix);this.markerBatch.instanceMatrix.needsUpdate=true;}
   update(t,position){
+    updateAgentHalos(this,t);
     if(this.markerPoint)this.moveMarker(this.reduced?0:t);
     const motion=stageMotionAllowed(this.stage,this.lens,{reduced:this.reduced,interior:!!this.hall});
     if(this.scene.userData.stage)this.scene.userData.stage.ambientMotion=motion;
