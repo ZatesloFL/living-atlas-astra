@@ -2,6 +2,7 @@
 // adapter never reads localStorage and never imports source-session.js.
 export const ACCOUNT_ENDPOINT='https://ftnxmuenqfqkodizyekk.supabase.co/functions/v1/atlas-account';
 export const ACCOUNT_SESSION_KEY='living-atlas.account-session.v1';
+const PROPOSAL_KEY=ACCOUNT_SESSION_KEY+'.name-proposal';
 export const ACCOUNT_RECORD_KEYS=Object.freeze([
   'living-atlas.profiles.v4','living-atlas.arrival.v1','living-atlas.access.v4',
   'living-atlas.atlas-records.v1','living-atlas.builder.v1'
@@ -32,11 +33,12 @@ function validWorld(value){
 export class AccountSession{
   #credential;
   constructor({fetchImpl=globalThis.fetch,sessionStorage=()=>globalThis.sessionStorage,endpoint=ACCOUNT_ENDPOINT,onStatus=()=>{},onClosed=()=>{},onRemoteChange=()=>{},debounceMs=400}={}){
-    this.fetch=fetchImpl;this.sessionStorage=sessionStorage;this.endpoint=endpoint;this.onStatus=onStatus;this.onClosed=onClosed;this.onRemoteChange=onRemoteChange;this.debounceMs=debounceMs;
+    this.fetch=fetchImpl.bind(globalThis);this.sessionStorage=sessionStorage;this.endpoint=endpoint;this.onStatus=onStatus;this.onClosed=onClosed;this.onRemoteChange=onRemoteChange;this.debounceMs=debounceMs;
     this.state='signed-out';this.records={};this.revision=0;this.dirty=false;this.generation=0;this.pending=null;this.inFlight=null;
     this.storage=Object.freeze({getItem:key=>this.records[key]??null,setItem:(key,value)=>this.write(key,value),removeItem:key=>this.write(key,null)});
   }
   status(state,message=''){this.state=state;this.message=message;this.onStatus({state,message,revision:this.revision});}
+  get connected(){return !!this.#credential;}
   async request(path,method='GET',data,credential=this.#credential){
     let response,payload;
     try{response=await this.fetch(this.endpoint+path,{method,mode:'cors',credentials:'omit',redirect:'error',cache:'no-store',headers:{Authorization:'Bearer '+credential,'Content-Type':'application/json'},...(data===undefined?{}:{body:JSON.stringify(data)}),signal:AbortSignal.timeout(15000)});payload=await response.json();}
@@ -56,18 +58,24 @@ export class AccountSession{
     this.remember();
     await this.load();return {account:copy(this.account),proposedName:this.proposedName};
   }
-  remember(){try{this.sessionStorage()?.setItem(ACCOUNT_SESSION_KEY,this.#credential);}catch{/* The live session still works until this tab closes. */}}
+  remember(){try{this.sessionStorage()?.setItem(ACCOUNT_SESSION_KEY,this.#credential);if(this.proposedName)this.sessionStorage()?.setItem(PROPOSAL_KEY,this.proposedName);}catch{this.storageWarning='This browser cannot remember the Atlas session. Keep this tab open; signing in again will restore your saved account world.';}}
   async resume(){
     let credential;try{credential=this.sessionStorage()?.getItem(ACCOUNT_SESSION_KEY);}catch{return false;}
-    if(!/^[a-f0-9]{64}$/.test(credential??''))return false;
-    this.#credential=credential;await this.load();return true;
+    if(!credential)return false;
+    if(!/^[a-f0-9]{64}$/.test(credential)){this.closed(messages.SESSION_CLOSED);throw new AccountError('SESSION_CLOSED');}
+    this.#credential=credential;await this.load();
+    // A cached name is a proposal only. Identity always comes from /world.
+    try{if(!this.account.confirmedName)this.proposedName=this.sessionStorage()?.getItem(PROPOSAL_KEY)?.slice(0,40)??null;}catch{}
+    return true;
   }
   async load(){
     if(this.dirty||this.pending)throw new AccountError('WORLD_CHANGED');
-    const world=validWorld(await this.request('/world'));
-    this.records=copy(world.records);this.revision=world.revision;this.account=copy(world.account);this.expiresAt=world.expiresAt;this.status('saved');
+    try{
+      const world=validWorld(await this.request('/world'));
+      this.records=copy(world.records);this.revision=world.revision;this.account=copy(world.account);this.expiresAt=world.expiresAt;this.status('saved');
+    }catch(error){if(this.state!=='closed')this.status('error',error.message);throw error;}
   }
-  async confirmName(name){const result=await this.request('/name','POST',{name});this.account=copy(result.account);return result;}
+  async confirmName(name){const result=await this.request('/name','POST',{name});this.account=copy(result.account);this.proposedName=null;try{this.sessionStorage()?.removeItem(PROPOSAL_KEY);}catch{}return result;}
   write(key,value){
     if(!ACCOUNT_RECORD_KEYS.includes(key)||value!==null&&typeof value!=='string')throw new AccountError('INVALID_REQUEST');
     if(!this.#credential||!['saved','saving','pending'].includes(this.state))throw new AccountError(this.state==='closed'?'SESSION_CLOSED':this.state==='conflict'?'WORLD_CHANGED':'ACCOUNT_UNAVAILABLE');
@@ -114,6 +122,6 @@ export class AccountSession{
   receipts(){return this.request('/receipts');}
   async signOut(){await this.flush();const result=await this.request('/sign-out','POST',{});this.closed('Signed out. Your saved world remains with your account.');return result;}
   async revoke(){const result=await this.request('/revoke','POST',{});this.closed('Your Atlas link is revoked. Its saved world is retained.');return result;}
-  closed(message){clearTimeout(this.timer);this.#credential=null;try{this.sessionStorage()?.removeItem(ACCOUNT_SESSION_KEY);}catch{}this.status('closed',message);this.onClosed(message);}
+  closed(message){clearTimeout(this.timer);this.#credential=null;try{this.sessionStorage()?.removeItem(ACCOUNT_SESSION_KEY);this.sessionStorage()?.removeItem(PROPOSAL_KEY);}catch{}this.status('closed',message);this.onClosed(message);}
   dispose(){clearTimeout(this.timer);}
 }

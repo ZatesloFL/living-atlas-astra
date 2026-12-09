@@ -21,7 +21,7 @@ export class AccountProfiles extends ProfileStore{
     const profile=await super.setup({...input,id:this.account.id,name:this.active()?.name??this.account.confirmedName});
     await this.session.flush();return profile;
   }
-  current(){const result=super.current();return {...result,signedIn:true,accountId:this.account.id,testMode:false};}
+  current(){const result=this.active()?super.current():{...this.proposedProfile(),profileId:this.account.id,profileName:this.account.confirmedName??'Name not confirmed'};return {...result,signedIn:true,accountId:this.account.id,testMode:false};}
   testActive(){return false;}
   setOverride(){throw new Error('Simulated identity and access belong to signed-out TEST MODE.');}
   saveAs(){throw new Error('This account has one profile. Sign out to use local TEST MODE profiles.');}

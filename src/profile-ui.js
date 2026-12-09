@@ -1,3 +1,5 @@
+import {accountEntryButton,bindAccountEntry,openAccount} from './account-entry.js';
+import {openPresentation} from './profile-presentation-ui.js';
 import {presentationWords} from './profile-presentation.js';
 import {openCrossingHistory} from './crossing-history.js';
 import {ArrivalFlow} from './arrival-ui.js';
@@ -25,15 +27,16 @@ export class ProfileUI {
   async run(fn){try{await fn();this.refresh();if(this.store.storageWarning)this.ui.toast(this.store.storageWarning);}catch(e){this.ui.toast(e.message);}}
   refresh(){
     const l=this.api.state().lens,p=this.store.active();$('profile-chip').textContent=`${l.preview?'Preview as':'Viewing as'}: ${l.preview?l.profileName:p?.name??'New visitor'}`;$('profile-chip').title=identityBadge(l)+' · '+lensSummary(l);$('lens-badge').textContent='6 dimensions';
-    const test=this.store.testActive()||l.testMode||this.ui.mode==='test';$('test-banner').hidden=!test;document.body.classList.toggle('test-active',test);$('test-banner').textContent=`TEST MODE · ${this.store.testActive()||l.testMode?'Simulated identity / access':'Developer panel open'} · Manage`;
+    $('test-button').hidden=!!this.store.session;if(this.store.session)$('profile-chip').textContent='Signed in: '+(p?.name??'Name not confirmed');const test=!this.store.session&&(this.store.testActive()||l.testMode||this.ui.mode==='test');$('test-banner').hidden=!test;document.body.classList.toggle('test-active',test);$('test-banner').textContent=`TEST MODE · ${this.store.testActive()||l.testMode?'Simulated identity / access':'Developer panel open'} · Manage`;
   }
   setup(profile){this.arrival=new ArrivalFlow(this.ui,this.store,{apply:this.api.apply,staff:this.api.staff,profile});this.arrival.start();this.refresh();}
 
   async choose(id){await this.api.switchProfile(id);this.ui.close();this.refresh();}
   switcher(){
+    if(this.store.session)return this.accountSwitcher();
     this.ui.open('profiles','Saved ways of seeing','Your profiles');const current=this.store.active();
     const profiles=[...this.store.profiles].sort((a,b)=>Number(!!a.seed)-Number(!!b.seed));
-    this.ui.content.innerHTML=`<p class="muted">Tap a profile to switch. These are local view and account-state previews, not additional accounts. Built-in fixtures simulate identity and access; TEST MODE stays visible. The under-13 fixture tests rejection only and is not an account state.</p>
+    this.ui.content.innerHTML=`${accountEntryButton()}<p class="muted">Tap a profile to switch. These are local view and account-state previews, not additional accounts. Built-in fixtures simulate identity and access; TEST MODE stays visible. The under-13 fixture tests rejection only and is not an account state.</p>
       <div class="profile-list">${profiles.map(p=>`<button data-profile="${p.id}" class="profile-option ${p.id===this.store.activeId?'selected':''}" aria-pressed="${p.id===this.store.activeId}"><span><strong>${esc(p.name)}</strong><small>${esc(identityBadge(p))}</small></span><span class="profile-tag">${p.isTest?'TEST':'6 dimensions'}</span></button>`).join('')}</div>
       <span class="section-label">This profile</span><p class="muted profile-account-state">${esc(identityBadge(current??this.api.state().lens))}</p>
       ${this.api.askAtlas?'<button id="profile-atlas" class="primary">Ask Atlas</button>':''}
@@ -44,7 +47,7 @@ export class ProfileUI {
       ${current&&!current.seed?'<div class="form-columns"><button id="profile-rename" class="secondary">Rename this profile</button><button id="profile-delete" class="secondary">Delete this profile</button></div>':''}
       <div id="delete-confirm"></div><button id="profile-saved">Your pins, recent Places & kept answers</button><button id="profile-crossings" class="secondary">Your crossing receipts</button><button id="profile-history" class="secondary">Profile receipts · ${this.store.entries.filter(e=>e.action==='profile_switched').length} switches</button><button id="open-test" class="secondary">Developer test panel</button>
       ${this.store.active()?.dialsMigrated?'<p class="reason">Your saved scalar limits now apply to both amount and graphicness. Adjust either dial in Lens whenever you want.</p>':''}${this.store.storageWarning?`<p class="reason">${esc(this.store.storageWarning)}</p>`:''}`;
-    this.ui.content.querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>this.run(()=>this.choose(b.dataset.profile)));
+    bindAccountEntry(this.ui.content);this.ui.content.querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>this.run(()=>this.choose(b.dataset.profile)));
     $('profile-atlas')?.addEventListener('click',()=>this.api.askAtlas());
     $('profile-arrival')?.addEventListener('click',()=>this.run(()=>this.setup(current)));
     $('profile-presentation').onsubmit=e=>{e.preventDefault();this.run(async()=>{await this.store.changePresentation(e.currentTarget.elements.words.value);await this.api.apply();this.switcher();$('presentation-message').textContent='Changed and recorded. '+presentationWords(this.store.active());});};
@@ -53,7 +56,14 @@ export class ProfileUI {
     if($('profile-delete'))$('profile-delete').onclick=()=>{$('delete-confirm').innerHTML='<p class="reason">Delete this saved profile? Its existing receipts remain in history.</p><button id="delete-yes" class="secondary">Delete profile</button><button id="delete-no" class="secondary">Keep profile</button>';$('delete-no').onclick=()=>$('delete-confirm').replaceChildren();$('delete-yes').onclick=()=>this.run(async()=>{await this.store.remove(current.id);await this.api.apply();if(this.store.completed)this.switcher();else this.setup();});};
     $('profile-saved').onclick=()=>this.ui.savedRecords();$('profile-crossings').onclick=()=>this.run(()=>openCrossingHistory(this.ui,this.api.state().access,()=>this.api.state().lens));$('profile-history').onclick=()=>this.history();$('open-test').onclick=()=>this.testPanel();this.refresh();
   }
+  accountSwitcher(){
+    const current=this.store.active();this.ui.open('profiles','Signed in with Second Look','Your profile');
+    this.ui.content.innerHTML=`<p>${esc(current?.name??'Name not confirmed')} · ${esc(identityBadge(current??this.store.current()))}</p>${accountEntryButton(true)}<p>Your Place and preferences are saved to your Atlas account.</p>${this.api.askAtlas?'<button id="profile-atlas">Ask Atlas</button>':''}${current&&!this.store.arrivalRecords?.starter(current.id)?'<button id="profile-arrival">See your space</button>':''}<button id="profile-presentation-words">Change how I appear</button><button id="profile-saved">Your pins, recent Places & kept answers</button><button id="profile-crossings">Your crossing receipts</button><button id="profile-history">Profile receipts</button>`;
+    bindAccountEntry(this.ui.content);$('profile-atlas')?.addEventListener('click',()=>this.api.askAtlas());$('profile-arrival')?.addEventListener('click',()=>this.setup(current));
+    $('profile-presentation-words').onclick=()=>openPresentation(this.ui,this.store,this.api.apply);$('profile-saved').onclick=()=>this.ui.savedRecords();$('profile-crossings').onclick=()=>this.run(()=>openCrossingHistory(this.ui,this.api.state().access,()=>this.api.state().lens));$('profile-history').onclick=()=>this.history();this.refresh();
+  }
   wheel(){
+    if(this.store.session)return this.accountSwitcher();
     if(!this.store.completed)return;
     this.ui.open('profiles-wheel','Hold Lens to return here','Choose a profile');
     const list=[...this.store.profiles].sort((a,b)=>Number(!!a.seed)-Number(!!b.seed)),pages=Math.ceil(list.length/6);this.wheelPage%=pages;
@@ -63,6 +73,7 @@ export class ProfileUI {
     if($('wheel-more'))$('wheel-more').onclick=()=>{this.wheelPage++;this.wheel();};$('wheel-manage').onclick=()=>this.switcher();this.refresh();
   }
   testPanel(){
+    if(this.store.session)return openAccount();
     this.ui.open('test','Developer tool · simulated only','Identity & access');const l=this.api.state().lens;
     this.ui.content.innerHTML=`<p class="reason">TEST MODE is visible while this panel is open or simulated identity/access is active. These switches do not verify anyone.</p>
       <div class="settings-form"><label>Simulated age<input id="test-age" type="number" min="0" max="120" step="1" inputmode="numeric" value="${l.age}"></label>
@@ -79,7 +90,7 @@ export class ProfileUI {
   }
   history(){
     this.ui.open('receipts','Append-only · SHA-256','Profile receipts');
-    this.ui.content.innerHTML=`<p class="muted">Each switch is linked to the preceding receipt. Stored locally; this is not a blockchain or real identity verification.</p><button class="primary" id="verify-profiles">Verify ${this.store.entries.length} receipts</button><p id="verify-result" role="status"></p><div class="receipts">${[...this.store.entries].reverse().map(e=>`<article><strong>${esc(e.action.replaceAll('_',' '))}</strong><small>${esc(new Date(e.time).toLocaleString())}</small><code>${esc(e.hash?.slice(0,20))}…</code><p>${esc(JSON.stringify(e.diff))}</p></article>`).join('')}</div>`;
+    this.ui.content.innerHTML=`<p class="muted">Each switch is linked to the preceding receipt. ${this.store.session?'Saved to your Atlas account.':'Stored locally.'} These receipts do not verify your age.</p><button class="primary" id="verify-profiles">Verify ${this.store.entries.length} receipts</button><p id="verify-result" role="status"></p><div class="receipts">${[...this.store.entries].reverse().map(e=>`<article><strong>${esc(e.action.replaceAll('_',' '))}</strong><small>${esc(new Date(e.time).toLocaleString())}</small><code>${esc(e.hash?.slice(0,20))}…</code><p>${esc(JSON.stringify(e.diff))}</p></article>`).join('')}</div>`;
     $('verify-profiles').onclick=()=>this.run(async()=>{await this.store.queue;const result=await verifyChain(this.store.entries);$('verify-result').textContent=result.valid?`Verified: all ${result.count} receipts match their hashes and previous links.`:`Verification failed at receipt ${result.index+1}.`;});this.refresh();
   }
 }

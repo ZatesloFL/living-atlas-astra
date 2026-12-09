@@ -11,7 +11,7 @@ import {queryIndex} from './discovery-index.js';
 export function boardCards(lens,{from='square',club=null,standing}={}){return queryIndex(lens,{board:club?.id??'noticeboard'},{from,standing}).results;}
 export function allowedClubs(lens){return CLUBS.filter(c=>reachable(c.hall,lens));}
 export class Discovery {
- constructor(profiles,access,api={}){if(!access.communitySaved){access.communitySaved=true;access.ready.then(valid=>{if(valid)access.persist();});}this.profiles=profiles;this.access=access;this.api=api;this.builder=api.builder??new Builder();this.notified=new Set();}
+ constructor(profiles,access,api={}){if(!access.communitySaved){access.communitySaved=true;access.ready.then(valid=>{if(valid)access.persist();});}this.profiles=profiles;this.access=access;this.api=api;this.builder=api.builder??new Builder({storage:profiles.storage,atlasRecords:profiles.atlasRecords});this.notified=new Set();}
  lens(){return this.api.lens?.()??this.access.lens(this.profiles.current());}
  query(query={},options={}){return queryIndex(this.lens(),query,{standing:this.access.standing,...options});}
  preview(id,query={},options={}){const card=this.query(query,options).results.find(c=>c.id===id||c.indexId===id);if(!card)throw new Error('This result no longer fits your current Lens or door terms.');return card;}
