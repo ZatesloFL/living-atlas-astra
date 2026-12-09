@@ -203,18 +203,32 @@ function missingPlacedSource(room, lens, piece, visibility = 'private') {
       visibility,label,syncMode:snapshot?'snapshot':'live',status:state,rights:'Unavailable'}});
 }
 
+export function uniqueHostedModelPieces(pieces) {
+  const modelPieces=new Map();
+  for(const piece of pieces) {
+    if(piece.kind==='hosted-model'&&piece.ref?.thingId)modelPieces.set(piece.ref.thingId,piece);
+  }
+  return [...modelPieces.values()];
+}
+
 /** Projects the current source and Lens into read/scene blocks without persisting the resolution. */
 export function resolvePlacedSources(room, lens, sourceBlocks) {
   if (!room || !lens || !permission(room,lens).canLook) return {blocks:[],builderFixtures:[]};
   sourceBlocks ??= availableSources(room,lens).blocks;
   const pieces = (room.kitPieces ?? []).filter(piece => isHostedSourceKind(piece.kind));
   const placed = new Map(pieces.map(piece => [piece.id,piece]));
+  const candidates=(room.builderFixtures??[]).filter(fixture=>fixture.kind==='hosted-model').map(fixture=>placed.get(fixture.id))
+    .filter(piece=>piece?.kind==='hosted-model'&&piece.ref?.placeId===room.id);
+  // Older saved duplicates kept the same snapshot reference in two fixtures.
+  // Use the last placement without rewriting the earlier publication records.
+  const visibleModels=new Set(uniqueHostedModelPieces(candidates).map(piece=>piece.id));
   const origins = new Map(sourceBlocks.map(block => [block.id,block]));
   const blocks = new Map(origins);
   const fixtures = (room.builderFixtures ?? []).flatMap(fixture => {
     if (!isHostedSourceKind(fixture.kind)) return [fixture];
     const piece = placed.get(fixture.id);
     if (!piece?.ref || piece.ref.placeId!==room.id || piece.kind!==fixture.kind) return [];
+    if (piece.kind==='hosted-model'&&!visibleModels.has(piece.id)) return [];
     const origin = origins.get(piece.ref.thingId);
     if (origin && (!sourceMatchesKind(origin,piece.kind) || !sourceVisible(origin,room,lens))) return [];
     if (!origin) {

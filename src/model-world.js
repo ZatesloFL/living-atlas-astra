@@ -1,5 +1,51 @@
 import * as THREE from '../vendor/three/three.module.min.js';
-import {readHostedModel,sourceStateMessage,sourceVisible,uploadedCopyLabel} from './source-media.js';
+import {isUploadSource,readHostedModel,sourceStateMessage,sourceVisible,uploadedCopyLabel} from './source-media.js';
+
+const activeReads=new Map();
+
+async function readModelBytes(block,room,lens,signal) {
+  const readable=()=>block?.type==='model'&&block.sourceMedia?.kind==='model'&&isUploadSource(block.source)&&
+    !sourceStateMessage(block)&&sourceVisible(block,room,lens);
+  if(!readable())throw new Error('The hosted model is unavailable.');
+  signal?.throwIfAborted();
+  const {owner,sourceId,itemId,sha256}=block.source;
+  const key=JSON.stringify([room.id,owner,sourceId,itemId,sha256]);
+  let pending=activeReads.get(key);
+  if(!pending) {
+    const controller=new AbortController();
+    pending={controller,users:0};
+    pending.bytes=readHostedModel(block,room,lens,{signal:controller.signal}).finally(()=>{
+      if(activeReads.get(key)===pending)activeReads.delete(key);
+    });
+    activeReads.set(key,pending);
+  }
+  pending.users++;
+  let subscribed=true;
+  function detach() {
+    if(!subscribed)return;
+    subscribed=false;
+    pending.users--;
+    if(pending.users)return;
+    // Draft and Visit can exchange worlds in one redraw. An active private
+    // snapshot read can serve both, without retaining bytes after it settles.
+    queueMicrotask(()=>{
+      if(pending.users===0&&activeReads.get(key)===pending) {
+        activeReads.delete(key);
+        pending.controller.abort();
+      }
+    });
+  }
+  signal?.addEventListener('abort',detach,{once:true});
+  try {
+    const bytes=await pending.bytes;
+    signal?.throwIfAborted();
+    if(!readable())throw new Error('The hosted model is unavailable.');
+    return bytes;
+  } finally {
+    signal?.removeEventListener('abort',detach);
+    detach();
+  }
+}
 
 async function loadModel(bytes) {
   const [{GLTFLoader},{readModelDocument},buffer] = await Promise.all([
@@ -27,6 +73,27 @@ function releaseModel(gltf) {
   for(const texture of textures)if(texture.image?.close)images.add(texture.image);
   for(const resource of [...geometries,...materials,...textures,...skeletons])resource.dispose();
   for(const image of images)image.close();
+}
+
+function modelBounds(scene) {
+  const bounds=new THREE.Box3().setFromObject(scene,true);
+  if(bounds.isEmpty()||![...bounds.min,...bounds.max].every(Number.isFinite)) {
+    throw new Error('The uploaded model bounds are unavailable.');
+  }
+  return bounds;
+}
+
+export async function measureHostedModel(block,room,lens,{signal}={}) {
+  const bytes=await readModelBytes(block,room,lens,signal);
+  const asset=await loadModel(bytes);
+  try {
+    signal?.throwIfAborted();
+    asset.scene.updateMatrixWorld(true);
+    const {min,max}=modelBounds(asset.scene);
+    return {min:min.toArray(),max:max.toArray()};
+  } finally {
+    releaseModel(asset);
+  }
 }
 
 function prepareModel(gltf,block,piece,marker) {
@@ -64,6 +131,7 @@ export function drawHostedModel(world,room,piece,block,marker) {
   if(!sourceVisible(block,room,world.lens))return;
   const anchor=new THREE.Group();
   anchor.name='Hosted model';
+  anchor.userData.builderPieceId=piece.id;
   anchor.position.copy(world.transform(0,0,0));
   anchor.rotation.y=world.placement.facing;
   anchor.scale.setScalar(world.placement.scale);
@@ -86,8 +154,11 @@ export function drawHostedModel(world,room,piece,block,marker) {
 
   const status=sourceStateMessage(block),labelsBefore=world.labels.length;
   const title=world.transform(0,1,0);
-  world.label(block.title??'3D model',status||uploadedCopyLabel(block.source),title.x,title.y,title.z,marker,2.3,'#b2d4cf');
+  world.label(block.title??(typeof block.body==='string'?block.body:'3D model'),status||uploadedCopyLabel(block.source),
+    title.x,title.y,title.z,marker,2.3,'#b2d4cf');
   const label=world.labels[labelsBefore];
+  const edits=world.builderView?.editing?(world.builderModelEdits??=new Map()):null;
+  edits?.set(piece.id,{anchor,label,marker});
   function message(state,text) {
     anchor.userData.sourceStatus=state;
     context.fillStyle='#172a38';
@@ -107,14 +178,21 @@ export function drawHostedModel(world,room,piece,block,marker) {
     const removed=new Set(objects);
     world.pickables=world.pickables.filter(object=>!removed.has(object));
   }
-  world.dynamicResources.push({dispose(){
-    controller.abort();
-    anchor.removeFromParent();
-    removePickables([placeholder,...parts]);
+  function clearPlaceholder() {
+    if(!placeholder.parent)return;
+    placeholder.removeFromParent();
+    removePickables([placeholder]);
     placeholder.geometry.dispose();
     placeholder.material.dispose();
     texture.dispose();
     panel.width=panel.height=1;
+  }
+  world.dynamicResources.push({dispose(){
+    controller.abort();
+    edits?.delete(piece.id);
+    anchor.removeFromParent();
+    clearPlaceholder();
+    removePickables(parts);
     if(gltf)releaseModel(gltf);
   }});
   if(status)return;
@@ -122,16 +200,14 @@ export function drawHostedModel(world,room,piece,block,marker) {
   void (async()=>{
     let asset;
     try {
-      const bytes=await readHostedModel(block,room,world.lens,{signal});
+      const bytes=await readModelBytes(block,room,world.lens,signal);
       asset=await loadModel(bytes);
       signal.throwIfAborted();
       const drawables=prepareModel(asset,block,piece,marker);
       anchor.add(asset.scene);
       anchor.updateMatrixWorld(true);
-      const bounds=new THREE.Box3().setFromObject(asset.scene);
-      if(bounds.isEmpty()||![...bounds.min,...bounds.max].every(Number.isFinite))throw new Error('The uploaded model bounds are unavailable.');
-      placeholder.removeFromParent();
-      removePickables([placeholder]);
+      const bounds=modelBounds(asset.scene);
+      clearPlaceholder();
       for(const drawable of drawables)world.pickables.push(drawable);
       world.subjectBounds.set(marker,bounds);
       if(label){bounds.getCenter(label.position);label.position.y=bounds.max.y+.25;}

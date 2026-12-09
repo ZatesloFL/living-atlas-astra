@@ -1,4 +1,5 @@
 import * as THREE from '../vendor/three/three.module.min.js';
+import {hostedModelPlacement} from './builder-model-placement.js';
 import {BUILDER_PIECES,isHostedSourceKind} from './builder-pieces.js';
 import {authoredPiecePlacement} from './kit-placement.js';
 import {drawModel} from './world-models.js';
@@ -170,12 +171,13 @@ export function drawBuilderFixtures(world,room,roomKey,blocks){
     if(!block)continue;
     const hosted=isHostedSourceKind(piece.kind);
     const marker='exhibit:'+roomKey+':'+(hosted&&world.builderView?.editing?piece.id:block.id);
-    world.placement=authoredPiecePlacement(parent,piece,block,world.lens);
+    const model=piece.kind==='hosted-model';
+    world.placement=model?hostedModelPlacement(parent,piece):authoredPiecePlacement(parent,piece,block,world.lens);
     const box=(x,y,z,width,height,depth,color,material='stone')=>
       world.box(x,y,z,width,height,depth,color,material,marker);
     if(hosted){
       world.placement.style=null;
-      if(piece.kind==='hosted-model')drawHostedModel(world,room,piece,block,marker);
+      if(model)drawHostedModel(world,room,piece,block,marker);
       else drawHostedFixture(world,room,piece,block,box,marker);
       world.placement=parent;
       continue;
