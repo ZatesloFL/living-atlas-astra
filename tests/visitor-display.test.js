@@ -34,6 +34,22 @@ test('Source authorization is a floor evaluated before a soft placeholder or rem
  assert.equal(contentCascade(r,privateLens).state('soft').state,'absent');
  assert.equal(blockHTML(b,r,privateLens),'');
 });
+test('Referenced peeks keep the original Thing identity and the viewing Place scope',()=>{
+ const first=shelf(),second=shelf(),l=lens();second.id='other-viewing-place';
+ const origin={placeId:'original-place',thingId:'original-thing'};
+ for(const r of [first,second])r.kitPieces.find(p=>p.id==='soft').ref=origin;
+ const b=first.blocks.find(b=>b.id==='soft'),other=second.blocks.find(b=>b.id==='soft');
+ const roomChoice=revealChoice(first,b,'room',l);
+ assert.equal(roomChoice.subject,JSON.stringify(['original-place','original-thing']));
+ assert.equal(isRevealed(first,b,{...l,lensReveals:[roomChoice]}),true);
+ assert.equal(isRevealed(second,other,{...l,lensReveals:[roomChoice]}),false);
+ const fromOriginal=revealChoice(first,b,'room',{...l,viewingPlaceId:second.id});
+ assert.equal(fromOriginal.place,second.id);
+ assert.equal(isRevealed(second,other,{...l,lensReveals:[fromOriginal]}),true);
+ const always=revealChoice(first,b,'always',l);
+ assert.equal(isRevealed(second,other,{...l,lensReveals:[always]}),true);
+ other.body+=' changed';assert.equal(isRevealed(second,other,{...l,lensReveals:[always]}),false);
+});
 test('Threshold names an actual measurement gap and soft holds; hard-only omissions leave no note',()=>{
  assert.equal(amberTag(scores(),null),'');assert.equal(amberTag(scores(),scores()),'');assert.match(amberTag(scores(),scores({sensory:pair(1,0)})),/class="amber-tag".*Declaration gap/);assert.doesNotMatch(amberTag(scores(),scores({sensory:pair(1,0)})),/%/);
  assert.deepEqual(declarationGaps(scores(),scores({sensory:pair(1,0)})),['Sensory amount: declared 0, measured 1']);

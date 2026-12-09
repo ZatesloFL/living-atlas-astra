@@ -107,7 +107,7 @@ export class UI {
     bindArrivalSurfaces(this.content,r,this.api.state().lens,this.api.state().profiles?.arrivalRecords,{related:next=>this.api.readRoom(next)});
     bindBlocks(this.content,{peek:block=>this.peek(id,block),related:next=>this.api.readRoom(next),allow:block=>{this.softApproved.add(block);this.info(id,true);}});if(preserve)this.content.scrollTop=oldScroll;
   }
-  peek(roomKey,blockId){return openLensPeek({roomKey,blockId,lens:()=>this.api.state().lens,profiles:this.api.state().profiles,changed:()=>{this.api.revealsChanged?.();this.close();}});}
+  peek(roomKey,blockId,viewingPlaceId=roomKey){const opened=openLensPeek({roomKey,blockId,viewingPlaceId,lens:()=>this.api.state().lens,profiles:this.api.state().profiles,changed:()=>{this.api.revealsChanged?.();this.close();}});if(!opened)this.toast('This Thing is no longer readable here.');return opened;}
   thing(roomKey,blockId){
     const hall=recoveredHall({placeId:roomKey,thingId:blockId},this.api.state().lens);if(hall){this.entrance(hall.id);return;}
     this.softApproved.clear();const subject=thingSubject(roomKey,blockId,this.api.state().lens);if(!subject){this.toast('This Thing is unavailable through your current Lens.');return;}

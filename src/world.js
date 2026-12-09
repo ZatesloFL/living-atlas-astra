@@ -1,4 +1,5 @@
 import {updateAgentHalos} from './agent-halo-world.js';
+import {visitorFixtureOptions,drawAuthoredFrost} from './visitor-frost-world.js';
 import {identityBadge} from './identity.js';
 import {hallRoom,hallEntry} from './interior-space.js';
 import {exhibitSpace} from './interior-kit.js';
@@ -167,7 +168,8 @@ export class World {
       const layout=insideHall?exhibitSpace(r):r.layout;
       this.placement={scale:1,facing:0,...layout,style,ghost};if(rights.canLook){if(insideHall)Object.assign(this.placement,exhibitSpace(r,style.scale));else this.placement.scale*=style.scale;}
       if(!insideHall)drawModel(this,rights.canLook?(r.layout.model??r.layout.landmark??r.layout.kind):'boundary',id);
-      const display=rights.canLook&&!ghost&&(draft||r.builderFixtures?.length)?selectContent(r,this.lens).blocks:[];
+      const visitorView=rights.canLook&&!ghost&&(draft||r.builderFixtures?.length||r.layout.components?.length||r.sourcePlacements?.length)?selectContent(r,this.lens):null;
+      const display=visitorView?.blocks??[];
       const kitOptions={unfiltered:editing||!!draft,allowed:draft?new Set([...draft.changed,
         ...display.filter(b=>!b.filtered&&!blockAccess(b,r,this.lens).hidden).map(b=>b.id)]):build?.allowed};
       if(draft) {
@@ -180,11 +182,11 @@ export class World {
         drawKit(this,{...r,layout:this.placement},id,kitOptions);
       }
       if(rights.canLook&&!ghost&&r.builderFixtures?.length){
-        const shown=editing?r.blocks:[...display.filter(block=>!block.filtered&&!draft?.changed.has(block.id)&&!blockNeedsPreview(block,r,this.lens,{approved:true})),
+        const shown=editing?r.blocks:[...display.filter(block=>(block.frosted||!block.filtered&&!blockNeedsPreview(block,r,this.lens,{approved:true}))&&!draft?.changed.has(block.id)),
           ...r.blocks.filter(block=>draft?.changed.has(block.id))];
         const blocks=new Map(shown.filter(block=>!build?.allowed||build.allowed.has(block.id)).map(block=>[block.id,block]));
         this.allowHallLabels=insideHall&&!!r.builderStructure;
-        drawBuilderFixtures(this,r,id,blocks);
+        drawBuilderFixtures(this,r,id,blocks,editing||draft?undefined:visitorFixtureOptions(r,id,visitorView));
         this.allowHallLabels=false;
       }
       if(rights.canLook&&!ghost&&r.sourcePlacements?.length){
@@ -200,6 +202,7 @@ export class World {
         }
         this.placement=parent;
       }
+      if(!editing&&!draft)drawAuthoredFrost(this,r,id,visitorView);
       this.renderedRooms.push({id,ghost:!!ghost,version:r.version?.id,style:rights.canLook?style:null,...(draft?{draft:true}:{})});
       if(!insideHall&&r.layout.sign!==false){const sign=!rights.canLook?['PRIVATE SPACE','KNOCK FOR ACCESS',[0,3.1,0]]:r.layout.sign??[r.title,'TAP TO READ',[0,2.5,0]],p=this.transform(...sign[2]);this.label((ghost?'◇ ':'')+sign[0]+(r.version?' · '+r.version.name:''),ghost?'OTHER LENS · NO ACCESS':(r.author?.isAgent||r.author?.organizationBadge?identityBadge(r.author):versionLabel(r,this.lens)||sign[1]),p.x,p.y,p.z,ghost?null:id,3.1,ghost?'#a0a8b4':DISTRICTS[r.district].color);}
       if(this.diffLens&&own&&rights.visibility==='public'&&(!other||viewRoom(original,this.diffLens).version?.id!==r.version?.id))this.add('ring','ghost',0,.15,0,2,2,2,'#aaa',null,[Math.PI/2,0,0]);

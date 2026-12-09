@@ -1,4 +1,5 @@
 import {haloSubject} from './agent-halo.js';
+import {frostSubject} from './visitor-frost-world.js';
 import {safeArrivalPosition} from './arrival-position.js';
 import {tripDetails} from './trip-words.js';
 import {doorAgreement} from './travel-agreement.js';
@@ -113,6 +114,7 @@ function enter(edge){
   ui.toast(result.oddness.length?`${ROOMS[edge.to].title} reads louder: ${result.oddness.join(', ')}`:`Entered ${ROOMS[edge.to].title}`);updateContext();
 }
 function selectId(id){
+  const frost=frostSubject(id);if(frost){ui.peek(frost.room,frost.thing,frost.viewingPlace);return;}
   const halo=haloSubject(id);if(halo){staffUI.grantCard(halo.place,halo.agent);return;}
   mediaContext({mode:'3d',lens,scene:kind,position:controls.position});
   const recovered=pickedRecoveredHall(id,lens);if(recovered){ui.entrance(recovered.id);return;}

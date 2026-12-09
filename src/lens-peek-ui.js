@@ -6,10 +6,14 @@ import {contentCascade,contentStore} from './content.js';
 import {revealChoice,revealBasis} from './lens-reveals.js';
 import {blockHTML,bindBlocks,esc} from './block-renderer.js';
 import {readingDialog} from './access-ui.js';
-export function openLensPeek({roomKey,blockId,lens,profiles,changed}){
+export function openLensPeek({roomKey,blockId,viewingPlaceId=roomKey,lens,profiles,changed}){
  const holder=lens().profileId;
  const subject=()=>{
-  const current=lens();if(current.profileId!==holder||current.preview||!ROOMS[roomKey]||!roomVisible(roomKey,current))return null;
+  const viewingKey=Object.keys(ROOMS).find(k=>ROOMS[k].id===viewingPlaceId)??viewingPlaceId,current={...lens(),viewingPlaceId:ROOMS[viewingKey]?.id};
+  if(current.profileId!==holder||current.preview||!ROOMS[viewingKey]||!roomVisible(viewingKey,current)||!ROOMS[roomKey]||!roomVisible(roomKey,current))return null;
+  // A visible private doorstep is not permission to read a placed reference.
+  // Recheck the viewing Place's whole containment chain before its payload.
+  if(contentCascade(viewRoom(ROOMS[viewingKey],current),current,[]).placeState.state==='absent')return null;
   const room=sourcedRoom(viewRoom(ROOMS[roomKey],current),current),blocks=contentStore.blocks(roomKey,room.blocks),block=blocks.find(b=>b.id===blockId);
   if(!block||contentCascade(room,current,blocks).state(blockId).state==='absent')return null;
   return {room,block,current};
