@@ -1,0 +1,73 @@
+{
+  "date": "2026-12-09",
+  "kind": "local synthetic account acceptance plus live schema checks; not real sign-in evidence",
+  "base": "b983506",
+  "implementation": ["81390ee", "8cb449c", "9080676"],
+  "environment": {
+    "SUPABASE_ACCESS_TOKEN_present": true,
+    "checks": [
+      {"host": "api.supabase.com", "reachable": true, "status": 404},
+      {"host": "ftnxmuenqfqkodizyekk.supabase.co", "reachable": true, "status": 404},
+      {"host": "zateslofl.github.io", "reachable": true, "status": 200},
+      {"host": "getasecondlook.co", "reachable": true, "status": 200},
+      {"host": "www.googleapis.com", "reachable": true, "status": 200, "path": "/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"},
+      {"host": "app.getasecondlook.co", "reachable": false, "failure": "proxy CONNECT 403"}
+    ],
+    "environment_change_result": "The confirmation did not complete. No settings changed.",
+    "final_settings_check": "app.getasecondlook.co remains absent; marketing and Google hosts are present",
+    "marketing_bundle": {
+      "url": "https://getasecondlook.co/assets/index-BmvNsLMF.js",
+      "bytes": 477917,
+      "sha256": "ad1a857307fdc1aff7d1e80b78c248b05377c66dd08c09a1eb5ae2f6eb45d852",
+      "member_app": "https://app.getasecondlook.co/",
+      "firebase_config_found": false
+    }
+  },
+  "migration": {
+    "project": "ftnxmuenqfqkodizyekk",
+    "file_version": "20261209175035",
+    "live_registry_version": "20261209180333",
+    "name": "atlas_account_identity",
+    "committed_before_apply": "81390ee",
+    "success": true,
+    "verified_at_utc": "2026-12-09T18:03:51Z",
+    "allowlisted": 1,
+    "owner_only": true,
+    "links": 0,
+    "sessions": 0,
+    "worlds": 0,
+    "receipts": 0,
+    "all_five_tables_rls": true,
+    "anon_schema_access": false,
+    "authenticated_schema_access": false
+  },
+  "tests": {
+    "focused_command": "node --test tests/account-endpoint.test.js tests/firebase-identity.test.js",
+    "focused_passed": 19,
+    "full_command": "npm test",
+    "full_passed": 456,
+    "failed": 0,
+    "real_firebase_tokens": 0,
+    "remote_account_requests": 0,
+    "local_verification": [
+      "locally signed owner and other-account JWTs, real loopback Postgres",
+      "two distinct sessions share a fresh account starter, Lens and grant",
+      "valid different identity declined with the exact owner-only message",
+      "anonymous browser holder and client-claimed UID refused",
+      "server assurance cannot be upgraded by stored profile data",
+      "all sessions rejected after link revocation; old authentication cannot reconnect",
+      "fresh authentication reconnects without reviving older tokens",
+      "session expiry, sign-out and allowlist disable checked on every use",
+      "concurrent stale writes rejected without overwriting",
+      "lost-response retry is idempotent; later edits survive",
+      "client revocation clears bearer, blocks writes and preserves local TEST MODE",
+      "rollback succeeds unused and refuses after account records exist"
+    ]
+  },
+  "deployed_account_function": false,
+  "enabled_signin_surface": false,
+  "phone_acceptance": "pending owner sign-in after actual Firebase configuration and remaining integration land",
+  "docs_shared_changes": 0,
+  "lane_b_module_changes": 0,
+  "second_look_changes": 0
+}
