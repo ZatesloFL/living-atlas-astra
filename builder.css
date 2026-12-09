@@ -51,6 +51,11 @@
 .builder-camera-options { display: contents; }
 .builder-camera button { flex: 0 0 auto; }
 .builder-camera .builder-primary,.builder-camera [data-builder-action=return-draft] { margin-left: auto; }
+.builder-model-tools { display:flex;align-items:center;gap:6px;margin-top:6px; }
+.builder-model-tools span { flex:1;min-width:0;font-size:.8rem;color:var(--builder-muted); }
+.builder-model-tools button { flex:none;touch-action:none;user-select:none; }
+.builder-model-tools [data-model-handle=rotate] { cursor:ew-resize; }
+.builder-model-tools [data-model-handle=scale] { cursor:ns-resize; }
 .builder-status {
   grid-row: 2;
   width: fit-content;

@@ -279,7 +279,7 @@ export function makeBuilderPiece(kind, {
   else if (placeId) ref = definition.recordKind === 'Place' ? { placeId } : { placeId, thingId: thingId ?? id };
   const piece = {
     id, kind, ref,
-    transform: { position: snapBuilderPosition(position), yaw, scale },
+    transform: { position: kind==='hosted-model'?structuredClone(position):snapBuilderPosition(position), yaw, scale },
     settings: { ...structuredClone(definition.defaultSettings), ...structuredClone(settings ?? {}) },
     behaviors: structuredClone(behaviors ?? definition.defaultBehaviors ?? []),
   };

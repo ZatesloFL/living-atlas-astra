@@ -396,10 +396,15 @@ export class SourceConversationUI {
       this.respond('Choose a side of this Place for the proposal: left, right, front or back.');
       return;
     }
+    const model = match.media === 'model';
+    if (model) host.status?.('Measuring the model and looking for room…');
     const staged = await host.emit('source-preview',{reference:match.reference,position});
-    if (!staged?.piece?.transform?.position) throw new Error('Open the Place in Build to preview a placement.');
-    const snapped = staged.piece.transform.position;
-    const visual = {title:match.title,location:location ? `near the ${location}` : 'open position in the draft',position:snapped};
+    const snapped = staged?.position ?? staged?.piece?.transform?.position;
+    if (!snapped) throw new Error('Open the Place in Build to preview a placement.');
+    const adjusted = staged.adjusted ?? (position && (position[0] !== snapped[0] || position[2] !== snapped[2]));
+    const nearest = model && (!position || adjusted);
+    const visual = {title:match.title,model,nearest,position:snapped,
+      location:nearest ? 'nearest open ground in the draft' : location ? `near the ${location}` : 'open position in the draft'};
     if (await this.proposeVisual('placement',{reference:match.reference,position:snapped},'Place an existing source item in the draft',visual,words)) return;
     this.respond(`Here is where I propose placing ${match.title} in the ${host.context.room.title} draft.`);
   }
@@ -452,6 +457,7 @@ export class SourceConversationUI {
   async confirm({fromRequest=false} = {}) {
     const host = this.host;
     const proposal = this.conversation.pending;
+    const placement = proposal?.kind==='placement' ? this.visual : null;
     let confirmed;
     try {
       confirmed = await this.conversation.confirm(async ({kind,data,proposalReceipt,confirmationReceipt}) => {
@@ -484,6 +490,7 @@ export class SourceConversationUI {
     const applied = result?.receipt?.id ?? result?.receiptId;
     const outcome = result?.item ? `Declaration confirmed. ${result.item.filename} is published to this Place.` :
       result?.source ? `${result.source.label} is attached and its mapping is approved.` :
+      placement?.model ? `Placed ${placement.title} ${placement.nearest?'on the nearest open ground':'where you asked'} in your draft.` :
       result?.receipt ? 'Draft published.' : 'Source placed in your draft.';
     return {text:`${outcome} Receipt ${shortReceipt(applied??receipt)}.`,
       receipts:[['Confirmation Receipt',confirmationReceipt],['Atlas Receipt',receipt],...(applied?[['Applied Receipt',applied]]:[])]};

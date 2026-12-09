@@ -18,6 +18,7 @@ import {BUILDER_PIECES,describeBuilderBehavior,isHostedSourceKind} from './build
 import {LOOKS} from './item-style.js';
 import {artURL} from './kit-art.js';
 import {formatRecordDateTime,shortReceipt} from './record-display.js';
+import {bindModelEditing} from './builder-stage.js';
 
 const panels = [['ask','Ask the Atlas'],['kit','Kit'],['inspect','Inspector'],['outline','Outline'],['audience','Preview the audience'],['sources','Sources']];
 const cameras = [['orbit','Orbit'],['fly','Fly'],['top-down','Top-down']];
@@ -149,12 +150,15 @@ export class BuildUI {
     }
     const roomKey=this.draft?.roomKey;
     if(ROOMS[roomKey]?.id!==room.id||!this.builder)throw new Error('Open this Place in Build to change this draft.');
+    const {context,position:holder}=this.ui.api.state();
+    const origin=context.room===roomKey?holder:undefined;
     if(type==='source-preview'){
       await requireSourceScope(this.atlasRecords,lens,'suggest','placement');
-      const preview=this.builder.previewSource(roomKey,lens,reference,position);
+      const placement=await this.builder.planSource(roomKey,lens,reference,position,{origin});
+      const preview=this.builder.previewSource(roomKey,lens,reference,placement.position);
       this.sourcePreview={draft:preview.draft,selectedId:preview.piece.id};
       this.renderStage();
-      return {piece:preview.piece};
+      return {piece:preview.piece,...placement};
     }
     if(type==='source-mapping-preview'){
       await requireSourceScope(this.atlasRecords,lens);
@@ -166,13 +170,17 @@ export class BuildUI {
       if(type==='source-placed')({reference,position}=await this.atlasRecords.verifyExtension(lens,{
         area:'sources',action:'place-source',placeId:room.id,proposalReceipt,confirmationReceipt
       }));
-      const next=await this.builder.placeSource(roomKey,lens,reference,position);
+      const placement=await this.builder.planSource(roomKey,lens,reference,position,
+        type==='source-placed'?{exact:true}:{origin});
+      const next=await this.builder.placeSource(roomKey,lens,reference,placement.position);
       this.sourcePreview=null;
       this.applyDraft(next);
       this.panel='outline';
+      const added=next.pieces.at(-1);
+      if(added?.kind==='hosted-model')this.selectedId=added.id;
       this.renderStage();
       this.render();
-      return {draft:next};
+      return {draft:next,...placement};
     }
     if(type==='source-publish-preview'){
       await requireSourceScope(this.atlasRecords,lens,'suggest','publication');
@@ -216,12 +224,22 @@ export class BuildUI {
       <div class="builder-camera-options"></div>
       ${click('Review & publish','review',undefined,'class="builder-primary"')}
       ${click('Return to sketch','return-draft',undefined,'hidden')}
-    </nav>`;
+    </nav><div class="builder-model-tools" role="group" aria-label="Model placement" hidden>
+      <span>Drag the model to move it</span>
+      <button type="button" data-model-handle="rotate" aria-label="Rotate model" title="Drag sideways to turn">Rotate ↔</button>
+      <button type="button" data-model-handle="scale" aria-label="Scale model" title="Drag up to enlarge or down to shrink">Scale ↕</button>
+    </div>`;
     this.ribbon = this.header.querySelector('.builder-ribbon');
     this.cameraBar = this.header.querySelector('.builder-camera');
     this.cameraOptions = this.header.querySelector('.builder-camera-options');
     this.reviewButton = this.header.querySelector('[data-builder-action=review]');
     this.returnButton = this.header.querySelector('[data-builder-action=return-draft]');
+    this.modelTools = this.header.querySelector('.builder-model-tools');
+    bindModelEditing(document.querySelector('#world'),{
+      handles:this.modelTools,
+      allowed:id=>this.canMoveModel(id),
+      apply:(id,transform)=>this.moveModel(id,transform),
+    });
     this.statusLine = root.querySelector('.builder-status');
     this.tabs = root.querySelector('.builder-tabs');
     this.drawer = root.querySelector('.builder-panel');
@@ -376,6 +394,7 @@ export class BuildUI {
       click(label,'camera',key,`aria-pressed="${this.camera===key}"`)).join('');
     this.reviewButton.hidden=!!this.previewState;
     this.returnButton.hidden=!this.previewState;
+    this.modelTools.hidden=!this.canMoveModel(this.selectedId);
     const available = this.draft ? panels : panels.filter(([id])=>['outline','audience','sources'].includes(id));
     this.tabs.innerHTML = available.map(([key,label])=>click(label,'panel',key,`aria-pressed="${this.panel===key}" aria-controls="builder-panel"`)).join('');
     const renderPanel = {
@@ -480,7 +499,7 @@ export class BuildUI {
     return `<header class="builder-panel-head"><h3>${esc(modelSource?.body??title(piece))}</h3>${click('Hide panel','hide-panel')}</header>
       <form data-builder-form="piece">
         <fieldset><legend>Placement</legend><div class="builder-fields">
-          ${positions.map((label,index)=>`<label>${label}<input type="number" inputmode="decimal" name="position.${index}" value="${position[index]}" step=".5" min="-30" max="30" required></label>`).join('')}
+          ${positions.map((label,index)=>`<label>${label}<input type="number" inputmode="decimal" name="position.${index}" value="${position[index]}" step="${piece.kind==='hosted-model'?'any':'.5'}" min="-30" max="30" required></label>`).join('')}
           <label>Turn in degrees<input type="number" inputmode="decimal" name="yaw" value="${degrees(yaw)}" step="any" required></label>
           <label>Size<input type="number" inputmode="decimal" name="scale" value="${scale}" min="${definition?.limits?.minScale??.25}" max="${definition?.limits?.maxScale??4}" step="any" required></label>
         </div></fieldset>
@@ -502,7 +521,7 @@ export class BuildUI {
           <button type="submit">Add behavior</button>
         </form>` : !piece.behaviors.length ? '<p>There are no behaviors for this Thing.</p>' : ''}
       </details>
-      <div class="builder-actions">${click('Duplicate','duplicate',piece.id)}${click('Remove from draft','remove',piece.id)}</div>`;
+      <div class="builder-actions">${piece.kind==='hosted-model'?'':click('Duplicate','duplicate',piece.id)}${click('Remove from draft','remove',piece.id)}</div>`;
   }
 
   availableBehaviors(piece) {
@@ -647,6 +666,22 @@ export class BuildUI {
     this.renderStage();
     this.render();
     return true;
+  }
+
+  canMoveModel(id) {
+    return !!(id && this.active && !this.busy && !this.previewState && !this.sourcePreview && !this.placing &&
+      this.panel!=='review' && id===this.selectedId && this.draft?.pieces.some(piece=>piece.id===id&&piece.kind==='hosted-model'));
+  }
+
+  async moveModel(id,transform) {
+    if (!this.canMoveModel(id)) return false;
+    return (await this.run(async()=>{
+      const draft=await this.builder.update(this.draft.roomKey,this.lens,id,{transform});
+      this.applyDraft(draft);
+      this.status('Draft saved.');
+      this.renderStage();
+      return true;
+    }))===true;
   }
 
   chooseKit(kind) {

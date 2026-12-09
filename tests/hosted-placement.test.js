@@ -124,6 +124,28 @@ test('Hosted preview refresh scopes inventory changes to the Place, including wh
   } finally {unsub();}
 });
 
+test('Older model duplicates show the most recent location and removing it leaves no older copy',async()=>{
+  const {id,lens}=place();
+  const model={...uploadedPhoto(id),contentType:'model/gltf-binary'};
+  const reference={kind:'upload',sourceId:model.sourceId,itemId:model.id};
+  let saved=null;
+  const disk={getItem:()=>saved,setItem:(_key,value)=>{saved=value;}};
+  recordUploadInventory([model],lens);
+  const builder=new Builder({storage:()=>disk});
+  await builder.placeSource(id,lens,reference,[0,0,0]);
+  const record=JSON.parse(saved),[older]=record.drafts[id].pieces;
+  const latest=structuredClone(older);
+  latest.id=latest.block.id='kit-'+crypto.randomUUID();
+  latest.transform.position=[3,0,-1];
+  record.drafts[id].pieces.push(latest);
+  saved=JSON.stringify(record);
+
+  const recovered=new Builder({storage:()=>disk});
+  assert.deepEqual(recovered.open(id,lens).pieces.map(piece=>piece.id),[latest.id]);
+  assert.deepEqual((await recovered.remove(id,lens,latest.id)).pieces,[]);
+  assert.deepEqual((await recovered.undo(id,lens)).pieces.map(piece=>piece.id),[latest.id]);
+});
+
 test('Uploaded 3D model placement retains its source declaration, supports eligible material edits, and publishes without copying the snapshot',async()=>{
   const {id,lens,room}=place();
   const model={...uploadedPhoto(id),sourceId:'model-'+crypto.randomUUID(),filename:'Model study.glb',contentType:'model/gltf-binary',
@@ -142,12 +164,14 @@ test('Uploaded 3D model placement retains its source declaration, supports eligi
   assert.equal(builder.open(id,lens).pieces.length,0);
   await builder.placeSource(id,lens,reference,[0,0,-1]);
   const [piece]=builder.open(id,lens).pieces;
+  await assert.rejects(builder.duplicate(id,lens,piece.id),/already has a place/);
+  await assert.rejects(builder.placeSource(id,lens,reference,[4,0,4]),/already has a place/);
   assert.deepEqual(piece.ref,{placeId:id,thingId:model.sourceId});
   assert.deepEqual(editableModelMaterials(placedModelSource(room,lens,piece)),model.modelMeasurements.editableMaterials);
   await assert.rejects(builder.update(id,lens,piece.id,{settings:{materialColors:{1:'#2980bd'}}}),/editable solid-colour/);
   await assert.rejects(builder.update(id,lens,piece.id,{settings:{materialColors:{0:'url(asset)'}}}),/solid colour/);
 
-  const transform={position:[2,.5,-3],yaw:Math.PI/4,scale:1.75};
+  const transform={position:[2.14,.54,-3.23],yaw:Math.PI/4,scale:1.75};
   const settings={materialColors:{0:'#2980bd'}};
   await builder.update(id,lens,piece.id,{transform,settings});
   assert.equal(ROOMS[id].builderFixtures,undefined);
@@ -164,7 +188,7 @@ test('Uploaded 3D model placement retains its source declaration, supports eligi
 
   const publication=sourcedRoom(ROOMS[id],lens);
   assert.deepEqual(publication.builderFixtures.find(fixture=>fixture.block===model.sourceId),{
-    block:model.sourceId,id:piece.id,kind:'hosted-model',position:[2,-3],elevation:.5,facing:Math.PI/4,scale:1.75,settings
+    block:model.sourceId,id:piece.id,kind:'hosted-model',position:[2.14,-3.23],elevation:.54,facing:Math.PI/4,scale:1.75,settings
   });
   assert.equal(sourcedRoom(ROOMS[id],{...lens,profileId:'another'}).builderFixtures.length,0);
   assert.doesNotMatch(saved,/Model study\.glb|Paint|modelMeasurements|snapshot-receipt|declaration-receipt/);

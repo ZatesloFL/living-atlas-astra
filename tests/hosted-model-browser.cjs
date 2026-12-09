@@ -12,21 +12,21 @@ const fileName='Atlas model study.glb',mime='model/gltf-binary';
 const evidenceDir=process.env.ATLAS_MODEL_EVIDENCE;
 const assetTypes={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml'};
 
-async function installRoutes(context, bytes, proof) {
+async function installRoutes(context,bytes,proof,{name=fileName,useLive=live,useServed=served}={}) {
   const {measureModel}=await import('../src/model-intake.js');
-  let item;
+  const items=new Map();
   const holder='b'.repeat(64),session='a'.repeat(64);
-  const snapshotReceiptId='10000000-0000-4000-8000-000000000011';
-  const declarationReceiptId='10000000-0000-4000-8000-000000000012';
-  const usage=()=>({allotmentBytes:1000000000,usedBytes:item&&item.state!=='deleted'?bytes.length:0,reservedBytes:0});
+  const receipt=id=>'10000000-0000-4000-8000-'+String(id).padStart(12,'0');
+  const usage=()=>({allotmentBytes:1000000000,usedBytes:[...items.values()]
+    .filter(item=>item.state!=='deleted').reduce((total,item)=>total+item.originalBytes,0),reservedBytes:0});
   const cors={'access-control-allow-origin':origin,'access-control-allow-methods':'POST, OPTIONS',
     'access-control-allow-headers':'authorization, content-type, x-atlas-upload'};
   const liveCalls=new WeakMap(),completed=[];
-  if(live)context.on('requestfailed', request=>{
+  if(useLive)context.on('requestfailed', request=>{
     const call=liveCalls.get(request);
     if(call)call.failure=request.failure()?.errorText;
   });
-  if(live)context.on('response', response=>{
+  if(useLive)context.on('response', response=>{
     const call=liveCalls.get(response.request());
     if(!call)return;
     call.status=response.status();
@@ -45,7 +45,7 @@ async function installRoutes(context, bytes, proof) {
     const request=route.request(),url=new URL(request.url());
     try {
       if(url.origin===origin&&url.pathname.startsWith(prefix)) {
-        if(served)return await route.continue();
+        if(useServed)return await route.continue();
         const file=resolve(root,decodeURIComponent(url.pathname.slice(prefix.length))||'index.html');
         assert(file.startsWith(root+sep),url.pathname);
         return await route.fulfill({status:200,contentType:assetTypes[extname(file)],body:await readFile(file)});
@@ -53,11 +53,11 @@ async function installRoutes(context, bytes, proof) {
       const path=/^\/functions\/v1\/(ai-proxy|atlas-sources)\/(\w+)$/.exec(url.pathname);
       assert(url.origin===edge&&path,'Unexpected network destination '+url.origin+url.pathname);
       const [,gateway,action]=path;
-      if(request.method()==='OPTIONS')return live?await route.continue():await route.fulfill({status:204,headers:cors});
+      if(request.method()==='OPTIONS')return useLive?await route.continue():await route.fulfill({status:204,headers:cors});
       assert.equal(request.method(),'POST');
       assert(gateway!=='ai-proxy'||action==='session','A 3D model must never request AI assessment');
       const call={gateway,action};proof.calls.push(call);
-      if(live){
+      if(useLive){
         liveCalls.set(request,call);
         return await route.continue();
       }
@@ -66,18 +66,20 @@ async function installRoutes(context, bytes, proof) {
       assert.equal(request.headers().authorization,'Bearer '+holder);
       if(action==='upload'){
         const spec=JSON.parse(decodeURIComponent(request.headers()['x-atlas-upload']));
-        assert.equal(spec.filename,fileName);
+        assert.equal(spec.filename,name);
         assert.equal(spec.originalBytes,bytes.length);
         assert.equal(spec.previewBytes,0);
         assert.equal(request.headers()['content-type'],mime);
         assert.deepEqual(request.postDataBuffer(),bytes);
-        item={...spec,sourceId:'upload-'+spec.id,contentType:mime,state:'uploaded',uploadedAt:'2026-12-08T12:00:00Z',
-          sha256:createHash('sha256').update(bytes).digest('hex'),snapshotReceiptId,modelMeasurements:measureModel(bytes,mime)};
+        const item={...spec,sourceId:'upload-'+spec.id,contentType:mime,state:'uploaded',uploadedAt:'2026-12-08T12:00:00Z',
+          sha256:createHash('sha256').update(bytes).digest('hex'),snapshotReceiptId:receipt(11+items.size*2),modelMeasurements:measureModel(bytes,mime)};
+        items.set(item.id,item);
         return await json({item,usage:usage()});
       }
-      if(action==='list')return await json({items:item?[item]:[],usage:usage(),metrics:{...usage(),served:[]}});
+      if(action==='list')return await json({items:[...items.values()],usage:usage(),metrics:{...usage(),served:[]}});
       const body=request.postDataJSON();
-      assert.equal(body.id,item.id);
+      let item=items.get(body.id);
+      assert(item,'Expected a source item known to the intercepted gateway');
       if(action==='media'){
         assert.equal(body.variant,'original');
         assert.equal(item.state,'published');
@@ -87,9 +89,11 @@ async function installRoutes(context, bytes, proof) {
         assert.equal(item.state,'uploaded');
         assert(!Object.hasOwn(body,'proposalReceiptId'));
         assert.deepEqual(body.scores.sensory,{amount:1,graphicness:0});
-        item={...item,state:'published',scores:body.scores,declarationReceiptId};
+        const ordinal=[...items.keys()].indexOf(item.id);
+        item={...item,state:'published',scores:body.scores,declarationReceiptId:receipt(12+ordinal*2)};
       }else if(action==='delete')item={...item,state:'deleted'};
       else assert.fail('Unexpected action '+action);
+      items.set(item.id,item);
       return await json({item,usage:usage()});
     }catch(error){proof.errors.push(error.message.replace(/Bearer\s+[a-f\d]{64}/gi,'Bearer [redacted]'));await route.abort().catch(()=>{});}
   });
@@ -124,7 +128,7 @@ async function selectModelInCanvas(page, room, block) {
   assert.fail('No ordinary canvas click selected the hosted model: '+JSON.stringify(points));
 }
 
-(async()=>{
+if(require.main===module)(async()=>{
   const bytes=await readFile(resolve(__dirname,'fixtures/atlas-model-study.glb'));
   const proof={served,live,assetBytes:bytes.length,calls:[],errors:[]};
   if(evidenceDir)await mkdir(evidenceDir,{recursive:true});
@@ -150,8 +154,7 @@ async function selectModelInCanvas(page, room, block) {
     await page.locator('[name=arrival-start][value=scratch]').check();
     await page.locator('#arrival-create').click();
     await page.waitForFunction(()=>atlasStatus().room.startsWith('home/')&&__atlas.state().viewpoint.ready);
-    const home=await page.evaluate(()=>atlasStatus().room),room=home+'/drive';
-    await enterPlaceByAddress(page,room);
+    const room=await page.evaluate(()=>atlasStatus().room);
     await page.locator('#build-button').click();
     const dock=page.locator('#builder-hud');
     const tab=name=>dock.locator('[data-builder-action=panel][data-value="'+name+'"]');
@@ -189,8 +192,8 @@ async function selectModelInCanvas(page, room, block) {
     await sources.getByRole('button',{name:'Close connected sources'}).click();
     await dock.locator('[data-builder-action=select][data-value="'+piece.id+'"]').click();
     const editor=dock.locator('[data-builder-form=piece]');
-    await editor.locator('[name="position.0"]').fill('0');
-    await editor.locator('[name="position.2"]').fill('0');
+    const adjustedX=piece.transform.position[0]+.1;
+    await editor.locator('[name="position.0"]').fill(String(adjustedX));
     await editor.locator('[name=yaw]').fill('40');
     await editor.locator('[name=scale]').fill('1.5');
     assert.equal(await editor.locator('[name^="material."]').count(),1);
@@ -200,7 +203,7 @@ async function selectModelInCanvas(page, room, block) {
       const active=__atlas.build.draft.pieces.find(piece=>piece.id===pieceId);
       return active?.transform.scale===1.5&&active.settings.materialColors?.['0']==='#df8151'?active:null;
     },piece.id).then(handle=>handle.jsonValue());
-    assert.equal(change.transform.position[0],0);
+    assert.equal(change.transform.position[0],adjustedX);
     assert(change.transform.yaw>0);
     proof.draft=change.transform;
     proof.color=change.settings.materialColors;
@@ -214,7 +217,7 @@ async function selectModelInCanvas(page, room, block) {
     proof.publication=await dock.locator('.builder-status').innerText();
     assert.equal(await catalogHas(),true);
     await dock.getByRole('button',{name:'Back to visiting'}).click();
-    await enterPlaceByAddress(page,home);
+    await enterPlaceByAddress(page,room+'/drive');
     await enterPlaceByAddress(page,room);
     await page.waitForFunction(({room,id})=>!!__atlas.viewpoint.frame(room,id)&&__atlas.scene().children.some(node=>
       node.name==='Hosted model'&&node.userData.sourceStatus==='ready'),{room,id});
@@ -296,3 +299,5 @@ async function selectModelInCanvas(page, room, block) {
     await browser.close();
   }
 })().catch(error=>{console.error(error);process.exitCode=1;});
+
+module.exports={installRoutes};

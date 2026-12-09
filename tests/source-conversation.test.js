@@ -193,11 +193,12 @@ test('A failed upload stays identified at retry, and dismissal leaves hosted rec
   assert.deepEqual(chat.host.hostedItems,[saved]);
 });
 
-test('A measured model offers an owner declaration in conversation and can be placed under the existing source grant',async t=>{
+test('A measured model offers an owner declaration and places at the exact open spot returned by Build',async t=>{
   const {room,lens,records,storage,chain}=fixture(t);
   room.visibility='hidden';
   await records.ensureStarter(lens);
-  let published;
+  let published,hasOpenGround=false;
+  const openPosition=[3.5,0,-2];
   const placementEvents=[];
   const ui=new SourcesUI({records,storage,proposeScores:()=>assert.fail('A model must not run an AI assessment'),uploads:{
     upload:async ({id,placeId})=>({item:{id,placeId,filename:'Study.glb',contentType:'model/gltf-binary',state:'uploaded',
@@ -207,10 +208,18 @@ test('A measured model offers an owner declaration in conversation and can be pl
       published={...ui.hostedItem(id),state:'published',scores:pairs,declarationReceiptId:'1'.repeat(32)};
       return {item:published};
     }},onChange:async event=>{
-      if(event.type==='source-preview')return {piece:{transform:{position:event.position}}};
-      if(event.type==='source-placed')placementEvents.push(event);
+      if(event.type==='source-preview') {
+        assert.deepEqual(event.position,[-2,0,0]);
+        if (!hasOpenGround) throw new Error('No open ground in this Place fits the model.');
+        return {piece:{transform:{position:openPosition}},position:openPosition,adjusted:true};
+      }
+      if(event.type==='source-placed') {
+        const {proposalReceipt,confirmationReceipt}=event;
+        placementEvents.push(await records.verifyExtension(lens,{area:'sources',action:'place-source',placeId:room.id,proposalReceipt,confirmationReceipt}));
+      }
     }});
   ui.context={room,lens,placeId:room.id,actorId:lens.profileId};
+  ui.status=()=>{};
   const chat=new SourceConversationUI(ui);
   chat.begin(room,lens);
   await chat.attach(new File(['fixture'],'Study.glb',{type:'model/gltf-binary'}));
@@ -227,9 +236,41 @@ test('A measured model offers an owner declaration in conversation and can be pl
   assert.equal(published.scores.sensory.graphicness,0);
   assert.equal(chain().at(-2).action,'atlas_confirmed');
   assert.equal(chain().at(-1).diff.result.appliedReceipt,published.declarationReceiptId);
+  const before=chain().length;
+  await assert.rejects(chat.ask('Place Study.glb on the left'),/No open ground/);
+  assert.equal(chain().length,before);
+  assert.equal(chat.conversation.pending,null);
+  assert.equal(placementEvents.length,0);
+  hasOpenGround=true;
   await chat.ask('Place Study.glb on the left');
   assert.deepEqual(placementEvents[0].reference,{kind:'upload',sourceId:published.sourceId,itemId:published.id});
-  assert.deepEqual(placementEvents[0].position,[-2,0,0]);
+  assert.deepEqual(placementEvents[0].position,openPosition);
+  assert.match(chat.messages.at(-1).text,/Placed Study\.glb on the nearest open ground/);
+});
+
+test('The owner’s Source inspector uses the same placement hook and surfaces no-fit or duplicate errors',async t=>{
+  const {room,lens,records,storage}=fixture(t);
+  const item={...quotedPhoto,filename:'Study.glb',contentType:'model/gltf-binary',state:'published',placeId:room.id};
+  const messages=[];
+  let result=new Error('No open ground in this Place fits the model.');
+  const ui=new SourcesUI({records,storage,onChange:async ({type,reference,position})=>{
+    assert.equal(type,'source-placed-manual');
+    assert.deepEqual(reference,{kind:'upload',sourceId:item.sourceId,itemId:item.id});
+    assert.equal(position,undefined);
+    if (result instanceof Error) throw result;
+    return result;
+  }});
+  ui.context={room,lens,placeId:room.id,actorId:lens.profileId};
+  ui.hosted={items:[item]};
+  ui.status=message=>messages.push(message);
+  ui.run=async action=>action();
+  const button={dataset:{command:'place-model',itemId:item.id}};
+  await assert.rejects(ui.handleCommand(button),/No open ground/);
+  result={draft:{pieces:[{kind:'hosted-model',ref:{thingId:item.sourceId}}]}};
+  assert.match(await ui.handleCommand(button),/Placed the model on the nearest open ground/);
+  result=new Error('This model is already in the draft. Move it from the Inspector.');
+  await assert.rejects(ui.handleCommand(button),/already in the draft/);
+  assert.equal(messages.length,3);
 });
 
 test('Model measurements display soft file and scene triangle warnings at intake',()=>{

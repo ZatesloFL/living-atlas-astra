@@ -709,7 +709,14 @@ export class SourcesUI {
           (action==='place-model'?isModelMime(item.contentType):item.contentType.startsWith('image/')));
         if(action!=='place-video'&&!upload)throw new Error('This published copy is unavailable.');
         const reference={kind:upload?'upload':'video',sourceId:upload?upload.sourceId:sourceId,itemId};
-        await this.emit('source-placed-manual',{reference});
+        if (action==='place-model') this.status('Measuring the model and looking for room…');
+        const result=await this.emit('source-placed-manual',{reference});
+        if (action==='place-model') {
+          if (!result?.draft?.pieces?.some(piece=>piece.kind==='hosted-model'&&piece.ref?.thingId===reference.sourceId)) {
+            throw new Error('The model was not placed. Open this Place in Build to try again.');
+          }
+          return 'Placed the model on the nearest open ground in your draft. Review and publish from Build when you are ready.';
+        }
         return 'Placed in your draft. Review and publish from Build when you are ready.';
       }
       if (action === 'review-upload') {

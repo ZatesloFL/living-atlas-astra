@@ -1,10 +1,17 @@
 import * as THREE from '../vendor/three/three.module.min.js';
+import {BUILDER_PIECES} from './builder-pieces.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const FLOOR = new THREE.Plane(UP, 0);
 const clamp = THREE.MathUtils.clamp;
 const NAV_KEYS = new Set(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','ArrowUp','ArrowLeft','ArrowDown','ArrowRight']);
 const BLUEPRINT_LABEL = 'Build canvas. Drag to move the camera. Tap to select or place a piece. Use arrow keys to pan.';
+const stages = new WeakMap();
+const modelScale=BUILDER_PIECES['hosted-model'].limits;
+
+export function bindModelEditing(canvas, editing) {
+  stages.get(canvas)?.bindModelEditing(editing);
+}
 
 /** Owns an isolated draft or visitor-preview World and its independent camera. */
 export class BuilderStage {
@@ -22,12 +29,16 @@ export class BuilderStage {
     this.keys = new Set();
     this.pointers = new Map();
     this.events = new AbortController();
+    stages.set(canvas, this);
     const options = {signal: this.events.signal};
     canvas.addEventListener('pointerdown', event => this.pointerDown(event), options);
     canvas.addEventListener('pointermove', event => this.pointerMove(event), options);
     canvas.addEventListener('pointerup', event => this.pointerUp(event), options);
     for (const type of ['pointercancel', 'lostpointercapture']) {
-      canvas.addEventListener(type, event => this.pointers.delete(event.pointerId), options);
+      canvas.addEventListener(type, event => {
+        this.pointers.delete(event.pointerId);
+        if (this.modelDrag?.pointerId===event.pointerId) this.finishModelDrag(false);
+      }, options);
     }
     canvas.addEventListener('wheel', event => {
       if (!this.active) return;
@@ -52,6 +63,7 @@ export class BuilderStage {
     const newWorld = world !== this.world;
     const newMode = !!preview !== this.preview;
     const newAudience = audience !== this.audience;
+    const newSelection = this.selectedId!==selectedId;
     if (newWorld) this.releaseWorld();
     this.world = world;
     this.roomKey = roomKey;
@@ -60,6 +72,7 @@ export class BuilderStage {
     this.audience = audience;
     this.pieces = pieces;
     this.byBlock = new Map(pieces.filter(piece => piece.block?.id).map(piece => [piece.block.id, piece.id]));
+    this.selectedId = this.preview ? null : selectedId;
 
     if (newRoom || newMode || newAudience) {
       this.target.set(layout.slot[0], .7, layout.slot[1]);
@@ -78,6 +91,11 @@ export class BuilderStage {
       this.updateCamera();
     }
     this.setCamera(camera);
+    if (!this.preview&&newSelection&&pieces.some(piece=>piece.id===selectedId&&piece.kind==='hosted-model')) {
+      this.focusPiece(selectedId);
+      this.pendingModelFrame=selectedId;
+      if(this.mode!=='fly')this.distance=Math.min(this.distance,16);
+    }
     if (newWorld || newMode) {
       this.removeBlueprint();
       if (!this.preview) this.blueprint();
@@ -177,14 +195,118 @@ export class BuilderStage {
     } else this.distance = clamp(this.distance * Math.exp(change), 3, 55);
   }
 
+  bindModelEditing(editing) {
+    this.modelEditing = editing;
+    this.modelHandles = [...editing.handles.querySelectorAll('[data-model-handle]')];
+    const options = {signal:this.events.signal};
+    for (const button of this.modelHandles) {
+      const mode = button.dataset.modelHandle;
+      button.addEventListener('pointerdown', event => {
+        if (event.button===0 && this.startModelDrag(event,mode)) {
+          button.setPointerCapture(event.pointerId);
+          event.preventDefault();
+        }
+      }, options);
+      button.addEventListener('pointermove', event => this.moveModelDrag(event), options);
+      button.addEventListener('pointerup', event => {
+        if (this.modelDrag?.pointerId!==event.pointerId) return;
+        this.moveModelDrag(event);
+        if (!this.modelDrag.next) this.moveModelDrag({pointerId:event.pointerId,
+          clientX:this.modelDrag.x+24,clientY:this.modelDrag.y-16});
+        this.finishModelDrag(true);
+      }, options);
+      for (const type of ['pointercancel','lostpointercapture']) {
+        button.addEventListener(type,event=>{
+          if (this.modelDrag?.pointerId===event.pointerId) this.finishModelDrag(false);
+        },options);
+      }
+      // Keyboard and assistive activation provide a small, exact increment.
+      button.addEventListener('click',event=>{
+        if (event.detail!==0 || !this.startModelDrag(event,mode)) return;
+        this.moveModelDrag({pointerId:event.pointerId,clientX:event.clientX+24,clientY:event.clientY-16});
+        this.finishModelDrag(true);
+      },options);
+    }
+  }
+
+  startModelDrag(event, mode) {
+    if (this.preview || this.modelDrag || !this.modelEditing?.allowed(this.selectedId)) return false;
+    const piece = this.pieces.find(candidate=>candidate.id===this.selectedId && candidate.kind==='hosted-model');
+    if (!piece) return false;
+    const model=this.world.builderModelEdits?.get(piece.id);
+    if (model?.anchor.userData.sourceStatus!=='ready') return false;
+    const ground=mode==='move'?this.pickPosition({x:event.clientX,y:event.clientY}):null;
+    if (mode==='move'&&!ground) return false;
+    const {anchor}=model;
+    this.modelDrag={pointerId:event.pointerId,mode,x:event.clientX,y:event.clientY,piece,model,ground,
+      startPosition:anchor.position.clone(),startYaw:anchor.rotation.y,startScale:anchor.scale.x};
+    return true;
+  }
+
+  moveModelDrag(event) {
+    const drag=this.modelDrag;
+    if (!drag || drag.pointerId!==event.pointerId) return;
+    const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+    if (!drag.next && Math.hypot(dx,dy)<5) return;
+    const {position,yaw,scale}=drag.piece.transform;
+    let next;
+    if (drag.mode==='move') {
+      const hit=this.pickPosition({x:event.clientX,y:event.clientY});
+      if (!hit) return;
+      next={position:[clamp(position[0]+hit.x-drag.ground.x,-30,30),position[1],clamp(position[2]+hit.z-drag.ground.z,-30,30)],yaw,scale};
+    } else if (drag.mode==='rotate') next={position,yaw:yaw+dx*Math.PI/240,scale};
+    else next={position,yaw,scale:clamp(scale*Math.exp(-dy/160),modelScale.minScale,modelScale.maxScale)};
+    drag.next=next;
+    this.previewModelTransform(drag,next);
+  }
+
+  previewModelTransform({model,piece,startPosition,startYaw,startScale},transform) {
+    const {anchor,label,marker}=model;
+    anchor.position.copy(startPosition).add(this.pieceCenter({...piece,transform}).sub(this.pieceCenter(piece)));
+    anchor.rotation.y=startYaw+transform.yaw-piece.transform.yaw;
+    anchor.scale.setScalar(startScale*transform.scale/piece.transform.scale);
+    anchor.updateMatrixWorld(true);
+    const bounds=this.world.subjectBounds.get(marker);
+    bounds?.setFromObject(anchor);
+    if (label&&bounds) {
+      bounds.getCenter(label.position);
+      label.position.y=bounds.max.y+.25;
+    }
+    this.outline?.position.copy(anchor.position).addScaledVector(UP,.12);
+    this.outline?.scale.setScalar(transform.scale*(this.layout.scale??1)*1.3);
+    if (this.outline) this.outline.rotation.z=anchor.rotation.y;
+    this.shadowDirty=true;
+  }
+
+  finishModelDrag(commit) {
+    const drag=this.modelDrag;
+    this.modelDrag=null;
+    if (!drag?.next) return;
+    const {piece,model,next}=drag;
+    if (!commit) {this.previewModelTransform(drag,piece.transform);return;}
+    const world=this.world;
+    void this.modelEditing.apply(piece.id,next).then(saved=>{
+      if (!saved&&this.world===world&&this.world.builderModelEdits?.get(piece.id)===model) {
+        this.previewModelTransform(drag,piece.transform);
+      }
+    });
+  }
+
   pointerDown(event) {
     if (!this.active || event.button > 0 && event.pointerType === 'mouse') return;
+    if (this.modelDrag) return;
     this.canvas.setPointerCapture(event.pointerId);
+    if (!this.pointers.size&&!this.preview&&!this.canPlace()&&this.selectedId&&
+        this.pickPiece({x:event.clientX,y:event.clientY})===this.selectedId&&this.startModelDrag(event,'move')) {
+      event.preventDefault();
+      return;
+    }
     this.pointers.set(event.pointerId, {x: event.clientX, y: event.clientY, moved: 0});
     if (this.pointers.size > 1) for (const pointer of this.pointers.values()) pointer.moved = 12;
   }
 
   pointerMove(event) {
+    if (this.modelDrag?.pointerId===event.pointerId) {this.moveModelDrag(event);return;}
     const point = this.pointers.get(event.pointerId);
     if (!point) return;
     const dx = event.clientX - point.x, dy = event.clientY - point.y;
@@ -209,6 +331,11 @@ export class BuilderStage {
   }
 
   pointerUp(event) {
+    if (this.modelDrag?.pointerId===event.pointerId) {
+      this.moveModelDrag(event);
+      this.finishModelDrag(true);
+      return;
+    }
     const point = this.pointers.get(event.pointerId);
     this.pointers.delete(event.pointerId);
     if (!point || point.moved > 10 || this.preview) return;
@@ -225,6 +352,7 @@ export class BuilderStage {
   }
 
   resetInput() {
+    if (this.modelDrag) this.finishModelDrag(false);
     for (const id of this.pointers.keys()) if (this.canvas.hasPointerCapture(id)) this.canvas.releasePointerCapture(id);
     this.pointers.clear();
     this.keys.clear();
@@ -235,6 +363,20 @@ export class BuilderStage {
     if (!piece || this.mode === 'fly') return;
     this.target.copy(this.pieceCenter(piece));
     this.target.y += .7;
+  }
+
+  frameSelectedModel() {
+    if (this.pendingModelFrame!==this.selectedId||!this.selectedId) return;
+    const model=this.world.builderModelEdits?.get(this.selectedId);
+    if (model?.anchor.userData.sourceStatus!=='ready') return;
+    this.pendingModelFrame=null;
+    if (this.mode==='fly') return;
+    const bounds=this.world.subjectBounds.get(model.marker);
+    if (!bounds) return;
+    const size=bounds.getSize(new THREE.Vector3());
+    bounds.getCenter(this.target);
+    this.target.y=bounds.min.y+Math.min(.9,size.y*.25);
+    this.distance=clamp(Math.max(size.x,size.y,size.z)*2.05,6,27);
   }
 
   setRay({x, y}) {
@@ -286,10 +428,12 @@ export class BuilderStage {
     outline.rotation.set(-Math.PI / 2, 0, yaw + (this.layout.facing ?? 0), 'YXZ');
     outline.scale.setScalar(size);
     this.world.scene.add(outline);
+    this.outline=outline;
     this.removeOutline = () => {
       outline.removeFromParent();
       ring.dispose();
       material.dispose();
+      this.outline=null;
       this.removeOutline = () => {};
     };
   }
@@ -323,6 +467,11 @@ export class BuilderStage {
 
   render(graphics, dt = 0) {
     if (!this.world) return;
+    this.frameSelectedModel();
+    if(this.modelEditing&&!this.modelEditing.handles.hidden){
+      const unavailable=this.world.builderModelEdits?.get(this.selectedId)?.anchor.userData.sourceStatus!=='ready';
+      for(const button of this.modelHandles)if(button.disabled!==unavailable)button.disabled=unavailable;
+    }
     this.moveCamera(Math.min(.05, Math.max(0, dt)));
     this.updateCamera();
     if (this.shadowDirty) {
@@ -334,6 +483,7 @@ export class BuilderStage {
   }
 
   releaseWorld() {
+    if (this.modelDrag) this.finishModelDrag(false);
     this.removeOutline();
     this.removeBlueprint();
     this.world?.dispose();
@@ -349,6 +499,7 @@ export class BuilderStage {
 
   dispose() {
     this.clear();
+    stages.delete(this.canvas);
     this.events.abort();
   }
 }

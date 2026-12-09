@@ -7,7 +7,7 @@ import {appendEntry, canonical, verifyChain} from './ledger.js';
 import {validateScores} from './standing-records.js';
 import {scores} from './scores.js';
 import {LOOKS} from './item-style.js';
-import {editableModelMaterials,makeSourcePiece,placedModelSource,sourcedRoom} from './source-catalog.js';
+import {editableModelMaterials,makeSourcePiece,placedModelSource,sourcedRoom,uniqueHostedModelPieces} from './source-catalog.js';
 import {composeBuilderRoom, prepareBuilderStructures, withBuilderRoom} from './build-projection.js';
 import {builderHallIdentity, builderHallPlacementFits, materializeBuilderHall, validateBuilderHallPlacement} from './builder-hall.js';
 import {materializeRecoveredBuilderHall} from './builder-hall-recovery.js';
@@ -17,6 +17,7 @@ import {AtlasRecords} from './atlas-records.js';
 import {atlasActionBoundary} from './atlas-action-policy.js';
 import {crossing} from './rules.js';
 import {exhibitSpace} from './interior-kit.js';
+import {fitModelPlacement} from './builder-model-placement.js';
 
 export const BUILDER_STORAGE = 'living-atlas.builder.v1';
 export const ROOM_BUDGET = Object.freeze({instances:80,atlasTiles:12,liveTextures:2,drawCalls:BUILDER_DRAW_CEILING,behaviors:16});
@@ -28,6 +29,8 @@ const storageDefault = () => globalThis.localStorage;
 const empty = () => ({drafts:{},receipts:[]});
 const authoredBases = new WeakMap();
 const isHall = piece=>piece.kind==='interior-shell';
+const sameSource=(a,b)=>a.kind===b.kind&&a.ref?.thingId===b.ref?.thingId;
+const placedSourceError=()=>new Error('That source already has a place in this draft. Move it from the inspector.');
 const structureIds = receipt=>new Map((receipt?.diff.ownedPlaceVersions??[]).map(({pieceId,placeId})=>[pieceId,placeId]));
 
 function slabOrigins(room, receipts) {
@@ -89,6 +92,11 @@ function boundedText(value, maximum, label) {
   return value.trim();
 }
 
+function visibleDraftPieces(pieces) {
+  const models=new Set(uniqueHostedModelPieces(pieces));
+  return pieces.filter(piece=>piece.kind!=='hosted-model'||models.has(piece));
+}
+
 function normalizePieces(pieces, room) {
   if (!Array.isArray(pieces) || pieces.length > 80) throw new Error('This draft has too many pieces.');
   const identifiers = new Set();
@@ -99,7 +107,7 @@ function normalizePieces(pieces, room) {
     validateScores(piece.block.content);
     identifiers.add(piece.id);
   }
-  return pieces;
+  return visibleDraftPieces(pieces);
 }
 
 function estimate(base, pieces) {
@@ -166,11 +174,12 @@ export class Builder {
 
   snapshot(data,roomKey,room) {
     const head = this.published(data,roomKey,room.ownerId).at(-1);
-    const edit = this.current(data,roomKey,room), basePieces = head?.diff.pieces??[];
+    const edit=this.current(data,roomKey,room);
+    const pieces=visibleDraftPieces(edit.pieces),basePieces=visibleDraftPieces(head?.diff.pieces??[]);
     return copy({
       roomKey,ownerId:room.ownerId,title:room.title,baseVersion:edit.baseVersion,
-      basePieces,pieces:edit.pieces,preview:edit.preview,
-      dirty:!same(edit.pieces,basePieces),
+      basePieces,pieces,preview:edit.preview,
+      dirty:!same(pieces,basePieces),
       canUndo:edit.undo.length>0,canRedo:edit.redo.length>0,proposals:edit.proposals
     });
   }
@@ -228,7 +237,7 @@ export class Builder {
     return this.transaction(roomKey,lens,({data,draft,room})=>{
       const before = copy(draft.pieces);
       transform(draft,room);
-      normalizePieces(draft.pieces,room);
+      draft.pieces=normalizePieces(draft.pieces,room);
       if (!same(before,draft.pieces)) {
         draft.undo.push(before);
         if(draft.undo.length>20)draft.undo.shift();
@@ -254,19 +263,50 @@ export class Builder {
 
   add(roomKey,lens,kind,options) { return this.edit(roomKey,lens,(draft,room)=>this.newPiece(draft,room,kind,options)); }
 
+  async planSource(roomKey,lens,reference,position,{origin,exact=false}={}) {
+    const draft=this.open(roomKey,lens),room=this.owner(roomKey,lens);
+    const piece=makeSourcePiece(room,lens,reference,{id:id(),position:position??[0,0,0]});
+    if(piece.kind!=='hosted-model')return {position,adjusted:false};
+    if(draft.pieces.some(other=>sameSource(other,piece)))throw placedSourceError();
+    const block=placedModelSource(room,lens,piece);
+    const composed=this.roomFor(roomKey,lens,draft);
+    let bounds,site;
+    try {
+      const [{measureHostedModel},{modelPlacementGround}]=await Promise.all([
+        import('./model-world.js'),import('./builder-model-ground.js'),
+      ]);
+      [bounds,site]=await Promise.all([measureHostedModel(block,room,lens),modelPlacementGround(roomKey,composed,lens)]);
+    } catch {
+      throw new Error('The Atlas couldn’t measure this model or the models already here. Try again when the sources are available.');
+    }
+    if(!same(draft.pieces,this.open(roomKey,lens).pieces))throw new Error('The draft changed while the Atlas checked the space. Try placing the model again.');
+    const holder=Array.isArray(origin)?origin:[origin?.x,origin?.z];
+    const next=fitModelPlacement({...site,bounds,requested:position,exact,
+      origin:!exact&&holder.length===2&&holder.every(Number.isFinite)?holder:undefined});
+    if(!next){
+      if(exact)throw new Error('This model no longer fits at the proposed spot. Ask the Atlas to show a new spot.');
+      const metres=new Intl.NumberFormat('en',{maximumFractionDigits:2});
+      const width=metres.format(bounds.max[0]-bounds.min[0]),depth=metres.format(bounds.max[2]-bounds.min[2]);
+      throw new Error(`There’s no open ground in this Place that fits this ${width} × ${depth} metre model.`);
+    }
+    return {position:next,adjusted:!!position&&(next[0]!==position[0]||next[2]!==position[2])};
+  }
+
   placeSource(roomKey,lens,reference,position=null) {
     return this.edit(roomKey,lens,(draft,room)=>{
       const placed=this.prospectiveSourcePiece(room,lens,draft.pieces,reference,position);
-      if(!draft.pieces.some(piece=>piece.kind===placed.kind&&piece.ref?.thingId===placed.ref.thingId))draft.pieces.push(placed);
+      if(draft.pieces.some(piece=>sameSource(piece,placed))){
+        if(placed.kind==='hosted-model')throw placedSourceError();
+        return;
+      }
+      draft.pieces.push(placed);
     });
   }
 
   previewSource(roomKey,lens,reference,position) {
     const draft=this.open(roomKey,lens),room=ROOMS[roomKey];
     const existing=makeSourcePiece(room,lens,reference,{id:id(),position:position??[0,0,0]});
-    if(draft.pieces.some(piece=>piece.kind===existing.kind&&piece.ref?.thingId===existing.ref.thingId)){
-      throw new Error('That source already has a place in this draft. Move it from the inspector.');
-    }
+    if(draft.pieces.some(piece=>sameSource(piece,existing)))throw placedSourceError();
     const piece=this.prospectiveSourcePiece(room,lens,draft.pieces,reference,position);
     return {draft:{...draft,pieces:[...draft.pieces,piece]},piece};
   }
@@ -291,7 +331,7 @@ export class Builder {
       if (!piece) throw new Error('Choose a piece in this draft.');
       if (patch.transform) {
         const transform = {...piece.transform,...patch.transform};
-        transform.position = snapBuilderPosition(transform.position);
+        if(piece.kind!=='hosted-model') transform.position=snapBuilderPosition(transform.position);
         if(!same(piece.transform,transform))checkHallPosition(room,{...piece,transform});
         piece.transform = transform;
       }
@@ -326,13 +366,18 @@ export class Builder {
   }
 
   remove(roomKey,lens,pieceId) {
-    return this.edit(roomKey,lens,draft=>{draft.pieces=draft.pieces.filter(item=>item.id!==pieceId);});
+    return this.edit(roomKey,lens,draft=>{
+      const piece=draft.pieces.find(item=>item.id===pieceId);
+      draft.pieces=draft.pieces.filter(item=>item.id!==pieceId&&
+        !(piece?.kind==='hosted-model'&&sameSource(piece,item)));
+    });
   }
 
   duplicate(roomKey,lens,pieceId) {
     return this.edit(roomKey,lens,(draft,room)=>{
       const original=draft.pieces.find(item=>item.id===pieceId);
       if(!original)throw new Error('Choose a piece in this draft.');
+      if(original.kind==='hosted-model')throw placedSourceError();
       const piece=copy(original);
       piece.id=piece.block.id=id();
       if(!piece.kind.startsWith('hosted-'))piece.ref=BUILDER_PIECES[piece.kind].recordKind==='Place'?{placeId:room.id}:{placeId:room.id,thingId:piece.id};
@@ -408,7 +453,7 @@ export class Builder {
           piece.transform.position=snapBuilderPosition([x+dx,y,z+dz]);
           checkHallPosition(room,piece);
         }
-        normalizePieces(draft.pieces,room);
+        draft.pieces=normalizePieces(draft.pieces,room);
         const receipt=await appendEntry(data.receipts,room.ownerId,'build_proposal_accepted',{roomKey,proposalId,...refs});
         return {receiptId:receiptView(receipt).id};
     }));
@@ -502,7 +547,7 @@ export class Builder {
 
   budget(roomKey,lens) {
     const room=this.owner(roomKey,lens);
-    return estimate(this.base.get(roomKey),this.current(this.data,roomKey,room).pieces);
+    return estimate(this.base.get(roomKey),visibleDraftPieces(this.current(this.data,roomKey,room).pieces));
   }
 
   history(roomKey,lens) {
@@ -580,10 +625,11 @@ export class Builder {
       const head=this.published(data,roomKey,room.ownerId).at(-1);
       if ((head?.diff.revisionId??null)!==draft.baseVersion) throw new Error('The live version changed. Open the latest draft.');
       if (!draft.preview) throw new Error('Preview the current draft before publishing.');
-      if (same(draft.pieces,head?.diff.pieces??[])) throw new Error('There are no draft changes to publish.');
-      const budget=estimate(base,draft.pieces);
+      const pieces=normalizePieces(copy(draft.pieces),room);
+      if (same(pieces,visibleDraftPieces(head?.diff.pieces??[]))) throw new Error('There are no draft changes to publish.');
+      const budget=estimate(base,pieces);
       if (!budget.valid) throw new Error('Room budget exceeded. '+budget.over.map(use=>use.key+' '+use.actual+'/'+use.limit).join(', '));
-      const revisionId=id(), pieces=normalizePieces(copy(draft.pieces),room);
+      const revisionId=id();
       const retained = new Map((head?.diff.pieces??[]).map(piece=>[piece.id,piece]));
       const authored = pieces.filter(piece=>!piece.kind.startsWith('hosted-'));
       for(const piece of authored){
