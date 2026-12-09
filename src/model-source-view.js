@@ -1,5 +1,6 @@
-export const MODEL_SIZE_WARNING = 4 * 1024 * 1024;
-export const MODEL_TRIANGLE_WARNING = 75000;
+import {MODEL_PREFERRED_BYTES as MODEL_SIZE_WARNING,MODEL_PREFERRED_TRIANGLES as MODEL_TRIANGLE_WARNING} from './model-intake.js';
+
+export {MODEL_SIZE_WARNING,MODEL_TRIANGLE_WARNING};
 export const MODEL_DECLARATION = 'owner-model';
 export const modelDeclarationPrompt = 'Set both dials for what this model contains. The starting values are zero. Confirm your declaration when you are ready.';
 

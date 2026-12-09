@@ -3,12 +3,18 @@
 export const MODEL_GLB = 'model/gltf-binary';
 export const MODEL_GLTF = 'model/gltf+json';
 export const isModelMime = type => type===MODEL_GLB || type===MODEL_GLTF;
+export const MODEL_PREFERRED_BYTES = 4 * 1024 * 1024;
+export const MODEL_PREFERRED_TRIANGLES = 75000;
+export const MODEL_MAX_ACCESSOR_ELEMENTS = 2_000_000;
+export const MODEL_MAX_DECODED_GEOMETRY_BYTES = 96 * 1024 * 1024;
+export const MODEL_MAX_TEXTURE_DIMENSION = 4096;
+export const MODEL_MAX_DECODED_TEXTURE_BYTES = 128 * 1024 * 1024;
 
 export class ModelIntakeError extends Error {
-  constructor(code) { super(code); this.name='ModelIntakeError'; }
+  constructor(code,extension) { super(code); this.name='ModelIntakeError'; this.extension=extension; }
 }
 
-const invalid = (code='BAD_MODEL') => { throw new ModelIntakeError(code); };
+const invalid = (code='BAD_MODEL',extension) => { throw new ModelIntakeError(code,extension); };
 const integer = (value, min=0) => Number.isSafeInteger(value) && value>=min;
 const object = value => value && typeof value==='object' && !Array.isArray(value);
 const array = value => {
@@ -81,7 +87,7 @@ export function readModelDocument(input,contentType) {
       json.asset.minVersion!==undefined && json.asset.minVersion!=='2.0') invalid();
   for (const extension of array(json.extensionsUsed)) {
     if (typeof extension!=='string') invalid();
-    if (blockedExtensions.has(extension)) invalid('MODEL_UNSUPPORTED_EXTENSION');
+    if (blockedExtensions.has(extension)) invalid('MODEL_UNSUPPORTED_EXTENSION',extension);
   }
   for (const extension of array(json.extensionsRequired)) {
     if (!renderExtensions.has(extension)) invalid('MODEL_UNSUPPORTED_EXTENSION');
@@ -151,6 +157,7 @@ function textureSizes(json,binary) {
         !buffers[buffer] || byteOffset+byteLength>buffers[buffer].length) invalid();
     return buffers[buffer].subarray(byteOffset,byteOffset+byteLength);
   });
+  let imagePixels=0;
   const images=array(json.images).map(image=>{
     let mimeType=image.mimeType, bytes;
     if (image.uri===undefined) {
@@ -163,12 +170,19 @@ function textureSizes(json,binary) {
     }
     const [width,height]=imageSize(bytes,mimeType);
     if (!width || !height) invalid();
+    if (width>MODEL_MAX_TEXTURE_DIMENSION || height>MODEL_MAX_TEXTURE_DIMENSION) invalid('MODEL_TEXTURE_MEMORY');
+    imagePixels += width*height;
+    if (imagePixels*16/3>MODEL_MAX_DECODED_TEXTURE_BYTES) invalid('MODEL_TEXTURE_MEMORY');
     return {width,height,bytes:bytes.length,mimeType};
   });
+  let texturePixels=0;
   return array(json.textures).map(texture=>{
     if (!object(texture)) invalid();
     const source=texture.extensions?.EXT_texture_webp?.source ?? texture.source;
-    return at(images,source);
+    const image=at(images,source);
+    texturePixels += image.width*image.height;
+    if (texturePixels*16/3>MODEL_MAX_DECODED_TEXTURE_BYTES) invalid('MODEL_TEXTURE_MEMORY');
+    return image;
   });
 }
 
@@ -188,9 +202,11 @@ function countAccessor(accessor,bufferViews) {
   if (!integer(count,1) || !integer(byteOffset) || !componentSize || !shape) invalid();
   const [columns,rows]=shape;
   const size=columns===1 ? rows*componentSize : columns*Math.ceil(rows*componentSize/4)*4;
+  if (count>MODEL_MAX_ACCESSOR_ELEMENTS) invalid('MODEL_GEOMETRY_MEMORY');
   if (bufferView!==undefined) {
-    const {byteLength,byteStride=size}=at(bufferViews,bufferView);
-    if (!integer(byteStride,size) || byteOffset+(count-1)*byteStride+size>byteLength) invalid();
+    const {byteLength,byteStride=size,byteOffset:viewOffset=0}=at(bufferViews,bufferView);
+    if (!integer(byteStride,size) || byteStride%componentSize || (viewOffset+byteOffset)%componentSize ||
+        byteOffset+(count-1)*byteStride+size>byteLength) invalid();
   }
   if (sparse!==undefined) {
     if (!object(sparse) || !integer(sparse.count,1) || sparse.count>count || !object(sparse.indices) || !object(sparse.values)) invalid();
@@ -201,18 +217,17 @@ function countAccessor(accessor,bufferViews) {
       if (!integer(offset) || offset+sparse.count*itemSize>byteLength) invalid();
     }
   }
-  return count;
+  return {count,decodedBytes:count*size};
 }
 
-function sceneMeasurements(json) {
+function sceneMeasurements(json,accessorCounts) {
   const nodes=array(json.nodes), meshes=array(json.meshes), materials=array(json.materials), accessors=array(json.accessors);
-  const bufferViews=array(json.bufferViews), accessorCounts=new Map();
   const scene=at(array(json.scenes),json.scene??0), reach=[...array(scene.nodes)], visited=new Set();
   const usedMeshes=new Map(), materialsUsed=new Map();
   let triangleCount=0, meshInstances=0, meshNodeCount=0;
   const count = index => {
-    if (!accessorCounts.has(index)) accessorCounts.set(index,countAccessor(at(accessors,index),bufferViews));
-    return accessorCounts.get(index);
+    at(accessors,index);
+    return accessorCounts[index];
   };
   while (reach.length) {
     const index=reach.pop(), node=at(nodes,index);
@@ -257,6 +272,7 @@ function sceneMeasurements(json) {
     meshInstances+=instances;
     triangleCount+=usedMeshes.get(node.mesh)*instances;
     if (!integer(meshInstances) || !integer(triangleCount)) invalid();
+    if (meshInstances>MODEL_MAX_ACCESSOR_ELEMENTS || triangleCount>8*MODEL_MAX_ACCESSOR_ELEMENTS) invalid('MODEL_GEOMETRY_MEMORY');
   }
   if (!meshInstances) invalid();
   const editableMaterials=[];
@@ -271,8 +287,20 @@ function sceneMeasurements(json) {
   return {triangleCount,meshCount:usedMeshes.size,meshInstances,meshNodeCount,materialCount:materialsUsed.size,editableMaterials};
 }
 
-export function measureModel(bytes,contentType) {
-  const {json,binary}=readModelDocument(bytes,contentType);
+export function measureModelDocument({json,binary},fileBytes) {
   const textures=textureSizes(json,binary);
-  return {fileBytes:bytes.byteLength, ...sceneMeasurements(json), textureCount:textures.length,textures};
+  const bufferViews=array(json.bufferViews);
+  let decodedBytes=0;
+  const accessorCounts=array(json.accessors).map(accessor=>{
+    if (!object(accessor)) invalid();
+    const measured=countAccessor(accessor,bufferViews);
+    decodedBytes += measured.decodedBytes;
+    if (decodedBytes>MODEL_MAX_DECODED_GEOMETRY_BYTES) invalid('MODEL_GEOMETRY_MEMORY');
+    return measured.count;
+  });
+  return {fileBytes, ...sceneMeasurements(json,accessorCounts), textureCount:textures.length,textures};
+}
+
+export function measureModel(bytes,contentType) {
+  return measureModelDocument(readModelDocument(bytes,contentType),bytes.byteLength);
 }
