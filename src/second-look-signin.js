@@ -11,9 +11,11 @@ const authMessages={
  'auth/operation-not-allowed':'This sign-in method is not available for this Second Look account.',
  'auth/user-disabled':'This Second Look account cannot sign in.'
 };
-let prepared;
+let prepared,attempt=0;
 export function prepareSecondLookSignIn(){
- return prepared??=import('../vendor/firebase/auth.js').then(sdk=>{
+ // A failed module download is cached by browsers. A later explicit retry
+ // needs a fresh module URL, while still loading the pinned local artifact.
+ return prepared??=import('../vendor/firebase/auth.js'+(attempt++?'?retry='+attempt:'')).then(sdk=>{
   const app=sdk.initializeApp(SECOND_LOOK_FIREBASE,'atlas-second-look-signin');
   const auth=sdk.initializeAuth(app,{persistence:sdk.inMemoryPersistence,popupRedirectResolver:sdk.browserPopupRedirectResolver});
   const provider=new sdk.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});

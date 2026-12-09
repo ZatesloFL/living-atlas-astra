@@ -20,7 +20,7 @@ export async function signOut(){window.fixtureFirebaseCleared=true;}`;
  const pages=[];
  const make=async()=>{
   const context=await browser.newContext({viewport:{width:430,height:932},hasTouch:true,isMobile:true});const p=await context.newPage();p.setDefaultTimeout(12000);p.setDefaultNavigationTimeout(15000);pages.push(p);p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>requests.push(r.url()));
-  await p.route('**/vendor/firebase/auth.js',r=>r.fulfill({contentType:'text/javascript',body:fixtureSDK}));
+  await p.route('**/vendor/firebase/auth.js*',r=>r.fulfill({contentType:'text/javascript',body:fixtureSDK}));
   await p.route(api+'/**',async route=>{
    const r=route.request(),path=new URL(r.url()).pathname.split('/atlas-account')[1],credential=r.headers().authorization?.replace('Bearer ',''),data=r.postDataJSON();
    let status=200,body;
@@ -86,6 +86,11 @@ export async function signOut(){window.fixtureFirebaseCleared=true;}`;
    assert.equal(await p.locator('[data-account-action=local]').count(),0);assert.equal(await p.locator('[data-account-action=signin]').count(),0);
    assert(!requests.slice(before).some(u=>/\/src\/(?:runtime|source-catalog|build-ui)\.js/.test(u)));
    await p.unroute(api+'/world');await p.locator('[data-account-action=retry]').click();await p.locator('#account-message').filter({hasText:'session has closed'}).waitFor();
+  });
+  await check('a failed sign-in download has an explicit working retry without starting authentication',async()=>{
+   const p=await make();const failed=r=>r.fulfill({status:503,body:'fixture download failure'});await p.route('**/vendor/firebase/auth.js',failed);
+   await p.goto(base+'?account');await p.locator('[data-account-action=prepare]').waitFor();assert.match(await p.locator('#account-message').innerText(),/could not load/);
+   await p.unroute('**/vendor/firebase/auth.js',failed);await p.locator('[data-account-action=prepare]').click();await p.locator('[data-account-action=signin]:enabled').waitFor();assert.equal(await p.locator('#account-name-form').count(),0);
   });
   await check('signed-out 3D arrival still owns its local starter and profile offers the account door',async()=>{
    const p=await make();await p.goto(base+'?test&safe&ai=local');await p.locator('#setup-form [name=age]').fill('34');await completeArrival(p,{square:false});await p.waitForFunction(()=>window.__atlas?.state().activeProfile);

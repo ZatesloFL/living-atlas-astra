@@ -48,7 +48,7 @@ export class AccountEntry{
    this.dialog.addEventListener('submit',e=>{if(e.target.id==='account-name-form'){e.preventDefault();this.action('name',e.target.elements.name.value);}});
   }
   this.render();if(!this.dialog.open)this.dialog.showModal();
-  if(!this.session.connected&&!this.sdk&&!this.preparing){this.preparing=true;this.prepare().then(sdk=>{this.sdk=sdk;const button=this.dialog.querySelector('[data-account-action=signin]');if(button)button.disabled=this.busy;}).catch(error=>{this.message=error.message;this.render();}).finally(()=>{this.preparing=false;});}
+  if(!this.session.connected&&!this.sdk&&!this.preparing){this.preparing=true;this.prepare().then(sdk=>{this.sdk=sdk;}).catch(error=>{this.message=error.message;}).finally(()=>{this.preparing=false;this.render();});}
  }
  render(){
   if(!this.dialog)return;
@@ -62,7 +62,7 @@ export class AccountEntry{
     ${problem?'<button data-account-action="retry">Check account again</button>':''}${s.state==='changed'?'<button data-account-action="reload">Load the saved world</button>':''}
     <details id="account-records"><summary>Inspect account records</summary><button data-account-action="receipts">Show account receipts</button><div data-account-receipts>${this.receiptsHTML()}</div></details>
     <button data-account-action="signout">Sign out of this device</button><details id="account-revoke"><summary>Revoke Atlas link</summary><p>This closes every Atlas session for this account. Its saved world remains. Sign in again to reconnect.</p><button data-account-action="revoke">Revoke Atlas link on every device</button></details>`:
-    `<p>Use your existing Second Look Google sign-in. Atlas sign-in is open to the owner's account while we prove it.</p><button data-account-action="signin" ${!this.sdk?'disabled':''}>Continue with Google</button><p>The account starts fresh. Your local TEST MODE world stays in this browser; nothing is copied, claimed or deleted.</p>${this.lastReceipts.length?`<details><summary>Last account record</summary>${this.receiptsHTML()}</details>`:''}`}
+    `<p>Use your existing Second Look Google sign-in. Atlas sign-in is open to the owner's account while we prove it.</p><button data-account-action="signin" ${!this.sdk?'disabled':''}>Continue with Google</button>${!this.sdk&&!this.preparing?'<button data-account-action="prepare">Reload sign-in screen</button>':''}<p>The account starts fresh. Your local TEST MODE world stays in this browser; nothing is copied, claimed or deleted.</p>${this.lastReceipts.length?`<details><summary>Last account record</summary>${this.receiptsHTML()}</details>`:''}`}
    ${this.locked&&!signed?'<button data-account-action="local">Use signed-out TEST MODE</button>':''}`;
   this.statusLine=this.dialog.querySelector('#account-save-state');
   if(this.busy)this.dialog.querySelectorAll('button,input').forEach(b=>b.disabled=true);
@@ -75,7 +75,8 @@ export class AccountEntry{
   if(action==='local'){if(!['closed','signed-out'].includes(this.session.state))return;const url=new URL(location.href);url.searchParams.delete('account');location.assign(url);return;}
   this.busy=true;this.message='';this.render();
   try{
-   if(action==='signin'){
+   if(action==='prepare'){this.sdk=await this.prepare();}
+   else if(action==='signin'){
     if(!this.sdk)this.sdk=await this.prepare();
     await this.authenticate(this.session,this.sdk);this.lock();this.watch();
     if(ACCOUNT_WORLD_READY){this.reload();return;}
