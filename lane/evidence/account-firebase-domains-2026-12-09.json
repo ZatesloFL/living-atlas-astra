@@ -1,0 +1,30 @@
+{
+  "kind": "real read-only Firebase public project configuration capture",
+  "capturedAt": "2026-12-09T18:44:03.180444+00:00",
+  "request": "https://identitytoolkit.googleapis.com/v1/projects",
+  "requestOrigin": "https://zateslofl.github.io",
+  "httpStatus": 200,
+  "firebaseProject": "secondlook-512814",
+  "response": {
+    "projectId": "1004814265359",
+    "authorizedDomains": [
+      "secondlook-512814.firebaseapp.com",
+      "secondlook-512814.web.app",
+      "secondlook-guide--secondlook-512814.us-east4.hosted.app",
+      "getasecondlook.co",
+      "app.getasecondlook.co"
+    ]
+  },
+  "atlasHost": "zateslofl.github.io",
+  "atlasHostAuthorized": false,
+  "expectedSdkFailure": "auth/unauthorized-domain",
+  "popupAttempted": false,
+  "proposedAddition": {
+    "project": "secondlook-512814",
+    "authorizedDomain": "zateslofl.github.io",
+    "preserveExistingDomains": true
+  },
+  "configurationChanged": false,
+  "SUPABASE_ACCESS_TOKEN_present": true,
+  "base": "b6812ed"
+}
