@@ -569,9 +569,11 @@ export class Builder {
       const feedIds=new Set((view.sourcePlacements??[]).filter(piece=>['alcove','plinth'].includes(piece.kind)).map(piece=>piece.blockId));
       for(const block of view.blocks)if(block.state==='ready'&&feedIds.has(block.id))direct.add(block.id);
       const assigned=new Set([...direct,...(view.builderFixtures??[]).map(piece=>piece.block)]);
-      const readable=canEnter?selectContent(view,targetLens).blocks.filter(block=>assigned.has(block.id)&&!block.filtered&&
-        !blockNeedsPreview(block,view,targetLens,{approved:true})):[];
-      const fixtures=new Set(resolveBuilderFixtures(view,new Map(readable.map(block=>[block.id,block]))).map(({piece})=>piece.block));
+      const selection=canEnter?selectContent(view,targetLens):null;
+      const readable=(selection?.blocks??[]).filter(block=>assigned.has(block.id)&&!block.filtered&&
+        !blockNeedsPreview(block,view,targetLens,{approved:true}));
+      const fixtures=new Set(resolveBuilderFixtures(view,new Map(readable.map(block=>[block.id,block])),
+        {cascade:selection?.cascade}).map(({piece})=>piece.block));
       const shown=readable.filter(block=>direct.has(block.id)||fixtures.has(block.id)).map(block=>block.id);
       const structures=staged.draftStructures??[];
       if(canEnter&&structures.length){

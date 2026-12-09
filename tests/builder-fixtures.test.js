@@ -5,6 +5,7 @@ import {composeBuilderRoom} from '../src/build-projection.js';
 import {Builder} from '../src/builder.js';
 import {builderFixtureCascadeNodes,drawBuilderFixtures} from '../src/builder-fixtures.js';
 import {makeBuilderPiece} from '../src/builder-pieces.js';
+import {selectContent} from '../src/content.js';
 import {PRESETS,ROOMS} from '../src/data.js';
 import {scores} from '../src/scores.js';
 import {roomParameters} from '../src/template-room.js';
@@ -118,21 +119,46 @@ test('The drawing hook omits descendants of a frosted container and all fixtures
 test('Frosting bypasses sign text, photo, video, page and model drawing even when payloads are present',() => {
   const kinds = ['sign','hosted-photo','hosted-video','hosted-page','hosted-model'];
   const room = {...base,layout:{},builderFixtures:kinds.map((kind,i)=>({id:`placement-${kind}`,kind,block:`thing-${kind}`,
-    position:[i,0],elevation:0,facing:0,scale:1}))};
+    position:[i,0],elevation:0,facing:0,scale:1})),kitPieces:[{id:'placement-hosted-model',
+    ref:{placeId:'source-room',thingId:'original-model'}}]};
   const privateBlock = new Proxy({}, {get:(_block,key) => assert.fail(`Read blocked payload field ${String(key)}`)});
   const blocks = new Map(room.builderFixtures.map(piece => [piece.block,privateBlock]));
   const items = [];
   const calls = draw(room,blocks,{cascade:visitorCascade(room,{soft:room.builderFixtures.map(piece=>piece.id)}),
     drawFrosted(world,item){
-      items.push(item.ref.thingId);
-      assert.deepEqual(Object.keys(item).sort(),['display','id','mount','ref','size']);
+      items.push(item.ref);
+      assert.deepEqual(Object.keys(item).sort(),['display','id','mount','ref','size','viewingPlaceId']);
+      assert.equal(item.viewingPlaceId,room.id);
       assert.equal(item.size,null);
       assert.equal(world.placement.style,null);
       world.box(0,.2,0,.4,.4,.4,'#889ca3','glass',item.id);
     }});
-  assert.deepEqual(items,room.builderFixtures.map(piece=>piece.block));
+  assert.deepEqual(items,[...room.builderFixtures.slice(0,-1).map(piece=>({placeId:room.id,thingId:piece.block})),
+    {placeId:'source-room',thingId:'original-model'}]);
   assert.equal(calls.length,kinds.length);
   assert.ok(calls.every((call,i)=>call.method==='box' && call.slot[0]===i && call.args[8]===builderFixtureCascadeNodes(room)[i].id));
+});
+
+test('The visiting policy adapter keeps only selected frosted slots and matches the hard-filtered catalog',() => {
+  const pieces = structuredClone(catalog);
+  for (const id of ['held-card','last-card']) {
+    pieces.find(piece=>piece.id===id).block.content = scores({violence:{amount:2,graphicness:0}});
+  }
+  pieces.find(piece=>piece.id==='last-card').block.importance = 'detail';
+  const room = composeBuilderRoom(base,pieces);
+  const viewer={...structuredClone(PRESETS.Teen),profileId:'fixture-visitor',age:16,depth:'Standard',
+    show:{real:true,pseudonym:true,anonymous:true,agent:true}};
+  const selection=selectContent(room,viewer),held=[];
+  assert.equal(selection.cascade.pieceAllows('last-card'),true,'The selected block map supplies the additional Depth decision.');
+  assert.deepEqual(selection.blocks.map(block=>block.id),['board','first-card','held-card']);
+  const actual=draw(room,blockMap(selection),{cascade:selection.cascade,drawFrosted(world,item){
+    held.push({id:item.ref.thingId,slot:world.placement.slot,y:world.placement.elevation});
+  }});
+  const seen=new Set(selection.blocks.map(block=>block.id));
+  const ordinary=draw(composeBuilderRoom(base,pieces.filter(piece=>seen.has(piece.id))));
+  const {slot,y}=labelFor(ordinary,room,'held-card');
+  assert.deepEqual(held,[{id:'held-card',slot,y}]);
+  assert.deepEqual(actual,ordinary.filter(call=>!call.args.includes(`exhibit:${room.id}:held-card`)));
 });
 
 test('Builder audience review counts mounted Things after the hard-filtered host is removed',t => {

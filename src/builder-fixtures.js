@@ -182,8 +182,10 @@ export function drawBuilderFixtures(world,room,roomKey,blocks,{cascade,drawFrost
     else world.placement=authoredPiecePlacement(parent,piece,block,world.lens);
     if(frosted){
       world.placement.style=null;
+      const original=authored?.ref;
+      const ref=original?.placeId&&original.thingId?{placeId:original.placeId,thingId:original.thingId}:node.ref;
       try {
-        drawFrosted?.(world,{id:node.id,ref:node.ref,display,size:pose?.size??null,mount:pose?.mount??null});
+        drawFrosted?.(world,{id:node.id,ref,viewingPlaceId:room.id,display,size:pose?.size??null,mount:pose?.mount??null});
       } finally {world.placement=parent;}
       continue;
     }

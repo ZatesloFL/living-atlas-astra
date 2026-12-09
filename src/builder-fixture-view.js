@@ -30,11 +30,15 @@ export function resolveBuilderFixtures(room,blocks,{cascade}={}) {
     hard:node => node.id !== room.id && !readableBlock(blocks,node.ref.thingId),
     soft:() => false
   });
-  if (cascade.version !== VISITOR_CASCADE_VERSION) throw new TypeError('Builder fixtures need visitor cascade v1.');
+  const byPiece = typeof cascade.pieceAllows === 'function' && typeof cascade.pieceState === 'function';
+  if (!byPiece && cascade.version !== VISITOR_CASCADE_VERSION) throw new TypeError('Builder fixtures need visitor cascade v1.');
   const retained = new Map();
   for (const node of nodes) {
-    if (!cascade.allows(node.id)) continue;
-    const display = cascade.state(node.id);
+    // The policy adapter's block projection also applies Depth, Show and Trust.
+    // It carries a neutral marker for each eligible frosted Thing.
+    const allows = byPiece ? blocks.has(node.ref.thingId) && cascade.pieceAllows(node.pieceId) : cascade.allows(node.id);
+    if (!allows) continue;
+    const display = byPiece ? cascade.pieceState(node.pieceId) : cascade.state(node.id);
     const block = display.state === 'visible' ? readableBlock(blocks,node.ref.thingId) : undefined;
     if (block || display.state === 'frosted') retained.set(node.pieceId,{node,display,block});
   }
