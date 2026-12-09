@@ -3,12 +3,12 @@ import test from 'node:test';
 import {Vector3} from '../vendor/three/three.module.min.js';
 import {composeBuilderRoom} from '../src/build-projection.js';
 import {Builder} from '../src/builder.js';
-import {builderFixtureCascadeNodes} from '../src/builder-fixture-view.js';
-import {drawBuilderFixtures} from '../src/builder-fixtures.js';
+import {builderFixtureCascadeNodes,drawBuilderFixtures} from '../src/builder-fixtures.js';
 import {makeBuilderPiece} from '../src/builder-pieces.js';
 import {PRESETS,ROOMS} from '../src/data.js';
 import {scores} from '../src/scores.js';
 import {roomParameters} from '../src/template-room.js';
+import {resolveVisitorCascade} from '../src/visitor-cascade.js';
 
 const base = {id:'fixture-cascade-room',title:'Synthetic exhibit',district:'makers',ownerId:'fixture-owner',
   visibility:'public',content:scores(),layout:{interior:{templateRoom:roomParameters({proportions:'Open'}),bays:[],arrival:{position:[0,3]}}}};
@@ -23,7 +23,7 @@ const catalog = [
 ];
 const blockMap = room => new Map(room.blocks.map(block => [block.id,block]));
 
-function draw(room,blocks=blockMap(room)) {
+function draw(room,blocks=blockMap(room),options) {
   const calls=[], placement={slot:[0,0],elevation:0,facing:0,scale:1};
   const world = {placement,lens:{},
     transform(x,y,z) {
@@ -35,10 +35,21 @@ function draw(room,blocks=blockMap(room)) {
   for (const method of ['box','add','label','block']) {
     world[method]=(...args)=>calls.push({method,args,slot:[...world.placement.slot],y:world.placement.elevation});
   }
-  drawBuilderFixtures(world,room,room.id,blocks);
+  drawBuilderFixtures(world,room,room.id,blocks,options);
   assert.equal(world.placement,placement);
   return calls;
 }
+
+function visitorCascade(room,{hard=[],soft=[],ancestors=[]}={}) {
+  return resolveVisitorCascade([
+    ...ancestors,{id:room.id,parents:room.parentPlaceId?[room.parentPlaceId]:[]},...builderFixtureCascadeNodes(room)
+  ],{
+    hard:node => hard.includes(node.pieceId ?? node.id),
+    soft:node => soft.includes(node.pieceId ?? node.id)
+  });
+}
+
+const labelFor = (calls,room,id) => calls.find(call => call.method==='label' && call.args[5]===`exhibit:${room.id}:${id}`);
 
 test('Shelf and Pinboard rendering matches a catalog without their hard-filtered hosts and children',() => {
   const room = composeBuilderRoom(base,catalog);
@@ -50,6 +61,7 @@ test('Shelf and Pinboard rendering matches a catalog without their hard-filtered
   blocks.set('board',{id:'board',filtered:true});
   assert.ok(blocks.has('last-card') && blocks.has('last-box'));
   assert.deepEqual(draw(room,blocks),draw(composeBuilderRoom(base,[])));
+  assert.deepEqual(draw(room,blockMap(room),{cascade:visitorCascade(room,{hard:['shelf','board']})}),[]);
 });
 
 test('Removing a child packs both kinds of host again from their published relative anchors',() => {
@@ -61,11 +73,66 @@ test('Removing a child packs both kinds of host again from their published relat
   const actual = draw(room,blocks);
   const counterfactual = composeBuilderRoom(base,catalog.filter(entry => blocks.has(entry.block.id)));
   assert.deepEqual(actual,draw(counterfactual));
-  const labelFor = (calls,id) => calls.find(call => call.method==='label' && call.args[5]===`exhibit:${room.id}:${id}`);
-  assert.ok(!labelFor(draw(room),'last-box'),'The third box originally overflowed the shelf.');
-  assert.ok(labelFor(actual,'last-box'),'The box takes the slot freed by the removed child.');
-  assert.notDeepEqual(labelFor(actual,'last-card'),labelFor(draw(room),'last-card'));
+  assert.deepEqual(draw(room,blockMap(room),{cascade:visitorCascade(room,{hard:['held-box','held-card']})}),actual);
+  const ordinary = draw(room);
+  assert.ok(!labelFor(ordinary,room,'last-box'),'The third box originally overflowed the shelf.');
+  assert.ok(labelFor(actual,room,'last-box'),'The box takes the slot freed by the removed child.');
+  assert.notDeepEqual(labelFor(actual,room,'last-card'),labelFor(ordinary,room,'last-card'));
   assert.deepEqual(room,before);
+});
+
+test('Frosted Shelf and Pinboard items use the same slots and leave their neighbours in place',() => {
+  const room = composeBuilderRoom(base,catalog), ordinary = draw(room);
+  const held = ['held-box','held-card'], blocks = blockMap(room), frosted = [];
+  for (const id of held) blocks.delete(id);
+  const cascade = visitorCascade(room,{soft:held});
+  const shown = draw(room,blocks,{cascade,drawFrosted(world,item){
+    assert.equal(item.display.label,'Held back by your Lens');
+    assert.equal(item.display.peekable,true);
+    assert.equal(world.placement.style,null);
+    assert.ok(item.size.width>0);
+    frosted.push({id:item.ref.thingId,mount:item.mount,slot:world.placement.slot,y:world.placement.elevation});
+  }});
+  assert.deepEqual(frosted,held.map((id,i) => {
+    const {slot,y} = labelFor(ordinary,room,id);
+    return {id,mount:i===0?'shelf':'pinboard',slot,y};
+  }));
+  assert.deepEqual(shown,ordinary.filter(call => !held.some(id => call.args.includes(`exhibit:${room.id}:${id}`))));
+  assert.deepEqual(draw(room,blocks,{cascade}),shown,'The seam is optional and its absence does not change the packing.');
+  assert.equal(labelFor(shown,room,'last-box'),undefined,'The retained box slot still keeps the third box off the shelf.');
+});
+
+test('The drawing hook omits descendants of a frosted container and all fixtures in a hard-filtered Place',() => {
+  const parentPlaceId = 'fixture-cascade-parent';
+  const room = {...composeBuilderRoom(base,catalog),parentPlaceId};
+  const ancestors = [{id:parentPlaceId}], blocks = blockMap(room), frosted = [];
+  const shows = draw(room,blocks,{cascade:visitorCascade(room,{soft:['board'],ancestors}),
+    drawFrosted:(_world,item) => frosted.push(item.ref.thingId)});
+  assert.deepEqual(frosted,['board']);
+  assert.ok(labelFor(shows,room,'shelf'));
+  for (const id of ['board','first-card','held-card','last-card']) assert.equal(labelFor(shows,room,id),undefined);
+  assert.deepEqual(draw(room,blocks,{cascade:visitorCascade(room,{hard:[parentPlaceId],ancestors}),
+    drawFrosted:() => assert.fail('An absent Place offered a peek.')}),[]);
+});
+
+test('Frosting bypasses sign text, photo, video, page and model drawing even when payloads are present',() => {
+  const kinds = ['sign','hosted-photo','hosted-video','hosted-page','hosted-model'];
+  const room = {...base,layout:{},builderFixtures:kinds.map((kind,i)=>({id:`placement-${kind}`,kind,block:`thing-${kind}`,
+    position:[i,0],elevation:0,facing:0,scale:1}))};
+  const privateBlock = new Proxy({}, {get:(_block,key) => assert.fail(`Read blocked payload field ${String(key)}`)});
+  const blocks = new Map(room.builderFixtures.map(piece => [piece.block,privateBlock]));
+  const items = [];
+  const calls = draw(room,blocks,{cascade:visitorCascade(room,{soft:room.builderFixtures.map(piece=>piece.id)}),
+    drawFrosted(world,item){
+      items.push(item.ref.thingId);
+      assert.deepEqual(Object.keys(item).sort(),['display','id','mount','ref','size']);
+      assert.equal(item.size,null);
+      assert.equal(world.placement.style,null);
+      world.box(0,.2,0,.4,.4,.4,'#889ca3','glass',item.id);
+    }});
+  assert.deepEqual(items,room.builderFixtures.map(piece=>piece.block));
+  assert.equal(calls.length,kinds.length);
+  assert.ok(calls.every((call,i)=>call.method==='box' && call.slot[0]===i && call.args[8]===builderFixtureCascadeNodes(room)[i].id));
 });
 
 test('Builder audience review counts mounted Things after the hard-filtered host is removed',t => {

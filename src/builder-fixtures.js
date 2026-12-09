@@ -1,13 +1,14 @@
 import * as THREE from '../vendor/three/three.module.min.js';
 import {hostedModelPlacement} from './builder-model-placement.js';
 import {BUILDER_PIECES,isHostedSourceKind} from './builder-pieces.js';
-import {authoredPiecePlacement} from './kit-placement.js';
+import {authoredPiecePlacement,exhibitPlacement} from './kit-placement.js';
 import {drawModel} from './world-models.js';
 import {drawHostedModel} from './model-world.js';
 import {readHostedPhotoPreview,sourceStateMessage,uploadedCopyLabel} from './source-media.js';
 import {drawTemplateFixture} from './template-fixtures.js';
 import {drawParametricStall} from './template-room-world.js';
 import {resolveBuilderFixtures} from './builder-fixture-view.js';
+export {builderFixtureCascadeNodes} from './builder-fixture-view.js';
 
 const SIGN_BOARD = {width:1.15,height:.66,depth:.16,y:1.1};
 const SIGN_TILE = {width:512,height:320,textWidth:448,textHeight:226};
@@ -166,21 +167,33 @@ function drawHostedFixture(world,room,piece,block,box,marker){
   world.label(label,backing,title.x,title.y,title.z,marker,2.3,'#b2d4cf');
 }
 
-export function drawBuilderFixtures(world,room,roomKey,blocks){
+/** drawFrosted runs in the resolved fixture transform and receives no content block. */
+export function drawBuilderFixtures(world,room,roomKey,blocks,{cascade,drawFrosted}={}){
   const parent=world.placement;
-  for(const {piece,pose,block,authored} of resolveBuilderFixtures(room,blocks)){
+  for(const {piece,pose,block,authored,node,display} of resolveBuilderFixtures(room,blocks,{cascade})){
     if(piece.kind==='interior-shell'&&world.builderView?.structures&&world.builderView.roomKey===roomKey)continue;
-    const hosted=isHostedSourceKind(piece.kind);
-    const marker='exhibit:'+roomKey+':'+(hosted&&world.builderView?.editing?piece.id:block.id);
+    const model=piece.kind==='hosted-model';
+    const frosted=display.state==='frosted';
     if(pose){
       const [x,y,z]=pose.position;
       world.placement={...parent,scale:1,style:null,oriented:true,slot:[x,z],elevation:y,facing:pose.yaw};
+    }else if(model)world.placement=hostedModelPlacement(parent,piece);
+    else if(frosted)world.placement=exhibitPlacement(parent,piece);
+    else world.placement=authoredPiecePlacement(parent,piece,block,world.lens);
+    if(frosted){
+      world.placement.style=null;
+      try {
+        drawFrosted?.(world,{id:node.id,ref:node.ref,display,size:pose?.size??null,mount:pose?.mount??null});
+      } finally {world.placement=parent;}
+      continue;
+    }
+    const hosted=isHostedSourceKind(piece.kind);
+    const marker='exhibit:'+roomKey+':'+(hosted&&world.builderView?.editing?piece.id:block.id);
+    if(pose){
       drawTemplateFixture(world,room,{...piece,settings:authored.settings,size:pose.size,mount:pose.mount},block,marker,{photoFrame:hostedPhotoFrame});
       world.placement=parent;
       continue;
     }
-    const model=piece.kind==='hosted-model';
-    world.placement=model?hostedModelPlacement(parent,piece):authoredPiecePlacement(parent,piece,block,world.lens);
     const box=(x,y,z,width,height,depth,color,material='stone')=>
       world.box(x,y,z,width,height,depth,color,material,marker);
     if(piece.kind==='stall'){

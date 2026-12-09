@@ -1,5 +1,5 @@
 import {templateFoundation,templateLayout} from './template-draft.js';
-import {resolveVisitorCascade} from './visitor-cascade.js';
+import {resolveVisitorCascade,VISITOR_CASCADE_VERSION} from './visitor-cascade.js';
 
 const fixtureId = (placeId,pieceId) => `${placeId}#builder:${pieceId}`;
 
@@ -20,26 +20,35 @@ function readableBlock(blocks,thingId) {
 }
 
 /** Resolve one view of the authored anchors for preview and drawing. */
-export function resolveBuilderFixtures(room,blocks) {
+export function resolveBuilderFixtures(room,blocks,{cascade}={}) {
   const fixtures = room.builderFixtures ?? [];
   if (!fixtures.length) return [];
   const nodes = builderFixtureCascadeNodes(room);
   // In the current world path, the caller has already gated the Place and
   // supplied the readable blocks. Cascade that decision through the anchors.
-  const cascade = resolveVisitorCascade([{id:room.id},...nodes],{
+  cascade ??= resolveVisitorCascade([{id:room.id},...nodes],{
     hard:node => node.id !== room.id && !readableBlock(blocks,node.ref.thingId),
     soft:() => false
   });
+  if (cascade.version !== VISITOR_CASCADE_VERSION) throw new TypeError('Builder fixtures need visitor cascade v1.');
+  const retained = new Map();
+  for (const node of nodes) {
+    if (!cascade.allows(node.id)) continue;
+    const display = cascade.state(node.id);
+    const block = display.state === 'visible' ? readableBlock(blocks,node.ref.thingId) : undefined;
+    if (block || display.state === 'frosted') retained.set(node.pieceId,{node,display,block});
+  }
   const pieces = room.kitPieces ?? [];
   const authored = new Map(pieces.map(piece => [piece.id,piece]));
-  const poses = templateFoundation(room) && new Map(templateLayout(room,pieces,{
-    allows:piece => cascade.allows(fixtureId(room.id,piece.id))
-  }).placements.map(pose => [pose.id,pose]));
+  const poses = templateFoundation(room) ? new Map(templateLayout(room,pieces,{
+    allows:piece => retained.has(piece.id)
+  }).placements.map(pose => [pose.id,pose])) : null;
 
   return fixtures.flatMap(piece => {
-    if (!cascade.allows(fixtureId(room.id,piece.id))) return [];
+    const entry = retained.get(piece.id);
+    if (!entry) return [];
     const record = authored.get(piece.id), pose = record?.anchor && poses?.get(piece.id);
     if (record?.anchor && !pose) return [];
-    return [{piece,pose,block:readableBlock(blocks,piece.block),authored:record}];
+    return [{...entry,piece,pose,authored:record}];
   });
 }
