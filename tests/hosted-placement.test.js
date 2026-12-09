@@ -177,7 +177,7 @@ test('Uploaded 3D model placement retains its source declaration, supports eligi
   assert.equal(ROOMS[id].builderFixtures,undefined);
   const draft=sourcedRoom(builder.roomFor(id,lens),lens);
   const block=draft.blocks.find(block=>block.id===model.sourceId);
-  assert.deepEqual(block.sourceMedia,{kind:'model',modelMeasurements:model.modelMeasurements});
+  assert.deepEqual(block.sourceMedia,{kind:'model',originalFilename:model.filename,modelMeasurements:model.modelMeasurements});
   assert.deepEqual(block.content,model.scores);
   assert.equal(block.source.snapshotReceiptRef,model.snapshotReceiptId);
   const withheld=structuredClone(lens);

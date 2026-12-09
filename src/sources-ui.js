@@ -4,19 +4,24 @@ import {isStarterArchive} from './arrival-archive.js';
 import {ROOMS} from './data.js';
 import {AXES, DIMENSIONS, scores, validPair} from './scores.js';
 import {formatRecordDate,formatRecordDateTime,placeAddressLabel} from './record-display.js';
-import {uploadAccept, uploadLimitLabel} from './upload-client.js';
+import {directUploadType, uploadAccept, uploadLimitLabel} from './upload-client.js';
 import {PHOTO_DESCRIPTION_LIMIT, PHOTO_SCORE_MODEL, uploadScoreBasis, validPhotoObservation, validPhotoRecordId} from './upload-scores.js';
 import {SourceConversationUI, confirmedSourceScores} from './source-conversation-ui.js';
 import {requireSourceScope,sourceAssessmentEdge} from './source-conversation.js';
 import {isModelMime} from './model-intake.js';
 import {formatSourceBytes,MODEL_DECLARATION,modelDeclarationPrompt,modelMeasurementsHTML} from './model-source-view.js';
+import {suggestFileTitle} from './template-pieces.js';
 
 const proposalKey = 'living-atlas.upload-proposals.v1';
+const preparationKey = 'living-atlas.model-preparation.v1';
 const modeLabels = {live: 'Live reference', indexed: 'Fed by the source', snapshot: 'Snapshot'};
 const recipes = {'collection-db': 'gallery-plinths', drive: 'drive-alcoves'};
 const states = {reserved: 'Upload pending', uploaded: 'Unpublished', published: 'Published', deleting: 'Deleting', deleted: 'Hosted copy deleted'};
 const escapes = {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'};
 const esc = value => String(value ?? '').replace(/[&<>"']/g, character => escapes[character]);
+const sourceDigest = /^[a-f0-9]{64}$/;
+const uploadTitle = item => item.title || suggestFileTitle(item.filename);
+const filenameRecord = item => `<details class="source-details"><summary>Ledger · original filename</summary><p><code>${esc(item.filename)}</code></p></details>`;
 const pairsValid = scores => scores && DIMENSIONS.every(([key]) => validPair(scores[key]));
 const hasLiveReview = proposal => ['image','audio-transcript'].includes(proposal?.basis) && proposal.model === PHOTO_SCORE_MODEL &&
   validPhotoRecordId(proposal.proposalReceiptId) && validPhotoObservation(proposal.observation) &&
@@ -90,12 +95,17 @@ export class SourcesUI {
     this.localTextFiles = new Map();
     this.arrivalRecords = arrivalRecords;
     this.proposals = {};
+    this.modelPreparations = {};
     this.openSources = new Set();
     try {
       this.storage = storage ?? globalThis.localStorage;
       const saved = JSON.parse(this.storage?.getItem(proposalKey) ?? '{}');
       if (saved && typeof saved === 'object' && !Array.isArray(saved)) this.proposals = saved;
     } catch { /* Proposals can be recreated from the owner’s upload. */ }
+    try {
+      const saved = JSON.parse(this.storage?.getItem(preparationKey) ?? '{}');
+      if (saved && typeof saved === 'object' && !Array.isArray(saved)) this.modelPreparations = saved;
+    } catch { /* Atlas measurements remain available without device history. */ }
   }
 
   createDialog() {
@@ -120,7 +130,7 @@ export class SourcesUI {
       const [file] = this.fileInput.files;
       this.fileInput.value = '';
       if (file && this.tab==='conversation' && this.uploadAvailable) {
-        void this.runChat(() => this.conversation.attach(file), 'Uploading…');
+        void this.runChat(() => this.conversation.attach(file), 'Checking the attachment…');
       }
     });
     dialog.addEventListener('click', event => {
@@ -273,10 +283,49 @@ export class SourcesUI {
 
   updateHostedItem(response) {
     if (!response?.item) throw new Error('Hosted storage returned an incomplete upload record.');
-    const {item} = response;
+    const {item,modelPreparation} = response;
+    if (item.state === 'deleted' && item.placeId === this.context?.placeId) this.saveModelPreparation(item, null);
+    else if (modelPreparation?.before && sourceDigest.test(item.sha256 ?? '') && isModelMime(item.contentType) && item.placeId === this.context?.placeId &&
+        modelPreparation.sha256 === item.sha256) this.saveModelPreparation(item, modelPreparation);
     const items = (this.hosted?.items ?? []).filter(candidate => candidate.id !== item.id);
     this.hosted = {...this.hosted, items: [...items, item], usage: response.usage ?? this.hosted?.usage};
     return item;
+  }
+
+  saveModelPreparation(item, preparation) {
+    const {actorId,placeId} = this.context;
+    if (preparation) {
+      const {fileBytes,triangleCount,textureCount} = preparation.before;
+      this.modelPreparations[item.id] = {actorId,placeId,sha256:item.sha256,before:{fileBytes,triangleCount,textureCount},
+        changes:preparation.changes,notes:preparation.notes};
+    } else {
+      const saved = this.modelPreparations[item.id];
+      if (saved?.actorId !== actorId || saved.placeId !== placeId) return;
+      delete this.modelPreparations[item.id];
+    }
+    try { this.storage?.setItem(preparationKey, JSON.stringify(this.modelPreparations)); } catch { /* Keep this tab’s preparation history. */ }
+  }
+
+  renderModelMeasurements(item) {
+    const {actorId,placeId} = this.context;
+    const saved = this.modelPreparations[item.id];
+    const matched = saved && saved.actorId === actorId && saved.placeId === placeId && item.placeId === placeId && saved.sha256 === item.sha256;
+    const {fileBytes,triangleCount,textureCount} = (matched ? saved.before : null) ?? {};
+    const measured = modelMeasurementsHTML(item.modelMeasurements);
+    if (item.state === 'reserved') return `<p class="source-caption">Awaiting storage confirmation.</p>${measured}`;
+    if (![fileBytes,triangleCount,textureCount].every(value=>Number.isSafeInteger(value)&&value>=0)) {
+      return `<p class="source-caption">Stored model, measured by the Atlas</p>${measured}`;
+    }
+    const changes = [saved.changes,saved.notes].flat().filter(note=>typeof note==='string');
+    return `<section aria-label="Model preparation" data-model-preparation>
+      <p><strong>Before</strong> · Measured on this device</p>
+      <p>${formatSourceBytes(fileBytes)} · ${triangleCount.toLocaleString()} ${triangleCount===1?'triangle':'triangles'} · ${textureCount} ${textureCount===1?'texture':'textures'}</p>
+      <p><strong>After</strong> · Stored copy, measured by the Atlas</p>
+      ${measured}
+      <details class="source-details"><summary>What changed</summary>
+        ${changes.length?`<ul>${changes.map(note=>`<li>${esc(note)}</li>`).join('')}</ul>`:'<p>No changes were needed.</p>'}
+      </details>
+    </section>`;
   }
 
   saveProposal(id, proposal) {
@@ -517,13 +566,17 @@ export class SourcesUI {
 
   renderReview() {
     const {item, url, text} = this.review;
+    const title = uploadTitle(item);
+    const model = isModelMime(item.contentType);
+    const downloadName = item.contentType==='model/gltf-binary' && !/\.glb$/i.test(item.filename)
+      ? item.filename.replace(/\.gltf$/i,'')+'.glb' : item.filename;
     const media = item.contentType.startsWith('image/')
-      ? `<img class="source-upload-review" src="${esc(url)}" alt="${esc(item.filename)}">`
+      ? `<img class="source-upload-review" src="${esc(url)}" alt="${esc(title)}">`
       : item.contentType.startsWith('audio/')
         ? `<audio controls src="${esc(url)}"></audio>`
-        : isModelMime(item.contentType) ? modelMeasurementsHTML(item.modelMeasurements) : `<pre class="source-preview-text">${esc(text)}</pre>`;
-    return `<section class="source-panel"><h3>${esc(item.filename)}</h3>${media}
-      <a href="${esc(url)}" download="${esc(item.filename)}">Save original</a>
+        : model ? this.renderModelMeasurements(item) : `<pre class="source-preview-text">${esc(text)}</pre>`;
+    return `<section class="source-panel"><h3>${esc(title)}</h3>${media}${filenameRecord(item)}
+      <a href="${esc(url)}" download="${esc(downloadName)}">${model?'Save stored model':'Save original'}</a>
       ${command('close-review', 'Return to uploads')}</section>`;
   }
 
@@ -537,7 +590,7 @@ export class SourcesUI {
       ${command('refresh-uploads', 'Refresh storage usage')}
       <form data-form="upload" class="source-upload-form">
         <label>Choose a photo, text, audio or 3D model file<input type="file" name="file" accept="${uploadAccept}" required></label>
-        <p class="source-caption">Uploads use your Atlas storage allotment. Each file can be up to ${uploadLimitLabel} and stays unpublished until you confirm its declaration.</p>
+        <p class="source-caption">Uploads use your Atlas storage allotment. Models are prepared on this device. Each stored copy can be up to ${uploadLimitLabel} and stays unpublished until you confirm its declaration.</p>
         <button type="submit">Upload to Atlas storage</button>
       </form>
       ${this.pendingFile ? command('retry-upload', 'Retry upload: ' + this.pendingFile.file.name) : ''}
@@ -555,12 +608,14 @@ export class SourcesUI {
     const deletable = ['reserved','uploaded','published','deleting'].includes(item.state);
     const deleteLabel = item.state === 'reserved' ? 'Cancel pending upload' : item.state === 'deleting' ? 'Retry deletion' : 'Delete hosted copy';
     return `<li data-upload-id="${esc(item.id)}">
-      <strong>${esc(item.filename)}</strong>
+      <strong>${esc(uploadTitle(item))}</strong>
       <small>${esc(states[item.state] ?? 'Upload state unavailable')}${date && item.state!=='deleted' ? ' · uploaded copy, as of ' + date : ''}</small>
-      ${item.state !== 'deleted' ? (model ? modelMeasurementsHTML(item.modelMeasurements) : `<p>${formatSourceBytes((item.originalBytes ?? 0) + (item.previewBytes ?? 0))} including preview</p>`) : ''}
+      ${item.state !== 'deleted' ? (model ? this.renderModelMeasurements(item) : `<p>${formatSourceBytes((item.originalBytes ?? 0) + (item.previewBytes ?? 0))} including preview</p>`) : ''}
+      ${filenameRecord(item)}
       ${readable ? command('review-upload', 'Open copy for review', {itemId:item.id}) : ''}
       ${item.state==='published' && item.contentType.startsWith('image/') ? command('place-photo','Place in this room',{itemId:item.id}) : ''}
       ${item.state==='published' && model ? command('place-model','Place in this room',{itemId:item.id}) : ''}
+      ${item.state==='published' && basis==='text' ? command('place-page','Place in this room',{itemId:item.id}) : ''}
       ${item.declarationReceiptId && pairsValid(item.scores) ? `<details class="source-details" data-confirmed-declaration><summary>Confirmed declaration</summary>
         ${confirmedSourceScores(item.scores)}<p>Declaration Receipt <code>${esc(item.declarationReceiptId)}</code></p>
       </details>` : ''}
@@ -610,7 +665,14 @@ export class SourcesUI {
   async uploadPending() {
     const pending = this.pendingFile;
     if (!pending || !this.uploads) throw new Error('Choose a file to upload.');
-    const upload = await this.uploads.upload({file: pending.file, id: pending.id, placeId: this.context.placeId});
+    if (isModelMime(directUploadType(pending.file))) this.status('Preparing the model for phone viewing…');
+    let upload;
+    try {
+      upload = await this.uploads.upload({file: pending.file, id: pending.id, placeId: this.context.placeId});
+    } catch (error) {
+      if (error?.code === 'MODEL_PREPARATION_FAILED') this.pendingFile = null;
+      throw error;
+    }
     const item = this.updateHostedItem(upload);
     this.pendingFile = null;
     if (item.state !== 'uploaded') return 'Upload received.';
@@ -704,9 +766,9 @@ export class SourcesUI {
         return 'Hosted usage refreshed.';
       }
       if (action === 'retry-upload') return this.uploadPending();
-      if (action === 'place-photo' || action === 'place-model' || action === 'place-video') {
-        const upload=action!=='place-video'&&this.hosted?.items?.find(item=>item.id===itemId&&item.state==='published'&&item.placeId===this.context.placeId&&
-          (action==='place-model'?isModelMime(item.contentType):item.contentType.startsWith('image/')));
+      if (['place-photo','place-model','place-page','place-video'].includes(action)) {
+        const matches = {'place-photo':type=>type.startsWith('image/'),'place-model':isModelMime,'place-page':type=>type==='text/plain'};
+        const upload=action!=='place-video'&&this.hostedItems.find(item=>item.id===itemId&&item.state==='published'&&matches[action](item.contentType));
         if(action!=='place-video'&&!upload)throw new Error('This published copy is unavailable.');
         const reference={kind:upload?'upload':'video',sourceId:upload?upload.sourceId:sourceId,itemId};
         if (action==='place-model') this.status('Measuring the model and looking for room…');

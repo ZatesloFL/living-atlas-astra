@@ -4,6 +4,9 @@ import { defineInterior } from './interior-kit.js';
 import { KIT_SCHEMAS, validateComponent } from './kit.js';
 import { canonical } from './ledger.js';
 import { validateScores } from './standing-records.js';
+import { isBuilderStructurePiece } from './builder-pieces.js';
+import { posedTemplatePieces } from './template-draft.js';
+import { validateTemplateInterior } from './builder-template-structure.js';
 
 const registered = new Map();
 const pathTypes = new Set(['seamless', 'door', 'window', 'embedded']);
@@ -245,7 +248,8 @@ function stageProjection(projection, changes, ownerId, { anchor, replaceRooms = 
       if (!paths.some(path => path.id === interior.edge && path.to === place.id && path.from === keys.get(interior.parent))) {
         fail('interior entry Path is missing for ' + place.id);
       }
-      place.layout.interior = defineInterior({ ...interior, parent: keys.get(interior.parent) });
+      const define=interior.templateRoom?validateTemplateInterior:defineInterior;
+      place.layout.interior = define({ ...interior, parent: keys.get(interior.parent) });
     }
   }
   const entries = Object.fromEntries(staged);
@@ -369,10 +373,12 @@ export function composeBuilderRoom(base, pieces, {structuralPieceIds, ...metadat
   };
   const components = [...base.layout.components ?? []];
   const keys = new Set(room.blocks.map(block => block.id));
-  for (const piece of structuredClone(pieces)) {
+  const {pieces:posed,layout:template}=posedTemplatePieces(base,structuredClone(pieces));
+  if(base.layout.interior?.templateRoom) room.templateLayout=template;
+  for (const piece of posed) {
     const {block, ...placement} = piece;
     const builtPlace = structuralPieceIds?.get(piece.id);
-    if (piece.kind === 'interior-shell' && builtPlace) {
+    if (isBuilderStructurePiece(piece) && builtPlace) {
       room.kitPieces.push({...placement, ref:{placeId:builtPlace}});
       continue;
     }
@@ -385,7 +391,8 @@ export function composeBuilderRoom(base, pieces, {structuralPieceIds, ...metadat
       validateComponent(block.exhibit);
       components.push(location);
     } else {
-      room.builderFixtures.push({...location, id:piece.id, kind:piece.kind, settings:piece.settings});
+      room.builderFixtures.push({...location, id:piece.id, kind:piece.kind, settings:piece.settings,
+        ...(piece.mount?{mount:piece.mount}:{}),...(piece.size?{size:piece.size}:{})});
     }
     room.blocks.push(block);
     room.kitPieces.push({...placement, ref:piece.kind.startsWith('hosted-')?piece.ref:{placeId:base.id,thingId:block.id}});

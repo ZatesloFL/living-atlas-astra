@@ -14,7 +14,9 @@ const assetTypes={'.html':'text/html','.js':'text/javascript','.css':'text/css',
 
 async function installRoutes(context,bytes,proof,{name=fileName,useLive=live,useServed=served}={}) {
   const {measureModel}=await import('../src/model-intake.js');
+  const sourceMeasurements=measureModel(bytes,mime);
   const items=new Map();
+  const storedBytes=new Map();
   const holder='b'.repeat(64),session='a'.repeat(64);
   const receipt=id=>'10000000-0000-4000-8000-'+String(id).padStart(12,'0');
   const usage=()=>({allotmentBytes:1000000000,usedBytes:[...items.values()]
@@ -57,6 +59,11 @@ async function installRoutes(context,bytes,proof,{name=fileName,useLive=live,use
       assert.equal(request.method(),'POST');
       assert(gateway!=='ai-proxy'||action==='session','A 3D model must never request AI assessment');
       const call={gateway,action};proof.calls.push(call);
+      const uploadBody=action==='upload' ? request.postDataBuffer() : null;
+      if(uploadBody){
+        call.sentBytes=uploadBody.length;
+        call.sentSha256=createHash('sha256').update(uploadBody).digest('hex');
+      }
       if(useLive){
         liveCalls.set(request,call);
         return await route.continue();
@@ -67,13 +74,14 @@ async function installRoutes(context,bytes,proof,{name=fileName,useLive=live,use
       if(action==='upload'){
         const spec=JSON.parse(decodeURIComponent(request.headers()['x-atlas-upload']));
         assert.equal(spec.filename,name);
-        assert.equal(spec.originalBytes,bytes.length);
+        assert.equal(spec.originalBytes,uploadBody.length);
         assert.equal(spec.previewBytes,0);
         assert.equal(request.headers()['content-type'],mime);
-        assert.deepEqual(request.postDataBuffer(),bytes);
         const item={...spec,sourceId:'upload-'+spec.id,contentType:mime,state:'uploaded',uploadedAt:'2026-12-08T12:00:00Z',
-          sha256:createHash('sha256').update(bytes).digest('hex'),snapshotReceiptId:receipt(11+items.size*2),modelMeasurements:measureModel(bytes,mime)};
+          sha256:call.sentSha256,snapshotReceiptId:receipt(11+items.size*2),modelMeasurements:measureModel(uploadBody,mime)};
+        assert(item.modelMeasurements.triangleCount<=sourceMeasurements.triangleCount);
         items.set(item.id,item);
+        storedBytes.set(item.id,uploadBody);
         return await json({item,usage:usage()});
       }
       if(action==='list')return await json({items:[...items.values()],usage:usage(),metrics:{...usage(),served:[]}});
@@ -83,7 +91,7 @@ async function installRoutes(context,bytes,proof,{name=fileName,useLive=live,use
       if(action==='media'){
         assert.equal(body.variant,'original');
         assert.equal(item.state,'published');
-        return await route.fulfill({status:200,headers:cors,contentType:mime,body:bytes});
+        return await route.fulfill({status:200,headers:cors,contentType:mime,body:storedBytes.get(item.id)});
       }
       if(action==='publish'){
         assert.equal(item.state,'uploaded');
@@ -129,7 +137,14 @@ async function selectModelInCanvas(page, room, block) {
 }
 
 if(require.main===module)(async()=>{
-  const bytes=await readFile(resolve(__dirname,'fixtures/atlas-model-study.glb'));
+  const original=await readFile(resolve(__dirname,'fixtures/atlas-model-study.glb'));
+  const {readModelDocument}=await import('../src/model-intake.js');
+  const {modelStorage,packModel}=await import('../src/model-prep-storage.js');
+  const {json,binary}=readModelDocument(original,mime);
+  const scene=json.scenes[json.scene??0];
+  json.nodes.push({name:'Offset placement point',translation:[0,2,0],children:scene.nodes});
+  scene.nodes=[json.nodes.length-1];
+  const bytes=Buffer.from(packModel(json,modelStorage(json,binary),false));
   const proof={served,live,assetBytes:bytes.length,calls:[],errors:[]};
   if(evidenceDir)await mkdir(evidenceDir,{recursive:true});
   const browser=await chromium.launch({executablePath:process.env.ATLAS_CHROMIUM||'/usr/bin/chromium',
@@ -174,6 +189,12 @@ if(require.main===module)(async()=>{
     await say('yes');
     const proposed=sources.locator('[data-source-chat-proposal=declaration]');
     await proposed.waitFor();
+    const preparation=proposed.locator('[data-model-preparation]');
+    assert.match(await preparation.innerText(),/Before · Measured on this device.*After · Stored copy, measured by the Atlas/s);
+    await preparation.getByText('What changed',{exact:true}).click();
+    proof.preparation=await preparation.innerText();
+    assert.match(proof.preparation,/Moved the placement point to the centre of the model’s floor/);
+    assert.notEqual(proof.calls.find(call=>call.action==='upload').sentSha256,createHash('sha256').update(bytes).digest('hex'));
     const metrics=proposed.locator('[data-model-measurements]');
     assert.match(await metrics.innerText(),/24 triangles · 1 texture.*2 mesh nodes/s);
     await metrics.getByText('Texture sizes',{exact:true}).click();
@@ -222,7 +243,7 @@ if(require.main===module)(async()=>{
     await page.waitForFunction(({room,id})=>!!__atlas.viewpoint.frame(room,id)&&__atlas.scene().children.some(node=>
       node.name==='Hosted model'&&node.userData.sourceStatus==='ready'),{room,id});
     await selectModelInCanvas(page,room,id);
-    assert.equal(await page.locator('#sheet-title').innerText(),fileName);
+    assert.equal(await page.locator('#sheet-title').innerText(),'Atlas Model Study');
     await page.locator('#sheet-content [data-model-measurements]').getByText('Texture sizes',{exact:true}).click();
     proof.card=await page.locator('#sheet-content').innerText();
     assert.match(proof.card,/24 triangles.*2 mesh nodes/s);
@@ -269,10 +290,11 @@ if(require.main===module)(async()=>{
     if(process.env.ATLAS_EXPECT_STAMP)assert.equal(proof.build,process.env.ATLAS_EXPECT_STAMP);
     await collectLiveCalls();
     if(live){
-      const uploaded=proof.calls.find(call=>call.action==='upload')?.record;
+      const transfer=proof.calls.find(call=>call.action==='upload');
+      const uploaded=transfer?.record;
       const declared=proof.calls.find(call=>call.action==='publish')?.record;
-      assert.equal(uploaded?.usage.usedBytes,bytes.length);
-      assert.equal(uploaded.sha256,createHash('sha256').update(bytes).digest('hex'));
+      assert.equal(uploaded?.usage.usedBytes,transfer.sentBytes);
+      assert.equal(uploaded.sha256,transfer.sentSha256);
       assert.equal(declared?.declarationReceiptId,proof.receipts[0].domainReceipt);
       if(proof.removed)assert.equal(proof.calls.find(call=>call.action==='delete')?.record?.usage.usedBytes,0);
     }

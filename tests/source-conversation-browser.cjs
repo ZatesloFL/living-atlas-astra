@@ -12,6 +12,9 @@ const repo = resolve(__dirname, '..');
 const served = process.env.ATLAS_SERVED === '1';
 const fileName = 'Window study.png';
 const photo = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAD0lEQVR4nGP4jwQYiOMAANuQL9FuRbCyAAAAAElFTkSuQmCC', 'base64');
+const pageFilename = 'intake_form-draft.txt';
+const pageTitle = 'Intake Form — Draft';
+const textContent = 'Bring the completed intake form to the welcome desk.';
 const observation = 'A flat white tile fills the image.';
 const description = 'A dark room with blue walls.';
 const holder = 'b'.repeat(64);
@@ -20,6 +23,8 @@ const model = 'anthropic/claude-haiku-5-5';
 const assessment = '10000000-0000-4000-8000-000000000001';
 const snapshot = '10000000-0000-4000-8000-000000000002';
 const declaration = '10000000-0000-4000-8000-000000000003';
+const textSnapshot = '20000000-0000-4000-8000-000000000002';
+const textDeclaration = '20000000-0000-4000-8000-000000000003';
 const dials = Object.fromEntries(['violence', 'sexual', 'language', 'disturbing', 'viewpoint', 'sensory']
   .map(key => [key, {amount: key === 'sensory' ? 1 : 0, graphicness: 0}]));
 const mediaTypes = {'.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json', '.svg':'image/svg+xml'};
@@ -49,7 +54,8 @@ async function stubNetwork(context) {
       if (request.method() === 'OPTIONS') return await route.fulfill({status: 204, headers: cors});
       assert.equal(request.method(), 'POST');
       const [, gateway, action] = entry;
-      requests.push({gateway, action});
+      const call = {gateway, action};
+      requests.push(call);
       const json = (payload, status = 200) => route.fulfill({status, headers: cors, json: payload});
 
       if (gateway === 'ai-proxy') {
@@ -75,15 +81,18 @@ async function stubNetwork(context) {
       if (action === 'upload') {
         const spec = JSON.parse(decodeURIComponent(request.headers()['x-atlas-upload']));
         const bytes = request.postDataBuffer();
-        assert.equal(request.headers()['content-type'], 'image/png');
-        assert.equal(spec.filename, fileName);
+        const contentType = request.headers()['content-type'];
+        const txt = spec.filename === pageFilename;
+        assert.equal(contentType, txt ? 'text/plain' : 'image/png');
+        assert.equal(spec.filename, txt ? pageFilename : fileName);
         assert.ok(spec.placeId.endsWith('/drive'));
-        assert.deepEqual(bytes.subarray(0, spec.originalBytes), photo);
-        assert.ok(spec.previewBytes > 0 && bytes.length === spec.originalBytes + spec.previewBytes);
-        const item = {...spec, sourceId: 'upload-' + spec.id, contentType: 'image/png', state: 'uploaded',
-          sha256: createHash('sha256').update(photo).digest('hex'), uploadedAt: '2026-11-25T12:00:00.000Z',
-          snapshotReceiptId: snapshot, declarationReceiptId: null, proposalProvenance: null, scores: null};
-        uploads.set(item.id, {item, preview: bytes.subarray(spec.originalBytes)});
+        const original = bytes.subarray(0, spec.originalBytes);
+        assert.deepEqual(original, txt ? Buffer.from(textContent) : photo);
+        assert.ok((txt ? spec.previewBytes === 0 : spec.previewBytes > 0) && bytes.length === spec.originalBytes + spec.previewBytes);
+        const item = {...spec, sourceId: 'upload-' + spec.id, contentType, state: 'uploaded',
+          sha256: createHash('sha256').update(original).digest('hex'), uploadedAt: '2026-11-25T12:00:00.000Z',
+          snapshotReceiptId: txt ? textSnapshot : snapshot, declarationReceiptId: null, proposalProvenance: null, scores: null};
+        uploads.set(item.id, {item, original, preview: bytes.subarray(spec.originalBytes)});
         return await json({item, usage: usage()});
       }
       if (action === 'list') {
@@ -94,12 +103,19 @@ async function stubNetwork(context) {
       assert.ok(saved);
       if (action === 'media') {
         assert.ok(['original', 'preview'].includes(body.variant));
+        call.itemId = saved.item.id;
         const isPreview = body.variant === 'preview';
-        return await route.fulfill({status: 200, headers: cors, contentType: isPreview ? 'image/jpeg' : 'image/png',
-          body: isPreview ? saved.preview : photo});
+        if (saved.item.contentType === 'text/plain') assert(!isPreview);
+        return await route.fulfill({status: 200, headers: cors, contentType: isPreview ? 'image/jpeg' : saved.item.contentType,
+          body: isPreview ? saved.preview : saved.original});
       }
       assert.equal(action, 'publish');
       assert.equal(saved.item.state, 'uploaded');
+      if (saved.item.contentType === 'text/plain') {
+        assert.deepEqual(Object.keys(body).sort(), ['id','scores']);
+        Object.assign(saved.item, {state:'published', scores:body.scores, declarationReceiptId:textDeclaration});
+        return await json({item:saved.item,usage:usage()});
+      }
       assert.deepEqual(body, {id: saved.item.id, proposalReceiptId: assessment,
         scores: {...dials, violence: {amount: 2, graphicness: 0}}});
       Object.assign(saved.item, {state: 'published', scores: body.scores, declarationReceiptId: declaration,
@@ -140,12 +156,12 @@ async function mappedPlace(page, id) {
     headless: true, args: ['--no-sandbox', '--enable-unsafe-swiftshader',
       ...(process.env.ATLAS_TEST_SPKI ? ['--ignore-certificate-errors-spki-list=' + process.env.ATLAS_TEST_SPKI] : [])]});
   let evidence, page;
+  const errors = [];
   try {
     const context = await browser.newContext({viewport: {width: 524, height: 1166}, hasTouch: true,
       isMobile: true, reducedMotion: 'reduce', serviceWorkers: 'block'});
     evidence = await stubNetwork(context);
     page = await context.newPage();
-    const errors = [];
     page.setDefaultTimeout(18000);
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(origin + assetPrefix + '?safe&test');
@@ -218,7 +234,7 @@ async function mappedPlace(page, id) {
     assert.equal(effectCount('upload'), 0);
     assert.equal(effectCount('request'), 0);
     await say('yes');
-    const attachmentPrompt = log.getByText('Describe what is in ' + fileName, {exact: false});
+    const attachmentPrompt = log.getByText('Describe what is in Window Study', {exact: false});
     await attachmentPrompt.first().waitFor();
     assert.equal(effectCount('upload'), 1);
     assert.equal(effectCount('request'), 0);
@@ -377,6 +393,49 @@ async function mappedPlace(page, id) {
     }
 
     await openSources();
+    const choosingText = page.waitForEvent('filechooser');
+    await composer.getByRole('button',{name:'Attach file',exact:true}).click();
+    await (await choosingText).setFiles({name:pageFilename,mimeType:'text/plain',buffer:Buffer.from(textContent)});
+    await transferPrompt.waitFor();
+    await say('yes');
+    const textReview = dialog.locator('[data-source-chat-proposal=declaration]');
+    await textReview.getByText(pageTitle,{exact:true}).waitFor();
+    assert.match(await textReview.innerText(),/keyword proposal from a local text sample/);
+    await say('yes');
+    await log.getByText(/Declaration confirmed\. Intake Form — Draft is published/).waitFor();
+    const textUpload = [...evidence.uploads.values()].find(({item})=>item.filename===pageFilename).item;
+    const textReads = ()=>evidence.requests.filter(call=>call.action==='media'&&call.itemId===textUpload.id).length;
+    assert.equal(textReads(),0);
+    await say('Place '+pageTitle+' on the right');
+    await log.getByText('Placed '+pageTitle+' in your draft.',{exact:false}).waitFor();
+    const draftPage = await page.evaluate(()=>__atlas.build.draft.pieces.find(piece=>piece.kind==='hosted-page'));
+    assert.equal(draftPage.ref.thingId,textUpload.sourceId);
+    assert.ok(!(await mappedPlace(page,driveId)).kitPieces.some(piece=>piece.id===draftPage.id));
+    await say('Publish draft');
+    await page.waitForFunction(async ({driveId,id})=>{
+      const {ROOMS}=await import('./src/data.js');
+      return ROOMS[driveId].kitPieces?.some(piece=>piece.id===id);
+    },{driveId,id:draftPage.id});
+    const ordinary = await mappedPlace(page,driveId);
+    assert.ok(ordinary.builderFixtures.some(fixture=>fixture.id===draftPage.id&&fixture.block===textUpload.sourceId));
+    assert.equal(ordinary.blocks.find(entry=>entry.id===textUpload.sourceId)?.standing.declarationRef.receiptRef,textDeclaration);
+    assert.equal(textReads(),0,'Adding the Page reference never needs to retrieve its hosted bytes');
+    await closeSources();
+    await builder.getByRole('button',{name:'Back to visiting'}).click();
+    await page.evaluate(({driveId,id})=>__atlas.pick('exhibit:'+driveId+':'+id),{driveId,id:textUpload.sourceId});
+    assert.equal(await page.locator('#sheet-title').innerText(),pageTitle);
+    const textFace=page.locator('#sheet-content');
+    const textLedger=textFace.getByText('Ledger · original filename',{exact:true});
+    await textLedger.click();
+    assert.match(await textFace.innerText(),/intake_form-draft\.txt/);
+    await textFace.getByRole('button',{name:'Read uploaded text'}).click();
+    const hostedText=textFace.locator('[data-source-text]');
+    await hostedText.waitFor();
+    assert.equal(await hostedText.innerText(),textContent);
+    assert.equal(textReads(),1);
+    await page.locator('#sheet-close').click();
+    await page.locator('#build-button').click();
+    await openSources();
     assert.deepEqual((await atlasState(page)).grants.filter(record => record.active).map(record => record.id), [grant.id]);
     await say('Connect my mock gallery in indexed mode');
     await dialog.locator('[data-source-mapping-preview]').filter({hasText: /Mock gallery/}).waitFor();
@@ -414,13 +473,18 @@ async function mappedPlace(page, id) {
     assert.deepEqual((await atlasState(page)).grants.filter(record => record.active).map(({id, areas}) => ({id, areas})), [{id: grant.id, areas: remainingAreas}]);
     assert.deepEqual(errors, []);
     assert.deepEqual(evidence.errors, []);
-    for (const action of ['request', 'upload', 'publish']) assert.equal(evidence.requests.filter(call => call.action === action).length, 1);
+    assert.equal(effectCount('request'),1);
+    assert.equal(effectCount('upload'),2);
+    assert.equal(effectCount('publish'),2);
+    assert.equal(restored.kitPieces.find(piece=>piece.id===draftPage.id)?.ref.thingId,textUpload.sourceId);
+    console.log('PASS named text Page staged, projected after publication, and read original only on request');
     console.log('PASS inspectors match the confirmed declaration, source mapping, and placement');
     console.log('PASS one shared standing grant survives panel reopen and reload, and partial revocation blocks its pending Sources proposal');
     console.log(JSON.stringify({scope: 'Drive room', assets: served ? 'Pages' : 'checkout', grant: grant.id, pairs,
       syntheticDeclaration: declaration, paidCalls: 0}));
   } catch (error) {
     if (evidence?.errors.length) console.error('Intercepted browser request errors:', evidence.errors);
+    if (errors.length) console.error('Browser errors:', errors);
     const log = page?.locator('[data-source-chat-log]');
     if (await log?.isVisible()) console.error('Synthetic conversation:', (await log.innerText()).slice(-1800));
     throw error;

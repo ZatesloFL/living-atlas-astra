@@ -11,7 +11,9 @@ import {editableModelMaterials,makeSourcePiece,placedModelSource,sourcedRoom,uni
 import {composeBuilderRoom, prepareBuilderStructures, withBuilderRoom} from './build-projection.js';
 import {builderHallIdentity, builderHallPlacementFits, materializeBuilderHall, validateBuilderHallPlacement} from './builder-hall.js';
 import {materializeRecoveredBuilderHall} from './builder-hall-recovery.js';
-import {BUILDER_DRAW_CEILING, BUILDER_PIECES, builderPieceCost, makeBuilderPiece, snapBuilderPosition, validateBuilderPiece} from './builder-pieces.js';
+import {BUILDER_DRAW_CEILING, BUILDER_PIECES, builderPieceCost, isBuilderStructurePiece, makeBuilderPiece, snapBuilderPosition, validateBuilderPiece} from './builder-pieces.js';
+import {materializeTemplateRoom,templateRoomIdentity} from './builder-template-structure.js';
+import {posedTemplatePieces,snapDraftPiece,templateFoundation,templateLayout,templateNotices,templateSpec} from './template-draft.js';
 import {builderPublication, builderPublications, builderSubject, stampBuilderProvenance, submissionFor} from './builder-provenance.js';
 import {AtlasRecords} from './atlas-records.js';
 import {atlasActionBoundary} from './atlas-action-policy.js';
@@ -53,17 +55,31 @@ function slabOrigins(room, receipts) {
 }
 
 function hallPlan(base,piece,visibility,slab) {
+  if(piece.kind==='template-room')return materializeTemplateRoom(base,piece,{visibility});
   const keepLegacyPosition=slab&&same(slab.transform,piece.transform);
   const materialize=keepLegacyPosition?materializeRecoveredBuilderHall:materializeBuilderHall;
   return materialize(base,piece,{visibility});
 }
 
 function checkHallPosition(room,piece,{placing=false}={}) {
-  if(!isHall(piece))return;
-  const {room:hall}=materializeBuilderHall(room,piece);
+  if(!isBuilderStructurePiece(piece))return;
+  const {room:hall}=hallPlan(room,piece);
+  if(piece.kind==='template-room'&&!builderHallPlacementFits(room,hall)) {
+    throw new Error('Move the Room inside your Place so its entrance and approach fit.');
+  }
   if(placing){
     if(!builderHallPlacementFits(room,hall))throw new Error('That spot is outside your Place. Choose an inside spot with room for the hall’s entrance.');
   }else validateBuilderHallPlacement(room,hall);
+}
+
+const structureIdentity=(room,piece)=>piece.kind==='template-room'?templateRoomIdentity(room,piece.id):builderHallIdentity(room,piece.id);
+
+function placeTemplateAnchor(room,draft,piece,position,options={}) {
+  const anchor=snapDraftPiece(room,draft.pieces,piece,position,options);
+  if(!anchor)return false;
+  piece.anchor=anchor;
+  delete piece.transform;
+  return true;
 }
 
 function publicContainment(roomKey,lens,rooms,host) {
@@ -81,6 +97,7 @@ function claimedRooms(starter) {
 function placePosition(pieces) {
   const offsets = [[-3,1],[3,1],[-3,-2],[3,-2],[0,-3],[-4,4],[4,4],[0,4],[6,0],[-6,0],[0,-6],[0,6]];
   const point = offsets.find(([x,z]) => pieces.every(piece => {
+    if(!piece.transform)return true;
     const [px,,pz] = piece.transform.position;
     return Math.hypot(x-px,z-pz) > 2;
   })) ?? [0,0];
@@ -101,6 +118,7 @@ function normalizePieces(pieces, room) {
   if (!Array.isArray(pieces) || pieces.length > 80) throw new Error('This draft has too many pieces.');
   const identifiers = new Set();
   for (const piece of pieces) {
+    if(piece.anchor){delete piece.transform;delete piece.mount;delete piece.size;delete piece.unplaced;}
     validateBuilderPiece(piece,{placeId:room.id});
     if (!piece.block || piece.block.id !== piece.id || identifiers.has(piece.id)) throw new Error('A draft piece must have its own Thing.');
     piece.block.title = boundedText(piece.block.title,120,'Give the Thing a title up to 120 characters.');
@@ -167,7 +185,7 @@ export class Builder {
   current(data,roomKey,room) {
     const version = this.published(data,roomKey,room.ownerId).at(-1);
     return data.drafts[roomKey] ?? {
-      ownerId:room.ownerId, baseVersion:version?.diff.revisionId??null, pieces:version?.diff.pieces??[],
+      ownerId:room.ownerId, baseVersion:version?.diff.revisionId??null, pieces:version?.diff.pieces??room.templateSeedPieces??[],
       undo:[],redo:[],preview:null,proposals:[]
     };
   }
@@ -175,12 +193,20 @@ export class Builder {
   snapshot(data,roomKey,room) {
     const head = this.published(data,roomKey,room.ownerId).at(-1);
     const edit=this.current(data,roomKey,room);
-    const pieces=visibleDraftPieces(edit.pieces),basePieces=visibleDraftPieces(head?.diff.pieces??[]);
+    const pieces=visibleDraftPieces(edit.pieces),basePieces=visibleDraftPieces(head?.diff.pieces??room.templateSeedPieces??[]);
+    const posed=posedTemplatePieces(room,pieces),basePosed=posedTemplatePieces(room,basePieces);
+    const roomChecks=pieces.filter(piece=>piece.kind==='template-room').map(piece=>{
+      const plan=materializeTemplateRoom(room,piece,{visibility:'hidden'});
+      const {fields}=plan.changes[0],child={...fields,id:plan.room.placeId,ownerId:room.ownerId,layout:plan.room.layout};
+      const layout=templateLayout(child,this.current(data,child.id,child).pieces);
+      return {id:piece.id,notices:templateNotices(layout),conflicts:layout.conflicts};
+    });
     return copy({
       roomKey,ownerId:room.ownerId,title:room.title,baseVersion:edit.baseVersion,
-      basePieces,pieces,preview:edit.preview,
+      basePieces:basePosed.pieces,pieces:posed.pieces,preview:edit.preview,
       dirty:!same(pieces,basePieces),
-      canUndo:edit.undo.length>0,canRedo:edit.redo.length>0,proposals:edit.proposals
+      canUndo:edit.undo.length>0,canRedo:edit.redo.length>0,proposals:edit.proposals,
+      template:templateFoundation(room)?{...posed.layout,notices:templateNotices(posed.layout)}:null,roomChecks
     });
   }
 
@@ -256,6 +282,10 @@ export class Builder {
     piece.block??={id:piece.id,title:piece.settings.title,type:'text',importance:'core',body:piece.settings.title,
       content:scores(),backing_ref:null,sources:[]};
     if (options.label) piece.block.title = options.label;
+    if(templateSpec(piece)){
+      if(!templateFoundation(room))throw new Error('Enter a Room built from the foundation to use this piece’s snap points.');
+      placeTemplateAnchor(room,draft,piece,position,{yaw:options.yaw});
+    }
     checkHallPosition(room,piece,{placing:true});
     draft.pieces.push(piece);
     return piece;
@@ -299,6 +329,7 @@ export class Builder {
         if(placed.kind==='hosted-model')throw placedSourceError();
         return;
       }
+      if(templateFoundation(room)&&templateSpec(placed))placeTemplateAnchor(room,draft,placed,placed.transform.position);
       draft.pieces.push(placed);
     });
   }
@@ -308,11 +339,13 @@ export class Builder {
     const existing=makeSourcePiece(room,lens,reference,{id:id(),position:position??[0,0,0]});
     if(draft.pieces.some(piece=>sameSource(piece,existing)))throw placedSourceError();
     const piece=this.prospectiveSourcePiece(room,lens,draft.pieces,reference,position);
-    return {draft:{...draft,pieces:[...draft.pieces,piece]},piece};
+    if(templateFoundation(room)&&templateSpec(piece))placeTemplateAnchor(room,draft,piece,piece.transform.position);
+    const posed=posedTemplatePieces(room,[...draft.pieces,piece]).pieces;
+    return {draft:{...draft,pieces:posed},piece:posed.at(-1)};
   }
 
   prospectiveSourcePiece(room,lens,pieces,reference,position) {
-    const occupied=[...pieces.map(piece=>piece.transform.position),
+    const occupied=[...pieces.flatMap(piece=>piece.transform?[piece.transform.position]:[]),
       ...(sourcedRoom(room,lens).sourcePlacements??[]).map(piece=>[piece.position[0],0,piece.position[1]])];
     let local=position;
     if(!local){
@@ -329,7 +362,10 @@ export class Builder {
     return this.edit(roomKey,lens,(draft,room)=>{
       const piece = draft.pieces.find(item=>item.id===pieceId);
       if (!piece) throw new Error('Choose a piece in this draft.');
-      if (patch.transform) {
+      if(piece.anchor){
+        if(patch.anchor)piece.anchor=copy(patch.anchor);
+        if(patch.transform?.position)placeTemplateAnchor(room,draft,piece,patch.transform.position,{...patch.snap,yaw:patch.transform.yaw});
+      } else if (patch.transform) {
         const transform = {...piece.transform,...patch.transform};
         if(piece.kind!=='hosted-model') transform.position=snapBuilderPosition(transform.position);
         if(!same(piece.transform,transform))checkHallPosition(room,{...piece,transform});
@@ -360,7 +396,8 @@ export class Builder {
           }
         }
         if (patch.block.title && piece.settings.title) piece.settings.title=patch.block.title;
-        if (typeof piece.block.body!=='string' || piece.block.body.length>6000) throw new Error('Keep the text within 6,000 characters.');
+        if(piece.kind==='token-link')piece.block.body={label:piece.block.title,url:piece.settings.url};
+        else if (typeof piece.block.body!=='string' || piece.block.body.length>6000) throw new Error('Keep the text within 6,000 characters.');
       }
     });
   }
@@ -381,7 +418,8 @@ export class Builder {
       const piece=copy(original);
       piece.id=piece.block.id=id();
       if(!piece.kind.startsWith('hosted-'))piece.ref=BUILDER_PIECES[piece.kind].recordKind==='Place'?{placeId:room.id}:{placeId:room.id,thingId:piece.id};
-      piece.transform.position=placePosition(draft.pieces);
+      if(piece.anchor)placeTemplateAnchor(room,draft,piece,placePosition(draft.pieces),{hostId:piece.anchor.hostId,tier:piece.anchor.tier});
+      else piece.transform.position=placePosition(draft.pieces);
       checkHallPosition(room,piece,{placing:true});
       draft.pieces.push(piece);
     });
@@ -449,8 +487,10 @@ export class Builder {
         else{
           const piece=draft.pieces.find(p=>p.id===change.pieceId);
           if(!piece)throw new Error('The proposed Thing is no longer in the draft.');
-          const [x,y,z]=piece.transform.position,[dx,dz]=change.move;
-          piece.transform.position=snapBuilderPosition([x+dx,y,z+dz]);
+          const pose=posedTemplatePieces(room,draft.pieces).pieces.find(candidate=>candidate.id===piece.id);
+          const [x,y,z]=pose.transform.position,[dx,dz]=change.move;
+          if(piece.anchor)placeTemplateAnchor(room,draft,piece,[x+dx,y,z+dz],{hostId:piece.anchor.hostId,tier:piece.anchor.tier});
+          else piece.transform.position=snapBuilderPosition([x+dx,y,z+dz]);
           checkHallPosition(room,piece);
         }
         draft.pieces=normalizePieces(draft.pieces,room);
@@ -476,7 +516,7 @@ export class Builder {
   }
 
   composePreview(roomKey,room,base,pieces,lens) {
-    const halls=pieces.filter(isHall);
+    const halls=pieces.filter(isBuilderStructurePiece);
     if(!halls.length)return {...composeBuilderRoom(base,pieces),draftStructures:[]};
     const visibility=this.hallVisibility(this.data,roomKey,room,lens);
     const slabs=slabOrigins(room,this.published(this.data,roomKey,room.ownerId));
@@ -565,12 +605,12 @@ export class Builder {
   }
 
   preparePublication(data,roomKey,room,base,receipt,pieces,lens,{validatePlacement=false}={}) {
-    const halls=pieces.filter(isHall);
+    const halls=pieces.filter(isBuilderStructurePiece);
     const previous=this.published(data,roomKey,room.ownerId);
     const slabs=slabOrigins(room,previous);
     const visibility=this.hallVisibility(data,roomKey,room,lens);
     const publishedStructures=receipt.diff.ownedPlaceVersions??halls.map(piece=>({
-      ...builderHallIdentity(room.id,piece.id),pieceId:piece.id,visibility:visibility(piece.id),
+      ...structureIdentity(room.id,piece),pieceId:piece.id,visibility:visibility(piece.id),
       versionId:piece.block.recordVersionId??receipt.diff.revisionId+'/'+piece.id
     }));
     const records=new Map(publishedStructures.map(record=>[record.pieceId,record]));
@@ -600,8 +640,13 @@ export class Builder {
         }
         const childBase=stampBuilderProvenance(placeId,child,data.receipts);
         const head=this.published(data,placeId,child.ownerId).at(-1);
+        if(validatePlacement&&templateFoundation(childBase)&&[this.current(data,placeId,childBase).pieces,head?.diff.pieces??[]]
+              .some(contents=>templateLayout(childBase,contents).conflicts.length)) {
+          throw new Error('This Room size leaves pieces without room. Move them or choose a larger Room.');
+        }
         structures.entries[placeId]=head?stampBuilderProvenance(placeId,composeBuilderRoom(childBase,head.diff.pieces,
-          {recordVersionId:head.diff.revisionId,structuralPieceIds:structureIds(head)}),data.receipts):childBase;
+          {recordVersionId:head.diff.revisionId,structuralPieceIds:structureIds(head)}),data.receipts):
+          childBase.templateSeedPieces?composeBuilderRoom(childBase,childBase.templateSeedPieces):childBase;
         children.set(placeId,childBase);
       }
       if(children.size!==structures.roomKeys.size)throw new Error('A saved Exhibit hall is missing its Place record.');
@@ -626,7 +671,8 @@ export class Builder {
       if ((head?.diff.revisionId??null)!==draft.baseVersion) throw new Error('The live version changed. Open the latest draft.');
       if (!draft.preview) throw new Error('Preview the current draft before publishing.');
       const pieces=normalizePieces(copy(draft.pieces),room);
-      if (same(pieces,visibleDraftPieces(head?.diff.pieces??[]))) throw new Error('There are no draft changes to publish.');
+      if(templateLayout(room,pieces).conflicts.length)throw new Error('Some pieces need more room. Review their anchors before publishing.');
+      if (same(pieces,visibleDraftPieces(head?.diff.pieces??room.templateSeedPieces??[]))) throw new Error('There are no draft changes to publish.');
       const budget=estimate(base,pieces);
       if (!budget.valid) throw new Error('Room budget exceeded. '+budget.over.map(use=>use.key+' '+use.actual+'/'+use.limit).join(', '));
       const revisionId=id();
@@ -642,9 +688,9 @@ export class Builder {
       const hallVisibility=this.hallVisibility(data,roomKey,room,lens);
       const receipt=await appendEntry(data.receipts,room.ownerId,'build_published',{
         roomKey,revisionId,priorRevisionId:draft.baseVersion,previewReceiptId:draft.preview.id,pieces,
-        ownedRecordVersions:authored.filter(piece=>!isHall(piece)).map(piece=>({placeId:room.id,thingId:piece.id,versionId:piece.block.recordVersionId})),
-        ownedPlaceVersions:authored.filter(isHall).map(piece=>({
-          ...builderHallIdentity(room.id,piece.id),pieceId:piece.id,versionId:piece.block.recordVersionId,
+        ownedRecordVersions:authored.filter(piece=>!isBuilderStructurePiece(piece)).map(piece=>({placeId:room.id,thingId:piece.id,versionId:piece.block.recordVersionId})),
+        ownedPlaceVersions:authored.filter(isBuilderStructurePiece).map(piece=>({
+          ...structureIdentity(room.id,piece),pieceId:piece.id,versionId:piece.block.recordVersionId,
           visibility:hallVisibility(piece.id)
         }))
       });

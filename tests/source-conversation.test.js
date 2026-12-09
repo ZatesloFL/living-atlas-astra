@@ -199,10 +199,12 @@ test('A measured model offers an owner declaration and places at the exact open 
   await records.ensureStarter(lens);
   let published,hasOpenGround=false;
   const openPosition=[3.5,0,-2];
+  const sha256='b'.repeat(64);
   const placementEvents=[];
   const ui=new SourcesUI({records,storage,proposeScores:()=>assert.fail('A model must not run an AI assessment'),uploads:{
     upload:async ({id,placeId})=>({item:{id,placeId,filename:'Study.glb',contentType:'model/gltf-binary',state:'uploaded',
-      sourceId:'upload-'+id,modelMeasurements:studyMeasurements}}),
+      sourceId:'upload-'+id,modelMeasurements:studyMeasurements,sha256},modelPreparation:{sha256,
+      before:{fileBytes:8000,triangleCount:36,textureCount:1},changes:['Simplified the model.'],notes:[]}}),
     publish:async (id,pairs,options)=>{
       assert.equal(options,undefined);
       published={...ui.hostedItem(id),state:'published',scores:pairs,declarationReceiptId:'1'.repeat(32)};
@@ -226,6 +228,9 @@ test('A measured model offers an owner declaration and places at the exact open 
   assert.equal(ui.hostedItems.length,0);
   await chat.ask('Yes.');
   assert.equal(ui.hostedItems[0].state,'uploaded');
+  assert.match(chat.render(),/Before.*Measured on this device.*36 triangles/s);
+  assert.match(chat.render(),/After.*Stored copy, measured by the Atlas.*24 triangles/s);
+  assert.match(chat.render(),/<summary>What changed<\/summary>.*Simplified the model\./s);
   assert.match(chat.render(),/24 triangles · 1 texture/);
   assert.match(chat.render(),/64 × 64 px · 191 B encoded/);
   assert.match(chat.render(),/The starting values are zero/);
@@ -245,7 +250,41 @@ test('A measured model offers an owner declaration and places at the exact open 
   await chat.ask('Place Study.glb on the left');
   assert.deepEqual(placementEvents[0].reference,{kind:'upload',sourceId:published.sourceId,itemId:published.id});
   assert.deepEqual(placementEvents[0].position,openPosition);
-  assert.match(chat.messages.at(-1).text,/Placed Study\.glb on the nearest open ground/);
+  assert.match(chat.messages.at(-1).text,/Placed Study on the nearest open ground/);
+  const reopened=new SourcesUI({records,storage});
+  reopened.context=ui.context;
+  assert.match(reopened.renderModelMeasurements(published),/36 triangles/);
+  assert.doesNotMatch(reopened.renderModelMeasurements({...published,sha256:'c'.repeat(64)}),/36 triangles/);
+  reopened.context={...reopened.context,actorId:'other-profile'};
+  assert.doesNotMatch(reopened.renderModelMeasurements(published),/36 triangles/);
+});
+
+test('A published text upload can be placed by its human title or from its Source inspector record',async t=>{
+  const {room,lens,records,storage}=fixture(t);
+  room.visibility='hidden';
+  await records.ensureStarter(lens);
+  const item={...quotedPhoto,filename:'intake_form-draft.txt',contentType:'text/plain',state:'published',placeId:room.id};
+  const reference={kind:'upload',sourceId:item.sourceId,itemId:item.id};
+  const seen=[];
+  const ui=new SourcesUI({records,storage,uploads:{media:()=>assert.fail('Placing a reference read hosted text')},onChange:async event=>{
+    if (!['source-preview','source-placed','source-placed-manual'].includes(event.type)) return;
+    assert.deepEqual(event.reference,reference);
+    seen.push(event.type);
+    if (event.type==='source-preview') return {position:[-2,0,0]};
+  }});
+  ui.context={room,lens,placeId:room.id,actorId:lens.profileId};
+  ui.hosted={items:[item]};
+  ui.run=action=>action();
+  const chat=new SourceConversationUI(ui);
+  chat.begin(room,lens);
+  await chat.ask('Place Intake Form — Draft on the left');
+  assert.match(chat.messages.at(-1).text,/Placed Intake Form — Draft/);
+  const inspector=ui.renderUpload(item);
+  assert.match(inspector,/<strong>Intake Form — Draft<\/strong>/);
+  assert.match(inspector,/<summary>Ledger · original filename<\/summary>.*intake_form-draft\.txt/s);
+  assert.match(inspector,/data-command="place-page"/);
+  await ui.handleCommand({dataset:{command:'place-page',itemId:item.id}});
+  assert.deepEqual(seen,['source-preview','source-placed','source-placed-manual']);
 });
 
 test('The owner’s Source inspector uses the same placement hook and surfaces no-fit or duplicate errors',async t=>{

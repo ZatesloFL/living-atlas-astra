@@ -10,10 +10,13 @@ export function builderHallIdentity(parentPlaceId, pieceId) {
 }
 
 export function builderHallExteriorFootprint(hallRoom) {
-  const {door, facing, width, depth, arrival, outside} = hallRoom.layout.interior.frontage;
+  const interior=hallRoom.layout.interior;
+  const {door, facing, width, depth, arrival, outside} = interior.frontage;
   const cos = Math.cos(facing), sin = Math.sin(facing);
   const half = Math.max(width / 2 + .15, 2.2);
-  const corners = [[-half,-depth-.2],[half,-depth-.2],[-half,2.3],[half,2.3]];
+  const offset=interior.templateRoom?.entryOffset??0;
+  const corners = [[-half-offset,-depth-.2],[half-offset,-depth-.2],[-half-offset,.2],[half-offset,.2],[-.75,2.3],[.75,2.3]];
+  if(!interior.templateRoom)corners.push([-half,2.3],[half,2.3]);
   return [arrival,outside,...corners.map(([x,z])=>[door[0] + cos * x + sin * z,door[1] + cos * z - sin * x])];
 }
 

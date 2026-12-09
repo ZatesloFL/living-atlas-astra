@@ -5,6 +5,7 @@ import { contentStore } from './content.js';
 import { ROOMS } from './data.js';
 import { permission, personId } from './permissions.js';
 import { configureSourceMedia, isUploadSource, sourceStateMessage, sourceVisible, videoReference } from './source-media.js';
+import { suggestFileTitle } from './template-pieces.js';
 import { currentUploadHolder, uploadClient } from './source-session.js';
 import { scores } from './scores.js';
 import { isModelMime } from './model-intake.js';
@@ -77,9 +78,9 @@ const uploadType = item => {
   const kind = item?.contentType?.split('/')[0];
   return kind === 'model' && !isModelMime(item.contentType) ? null : kind;
 };
-const projectedUpload = item => ['image','model'].includes(uploadType(item)) && !!item.declarationReceiptId;
+const projectedUpload = item => ['image','model','text'].includes(uploadType(item)) && !!item.declarationReceiptId;
 const uploadedThing = item => !!item.declarationReceiptId && ['published', 'deleting', 'deleted'].includes(item.state);
-const fixtureForItem = {image:'hosted-photo', model:'hosted-model'};
+const fixtureForItem = {image:'hosted-photo', model:'hosted-model',text:'hosted-page'};
 
 function uploadBlock(item, room) {
   const kind = uploadType(item);
@@ -87,9 +88,10 @@ function uploadBlock(item, room) {
   const state = item.state === 'deleted' || item.state === 'deleting' ? 'deleted' : 'ready';
   const content = item.scores;
   const type = ['image','audio','model'].includes(kind) ? kind : 'text';
+  const title=suggestFileTitle(item.filename);
   return {
     id, type, importance: 'core',
-    ...(state === 'ready' ? {body: item.filename} : {}), content, ownerId: room.ownerId, author: room.author, styleControl: 'fixed',
+    ...(state === 'ready' ? {title,body:title} : {}), content, ownerId: room.ownerId, author: room.author, styleControl: 'fixed',
     recordVersionId: item.sha256,
     standing: {
       declarationRef: { versionId: item.sha256, receiptRef: item.declarationReceiptId },
@@ -102,7 +104,8 @@ function uploadBlock(item, room) {
       syncMode: 'snapshot', mode: 'snapshot', uploadedAt: item.uploadedAt, syncedAt: item.uploadedAt,
       status: state, sha256: item.sha256, snapshotReceiptRef: item.snapshotReceiptId
     },
-    sourceMedia: {kind:type, ...(type === 'model' && state === 'ready' ? {modelMeasurements:item.modelMeasurements} : {})}
+    sourceMedia: {kind:type, ...(state==='ready'?{originalFilename:item.filename}:{}),
+      ...(type === 'model' && state === 'ready' ? {modelMeasurements:item.modelMeasurements} : {})}
   };
 }
 

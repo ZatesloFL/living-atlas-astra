@@ -4,9 +4,35 @@ import {selectContent,blockAccess} from './content.js';
 import {hallExit} from './interior-space.js';
 import {exhibitPlacement} from './kit-placement.js';
 import {BOYCOTT_HALL_FINISH,drawBoycottHallDetails} from './boycott-hall-world.js';
+import {drawParametricRoom} from './template-room-world.js';
+import {drawTemplatePathFrame} from './template-fixtures.js';
+import {templateRoomExteriorPlacement} from './template-room.js';
+
+function roomFrame(w,interior,placement,marker) {
+ const old=w.placement;
+ w.placement={...placement,scale:1,oriented:true};
+ drawTemplatePathFrame(w,marker,interior.entryFrame);
+ w.placement=old;
+}
+
+function roomFrontage(w,room,id,{edit,draft}) {
+ const h=room.layout.interior,f=h.frontage,t=h.templateRoom;
+ const {door,facing}=f;
+ const marker=edit&&room.builderStructure?'builder:'+room.builderStructure.pieceId:id;
+ const old=w.placement;
+ w.placement=templateRoomExteriorPlacement(f,t);
+ drawParametricRoom(w,t,{marker,frame:false,roof:!edit});
+ w.placement=old;
+ roomFrame(w,h,{slot:door,facing},marker);
+ w.placement={slot:door,facing,scale:1,oriented:true};
+ w.block(0,0,1,.1);
+ w.placement=old;
+ w.label(room.title,draft?'Draft · Room':'Enter · Room',door[0],Math.min(f.height+.12,3.65),door[1],marker,2.2);
+}
 
 export function drawFrontage(w,room,id,{edit=false,draft=false}={}){
  const h=room.layout.interior,f=h.frontage,authored=room.builderStructure;
+ if(h.templateRoom)return roomFrontage(w,room,id,{edit,draft});
  const marker=edit&&authored?'builder:'+authored.pieceId:id;
  const previous=w.placement;
  w.placement={slot:f.door,facing:f.facing??0,scale:1,oriented:!!authored};
@@ -42,6 +68,15 @@ export function drawFrontage(w,room,id,{edit=false,draft=false}={}){
 }
 export function drawHall(w,id,{roof=true}={}){
  const room=ROOMS[id],h=room.layout.interior,W=h.width,D=h.depth,H=h.height;
+ if(h.templateRoom){
+  drawParametricRoom(w,h.templateRoom,{roof,frame:false});
+  const shadow=w.sun.shadow.camera;
+  Object.assign(shadow,{left:-W,right:W,top:D,bottom:-D});
+  const exit=hallExit(id);w.edgeObjects.push({...exit,result:w.gate(exit)});
+  roomFrame(w,h,{slot:[h.exit[0],D/2-.06],facing:Math.PI},'edge:'+exit.id);
+  w.label('Back to '+ROOMS[h.parent].title,'Exit',h.exit[0],2.32,D/2-.18,'edge:'+exit.id,1.65);
+  return;
+ }
  const boycott=id==='boycott'&&h.scene==='hall:boycott',finish=boycott?BOYCOTT_HALL_FINISH:null;
  w.scene.background=new THREE.Color(finish?.background??'#5b6d68');w.scene.fog=null;
  w.sun.position.set(-3,H-.7,6);w.sun.intensity=1.4;w.sun.shadow.camera.left=-W;w.sun.shadow.camera.right=W;w.sun.shadow.camera.top=D;w.sun.shadow.camera.bottom=-D;

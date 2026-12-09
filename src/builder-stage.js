@@ -38,6 +38,7 @@ export class BuilderStage {
       canvas.addEventListener(type, event => {
         this.pointers.delete(event.pointerId);
         if (this.modelDrag?.pointerId===event.pointerId) this.finishModelDrag(false);
+        if (this.anchorDrag?.pointerId===event.pointerId) this.finishAnchorDrag(false);
       }, options);
     }
     canvas.addEventListener('wheel', event => {
@@ -294,12 +295,16 @@ export class BuilderStage {
 
   pointerDown(event) {
     if (!this.active || event.button > 0 && event.pointerType === 'mouse') return;
-    if (this.modelDrag) return;
+    if (this.modelDrag||this.anchorDrag) return;
     this.canvas.setPointerCapture(event.pointerId);
     if (!this.pointers.size&&!this.preview&&!this.canPlace()&&this.selectedId&&
-        this.pickPiece({x:event.clientX,y:event.clientY})===this.selectedId&&this.startModelDrag(event,'move')) {
-      event.preventDefault();
-      return;
+        this.pickPiece({x:event.clientX,y:event.clientY})===this.selectedId) {
+      if(this.startModelDrag(event,'move')){event.preventDefault();return;}
+      if(this.outline&&this.modelEditing?.canSnap?.(this.selectedId)){
+        this.anchorDrag={id:this.selectedId,pointerId:event.pointerId,x:event.clientX,y:event.clientY,
+          outline:this.outline,initial:this.outline.position.clone()};
+        event.preventDefault();return;
+      }
     }
     this.pointers.set(event.pointerId, {x: event.clientX, y: event.clientY, moved: 0});
     if (this.pointers.size > 1) for (const pointer of this.pointers.values()) pointer.moved = 12;
@@ -307,6 +312,18 @@ export class BuilderStage {
 
   pointerMove(event) {
     if (this.modelDrag?.pointerId===event.pointerId) {this.moveModelDrag(event);return;}
+    const anchor=this.anchorDrag;
+    if(anchor?.pointerId===event.pointerId){
+      if(Math.hypot(event.clientX-anchor.x,event.clientY-anchor.y)>5){
+        anchor.point=this.pickPosition({x:event.clientX,y:event.clientY});
+        if(anchor.point){
+          const piece=this.pieces.find(candidate=>candidate.id===anchor.id);
+          const marker=this.pieceCenter({...piece,transform:{position:[anchor.point.x,0,anchor.point.z]}});
+          anchor.outline.position.set(marker.x,.12,marker.z);
+        }
+      }
+      return;
+    }
     const point = this.pointers.get(event.pointerId);
     if (!point) return;
     const dx = event.clientX - point.x, dy = event.clientY - point.y;
@@ -331,6 +348,7 @@ export class BuilderStage {
   }
 
   pointerUp(event) {
+    if(this.anchorDrag?.pointerId===event.pointerId){this.finishAnchorDrag(true);return;}
     if (this.modelDrag?.pointerId===event.pointerId) {
       this.moveModelDrag(event);
       this.finishModelDrag(true);
@@ -353,9 +371,17 @@ export class BuilderStage {
 
   resetInput() {
     if (this.modelDrag) this.finishModelDrag(false);
+    if (this.anchorDrag) this.finishAnchorDrag(false);
     for (const id of this.pointers.keys()) if (this.canvas.hasPointerCapture(id)) this.canvas.releasePointerCapture(id);
     this.pointers.clear();
     this.keys.clear();
+  }
+
+  finishAnchorDrag(commit) {
+    const drag=this.anchorDrag;
+    this.anchorDrag=null;
+    drag.outline.position.copy(drag.initial);
+    if(commit&&drag.point)this.modelEditing.snap(drag.id,drag.point);
   }
 
   focusPiece(id) {
@@ -484,6 +510,7 @@ export class BuilderStage {
 
   releaseWorld() {
     if (this.modelDrag) this.finishModelDrag(false);
+    if (this.anchorDrag) this.finishAnchorDrag(false);
     this.removeOutline();
     this.removeBlueprint();
     this.world?.dispose();

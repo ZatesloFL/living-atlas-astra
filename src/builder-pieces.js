@@ -2,6 +2,10 @@ import { defineInterior } from './interior-kit.js';
 import { behavior, interpret, KIT_SCHEMAS, validateComponent } from './kit.js';
 import { DIMENSIONS, scores, validPair } from './scores.js';
 import { ROLE_ACTIONS, helperScope } from './staff-data.js';
+import { validTemplateAnchor } from './template-anchors.js';
+import { ROOM_DEFAULTS,ROOM_PALETTES,ROOM_PROPORTIONS,STALL_DEFAULTS,roomGeometry,stallParameters } from './template-room.js';
+import { TEMPLATE_PIECES,validateTemplateSettings } from './template-pieces.js';
+import { STAGE_PRESETS } from './stage-presets.js';
 
 // Full-quality Visit scenes have used this ceiling since the interior landing.
 export const BUILDER_DRAW_CEILING = 22;
@@ -43,7 +47,8 @@ const hosted = (label, blockType, instances, drawCalls, liveTextures) => ({
   cost: {...fixturesCost(instances, drawCalls), liveTextures},
   defaultSettings: {}, settingsFields: [], behaviorChoices: [],
 });
-export const isHostedSourceKind = kind => kind === 'hosted-photo' || kind === 'hosted-video' || kind === 'hosted-model';
+export const isHostedSourceKind = kind => ['hosted-photo','hosted-video','hosted-model','hosted-page'].includes(kind);
+export const isBuilderStructurePiece = piece => ['interior-shell','template-room'].includes(piece?.kind);
 
 const definitions = {
   courtyard: space('Courtyard', 'courtyard', 7, 2),
@@ -51,6 +56,20 @@ const definitions = {
   booth: space('Room shell', 'booth', 3, 2),
   'path-stops': space('Walkway', 'path-stops', 11, 2),
   'interior-shell': space('Exhibit hall', 'exhibit-hall', 24, 3),
+  'template-room': {...space('Room','template-room',36,3),limits:{minScale:1,maxScale:1},
+    defaultSettings:{title:'Room',proportions:'Standard',...ROOM_DEFAULTS,entryArchetype:'Arch',entryColour:'#aa7653',entryNameplate:'',entryState:'Open'},
+    settingsFields:[titleField,field('proportions','Proportions','choice',{options:Object.keys(ROOM_PROPORTIONS)}),
+      field('width','Width (m)','number',{min:3,max:8}),field('depth','Depth (m)','number',{min:3,max:8}),
+      field('height','Ceiling (m)','number',{min:2.6,max:4.2}),field('entryOffset','Entry offset (m)','number',{min:-3.15,max:3.15}),
+      field('palette','Palette','choice',{options:Object.keys(ROOM_PALETTES)}),field('lighting','Lighting','choice',{options:Object.keys(STAGE_PRESETS)}),
+      field('windows','Windows','windows'),field('entryArchetype','Entry frame','choice',{options:['Arch','Wood Door','Curtain']}),
+      field('entryColour','Frame colour','colour'),field('entryNameplate','Nameplate','text',{maxLength:80,allowEmpty:true}),
+      field('entryState','Door appearance','choice',{options:['Open','Closed']})]},
+  stall:{...fixture('Stall','stall',19,3),category:'Show',limits:{minScale:1,maxScale:1},
+    defaultSettings:{title:'Stall',...STALL_DEFAULTS},settingsFields:[titleField,field('width','Width (m)','number',{min:2.5,max:5}),
+      field('awningColor','Awning colour','colour'),field('awningStripe','Striped awning','checkbox'),
+      field('shutter','Shutter','choice',{options:['Open','Half','Closed']}),field('signboard','Signboard','text',{maxLength:100,allowEmpty:true})]},
+  ...TEMPLATE_PIECES,
   screen: exhibit('screen', 'Screen', 'video', {
     slides: [{ title: 'Sample scene', caption: sampleText, scene: 0 }],
     transcript: sampleText, secondsPerSlide: 3,
@@ -81,6 +100,7 @@ const definitions = {
   curator: helper('Curator'),
   maintainer: helper('Maintainer'),
   'hosted-photo': hosted('Photo plinth', 'image', 3, 2, 1),
+  'hosted-page': hosted('Page/Card', 'text', 5, 2, 0),
   'hosted-video': hosted('Video screen', 'video', 4, 2, 0),
   'hosted-model': {...hosted('3D model', 'model', 1, 1, 0), limits:{minScale:0.05,maxScale:4}},
   'thing-reference': {
@@ -155,6 +175,7 @@ function validateSettings(definition, settings) {
   // The runtime already accepts device-speech metadata on legacy stations.
   if (definition.kind === 'listening') permitted.add('voice');
   if (definition.kind === 'hosted-model') permitted.add('materialColors');
+  if (definition.kind === 'template-room') permitted.add('templateId');
   if (Object.keys(settings).some(key => !permitted.has(key))) throw new Error('Unknown setting for ' + definition.label + '.');
   if (Object.hasOwn(settings, 'materialColors') && (!isObject(settings.materialColors) ||
       Object.entries(settings.materialColors).some(([key,color]) => !modelMaterialId.test(key) || typeof color !== 'string' || !modelMaterialColor.test(color)))) {
@@ -162,11 +183,19 @@ function validateSettings(definition, settings) {
   }
   for (const setting of definition.settingsFields) {
     const value = settings[setting.key];
-    if (setting.type === 'text' && !boundedText(value, setting.maxLength, setting.key === 'text') ||
-      setting.type === 'number' && (!Number.isFinite(value) || value < setting.min || value > setting.max)) {
+    if (setting.type === 'text' && !boundedText(value, setting.maxLength, !!setting.allowEmpty||['text','nameplate'].includes(setting.key)) ||
+      setting.type === 'number' && (!Number.isFinite(value) || value < setting.min || value > setting.max) ||
+      setting.type==='choice'&&!setting.options.includes(value) || setting.type==='colour'&&!modelMaterialColor.test(value??'') ||
+      setting.type==='checkbox'&&typeof value!=='boolean') {
       throw new Error(setting.label + ' is outside the kit limits.');
     }
   }
+  if(definition.kind==='template-room') {
+    roomGeometry(settings);
+    if(settings.templateId!==undefined&&!isPieceId(settings.templateId))throw new Error('Choose a valid Room template.');
+  }
+  if(definition.kind==='stall')stallParameters(settings);
+  validateTemplateSettings(definition.kind,settings);
   if (Object.hasOwn(settings, 'voice') && settings.voice !== 'device speech synthesis') throw new Error('Unknown voice setting.');
   if (Object.hasOwn(KIT_SCHEMAS, definition.kind) && !validItems(definition.kind, settings)) {
     throw new Error(definition.label + ' needs bounded settings and readable alternatives.');
@@ -202,9 +231,14 @@ export function validateBuilderPiece(piece, { placeId } = {}) {
     throw new Error('Invalid kit piece.');
   }
   const { position, yaw, scale } = piece.transform ?? {};
-  if (!Array.isArray(position) || position.length !== 3 ||
+  const anchored=piece.anchor!==undefined;
+  const posture=definition.posture??(['hosted-photo','hosted-page'].includes(piece.kind)?'surface':null);
+  if(anchored&&(!validTemplateAnchor(piece.anchor)||piece.anchor.posture!==posture)) {
+    throw new Error('Choose a valid Floor, Wall or Surface anchor.');
+  }
+  if ((!anchored || piece.transform) && (!Array.isArray(position) || position.length !== 3 ||
     !position.every(isCoordinate) ||
-    !Number.isFinite(yaw) || !Number.isFinite(scale) || scale < definition.limits.minScale || scale > definition.limits.maxScale) {
+    !Number.isFinite(yaw) || !Number.isFinite(scale) || scale < definition.limits.minScale || scale > definition.limits.maxScale)) {
     throw new Error('Placement is outside the kit limits.');
   }
   const ref = piece.ref;
@@ -223,14 +257,14 @@ export function validateBuilderPiece(piece, { placeId } = {}) {
   if (piece.block) validateContent(piece.block.content);
   if (isHostedSourceKind(piece.kind)) {
     const stub = piece.block;
-    if (!ref || !isObject(piece.transform) || Object.keys(piece.transform).length !== 3 || (placeId && ref.placeId !== placeId) || (stub && (
+    if (!ref || (!anchored||piece.transform)&&(!isObject(piece.transform)||Object.keys(piece.transform).length!==3) || (placeId && ref.placeId !== placeId) || (stub && (
       stub.id !== piece.id || stub.title !== definition.label || stub.body !== definition.label ||
       stub.type !== definition.blockType || stub.importance !== 'core' ||
       stub.backing_ref !== null || !Array.isArray(stub.sources) || stub.sources.length !== 0 ||
       Object.values(stub.content).some(({amount, graphicness}) => amount !== 0 || graphicness !== 0) ||
       Object.keys(stub).some(key => !['id','title','body','type','importance','backing_ref','sources','content','recordVersionId'].includes(key)) ||
       (stub.recordVersionId !== undefined && !isPlaceId(stub.recordVersionId))
-    )) || Object.keys(piece).some(key => !['id','kind','ref','transform','settings','behaviors','block'].includes(key))) {
+    )) || Object.keys(piece).some(key => !['id','kind','ref','anchor','transform','settings','behaviors','block'].includes(key))) {
       throw new Error('A hosted placement can only reference its source and keep its transform.');
     }
   }
@@ -244,6 +278,15 @@ export function validateBuilderPiece(piece, { placeId } = {}) {
 export function builderPieceCost(piece) {
   const definition = Object.hasOwn(BUILDER_PIECES, piece?.kind) ? BUILDER_PIECES[piece.kind] : null;
   if (!definition) throw new Error('Unknown kit piece.');
+  if(piece.kind==='template-room') {
+    const {windows}=piece.settings,arches=windows.filter(window=>window.style==='Arched').length;
+    return {...definition.cost,instances:41+8*windows.length,drawCalls:4+2*arches,behaviors:0};
+  }
+  if(piece.kind==='stall') {
+    const {width,awningStripe,shutter}=stallParameters(piece.settings);
+    const panels=awningStripe?Math.max(5,Math.round(width/.35)|1):1;
+    return {...definition.cost,instances:9+2*panels+({Open:0,Half:4,Closed:8}[shutter]),liveTextures:1,behaviors:0};
+  }
   return { ...definition.cost, behaviors: piece.behaviors?.length ?? 0 };
 }
 
@@ -258,8 +301,9 @@ function authoredThing(piece, content, definition) {
   const id = piece.ref?.thingId ?? piece.id;
   const text = settings.text?.trim() || settings.transcript || settings.title;
   const alt = settings.photos?.map(photo => photo.alt).join(' ') || settings.title;
+  const body=piece.kind==='token-link'?{label:settings.title,url:settings.url}:text;
   return {
-    id, type: definition.blockType, title: settings.title, importance: 'core', body: text,
+    id, type: definition.blockType, title: settings.title, importance: 'core', body,
     reps: { text, alt, ...(settings.transcript ? { transcript: settings.transcript } : {}) },
     sources: [], content, backing_ref: null,
     standing: { declarationRef: null, measurementRecordsRef: null, declarationRecordReadingRef: null },

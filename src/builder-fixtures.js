@@ -5,6 +5,9 @@ import {authoredPiecePlacement} from './kit-placement.js';
 import {drawModel} from './world-models.js';
 import {drawHostedModel} from './model-world.js';
 import {readHostedPhotoPreview,sourceStateMessage,uploadedCopyLabel} from './source-media.js';
+import {drawTemplateFixture} from './template-fixtures.js';
+import {drawParametricStall} from './template-room-world.js';
+import {templateFoundation,templateLayout} from './template-draft.js';
 
 const SIGN_BOARD = {width:1.15,height:.66,depth:.16,y:1.1};
 const SIGN_TILE = {width:512,height:320,textWidth:448,textHeight:226};
@@ -105,17 +108,17 @@ export function flushBuilderSigns(world) {
   signs.length=0;
 }
 
-function hostedPhotoFrame(world,room,block,marker,status){
+function hostedPhotoFrame(world,room,block,marker,status,{width=1.44,height=.99,y=1.53,z=.092}={}){
   const panel=document.createElement('canvas');
   panel.width=512;panel.height=352;
   const context=panel.getContext('2d');
   const texture=new THREE.CanvasTexture(panel);
   texture.colorSpace=THREE.SRGBColorSpace;
-  const geometry=new THREE.PlaneGeometry(1.44,.99);
+  const geometry=new THREE.PlaneGeometry(width,height);
   const material=new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide,toneMapped:false});
   const mesh=new THREE.Mesh(geometry,material);
   mesh.name='Hosted photo preview';
-  mesh.position.set(0,1.53,.092);
+  mesh.position.set(0,y,z);
   world.placeMesh(mesh,marker);
   const controller=new AbortController();
   const {signal}=controller;
@@ -165,16 +168,40 @@ function drawHostedFixture(world,room,piece,block,box,marker){
 
 export function drawBuilderFixtures(world,room,roomKey,blocks){
   const parent=world.placement;
+  const template=templateFoundation(room);
+  const state=new Map((room.kitPieces??[]).map(piece=>[piece.id,piece]));
+  const allowed=new Set(room.builderFixtures.filter(piece=>blocks.has(piece.block)).map(piece=>piece.id));
+  const reflow=template&&new Map(templateLayout(room,room.kitPieces??[],{allows:piece=>allowed.has(piece.id)}).placements.map(pose=>[pose.id,pose]));
   for(const piece of room.builderFixtures){
     if(piece.kind==='interior-shell'&&world.builderView?.structures&&world.builderView.roomKey===roomKey)continue;
     const block=blocks.get(piece.block);
     if(!block)continue;
     const hosted=isHostedSourceKind(piece.kind);
     const marker='exhibit:'+roomKey+':'+(hosted&&world.builderView?.editing?piece.id:block.id);
+    const authored=state.get(piece.id),pose=authored?.anchor&&reflow?.get(piece.id);
+    if(authored?.anchor&&!pose)continue;
+    if(pose){
+      const [x,y,z]=pose.position;
+      world.placement={...parent,scale:1,style:null,oriented:true,slot:[x,z],elevation:y,facing:pose.yaw};
+      drawTemplateFixture(world,room,{...piece,settings:authored.settings,size:pose.size,mount:pose.mount},block,marker,{photoFrame:hostedPhotoFrame});
+      world.placement=parent;
+      continue;
+    }
     const model=piece.kind==='hosted-model';
     world.placement=model?hostedModelPlacement(parent,piece):authoredPiecePlacement(parent,piece,block,world.lens);
     const box=(x,y,z,width,height,depth,color,material='stone')=>
       world.box(x,y,z,width,height,depth,color,material,marker);
+    if(piece.kind==='stall'){
+      drawParametricStall(world,piece.settings,{marker,title:block.title});
+      world.placement=parent;
+      continue;
+    }
+    if(piece.kind==='hosted-page' || !hosted){
+      if(drawTemplateFixture(world,room,piece,block,marker,{photoFrame:hostedPhotoFrame})){
+        world.placement=parent;
+        continue;
+      }
+    }
     if(hosted){
       world.placement.style=null;
       if(model)drawHostedModel(world,room,piece,block,marker);

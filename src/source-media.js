@@ -117,8 +117,11 @@ function uploadHTML(block,room){
 }
 
 export function connectedMediaHTML(block,room){
- if(isUploadSource(block.source)&&block.sourceMedia?.kind==='model')return modelMeasurementsHTML(block.sourceMedia.modelMeasurements);
- if(isUploadSource(block.source))return uploadHTML(block,room);
+ if(isUploadSource(block.source)){
+  const filename=block.sourceMedia?.originalFilename;
+  const ledger=filename?'<details class="source-details"><summary>Ledger · original filename</summary><p>'+escapeHTML(filename)+'</p></details>':'';
+  return (block.sourceMedia?.kind==='model'?modelMeasurementsHTML(block.sourceMedia.modelMeasurements):uploadHTML(block,room))+ledger;
+ }
  if(block.sourceMedia?.kind==='procedural-gallery'){
   const title=String(block.body??'Simulated gallery item'),alt=block.reps?.alt??title;
   return '<figure class="source-media"><img loading="lazy" width="720" height="440" src="'+escapeHTML(artURL(block.sourceMedia.scene,title))+'" alt="'+escapeHTML(alt)+'"><figcaption>'+escapeHTML(title)+' · Simulated illustration</figcaption></figure>';

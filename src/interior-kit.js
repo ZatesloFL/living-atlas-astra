@@ -14,6 +14,7 @@ export function defineInterior(spec){
 }
 export function exhibitSpace(room,styleScale=1){
  const h=room.layout.interior;if(!h)return {...room.layout,scale:(room.layout.scale??1)*styleScale};
+ if(h.templateRoom)styleScale=1;
  // Fixture size follows Style. Placements are fixed coordinates inside the hall.
  const bays=new Map(h.bays.map(b=>[b.block,{block:b.block,position:b.position,facing:b.facing}]));
  const authored=(room.layout.components??[]).filter(component=>!bays.has(component.block));

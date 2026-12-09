@@ -7,7 +7,7 @@ import {declaredStandingRules,stewardGrants} from './standing-policy.js';
 import {esc} from './block-renderer.js';
 import {ai} from './ai.js';
 import {SourcesUI} from './sources-ui.js';
-import {GALLERY_PLACE,editableModelMaterials,placedModelSource,recordUploadInventory} from './source-catalog.js';
+import {GALLERY_PLACE,editableModelMaterials,placedModelSource,recordUploadInventory,sourcedRoom} from './source-catalog.js';
 import {uploadClient} from './source-session.js';
 import {proposeUploadScores} from './upload-scores.js';
 import {contentStore,roomEntry} from './content.js';
@@ -19,6 +19,10 @@ import {LOOKS} from './item-style.js';
 import {artURL} from './kit-art.js';
 import {formatRecordDateTime,shortReceipt} from './record-display.js';
 import {bindModelEditing} from './builder-stage.js';
+import {TEMPLATE_WALLS} from './template-anchors.js';
+import {ROOM_PROPORTIONS} from './template-room.js';
+import {TEMPLATE_PRESETS} from './template-presets.js';
+import {templateFoundation,templateSpec} from './template-draft.js';
 
 const panels = [['ask','Ask the Atlas'],['kit','Kit'],['inspect','Inspector'],['outline','Outline'],['audience','Preview the audience'],['sources','Sources']];
 const cameras = [['orbit','Orbit'],['fly','Fly'],['top-down','Top-down']];
@@ -239,6 +243,8 @@ export class BuildUI {
       handles:this.modelTools,
       allowed:id=>this.canMoveModel(id),
       apply:(id,transform)=>this.moveModel(id,transform),
+      canSnap:id=>this.canManipulate(id)&&this.draft.pieces.some(piece=>piece.id===id&&piece.anchor),
+      snap:(id,point)=>this.moveAnchoredPiece(id,point),
     });
     this.statusLine = root.querySelector('.builder-status');
     this.tabs = root.querySelector('.builder-tabs');
@@ -330,6 +336,7 @@ export class BuildUI {
       this.left = this.otherProfile();
       this.track = [];
       this.placementKind = null;
+      this.placementTemplate=null;
       this.status('');
       this.renderStage();
     });
@@ -434,10 +441,14 @@ export class BuildUI {
   }
 
   renderKit() {
-    const group = Object.groupBy(kitEntries(),piece=>piece.category);
+    const inRoom=!!templateFoundation(ROOMS[this.draft.roomKey]);
+    const group = Object.groupBy(kitEntries().filter(piece=>inRoom||!piece.posture),piece=>piece.category);
     const selected = BUILDER_PIECES[this.placementKind];
+    const templates=Object.groupBy(Object.values(TEMPLATE_PRESETS),preset=>preset.posture);
     return `<header class="builder-panel-head"><h3>Kit</h3>${click('Hide panel','hide-panel')}</header>
-      ${selected ? `<div class="builder-actions"><p>Placing ${esc(selected.label)}. Tap the Blueprint to place it.</p>${click('Place at center','place-center')}${click('Cancel placement','cancel-placement')}</div>` : ''}
+      ${selected ? `<div class="builder-actions"><p>Placing ${esc(this.placementTemplate?.title??selected.label)}. Tap the Blueprint to place it.</p>${click('Place at center','place-center')}${click('Cancel placement','cancel-placement')}</div>` : ''}
+      <details class="builder-record"><summary>Room templates and Stall</summary>${Object.entries(templates).map(([posture,presets])=>
+        `<section class="builder-kit-group"><h4>${esc(posture)}</h4><div class="builder-kit-grid">${presets.map(preset=>click(preset.title,'choose-template',preset.id)).join('')}</div></section>`).join('')}</details>
       ${Object.entries(group).map(([category,definitions])=>`<section class="builder-kit-group"><h4>${esc(category)}</h4><div class="builder-kit-grid">
         ${definitions.map(definition=>`<button type="button" class="builder-tile" data-builder-action="choose-kit" data-value="${esc(definition.kind)}" aria-pressed="${this.placementKind===definition.kind}">
           <strong>${esc(definition.label)}</strong><small>${definition.cost.drawCalls} draws · ${definition.cost.instances} instances</small></button>`).join('')}
@@ -451,6 +462,17 @@ export class BuildUI {
       const value = piece.settings?.[field.key];
       if (field.type==='list') return this.renderListSetting(field,value);
       const name = `settings.${field.key}`;
+      if(field.type==='windows')return `<details class="builder-record"><summary>Windows · ${value.length}</summary>${Array.from({length:4},(_,index)=>{
+        const window=value[index],key=name+'.'+index,style=window?.style??'None';
+        return `<fieldset><legend>Opening ${index+1}</legend><div class="builder-fields">
+          <label>Style<select name="${key}.style">${['None','Tall','Wide','Arched','Skylight'].map(item=>option(item,item,item===style)).join('')}</select></label>
+          <label>Wall<select name="${key}.wall">${['back','left','right'].map(item=>option(item,item,item===(window?.wall??'back'))).join('')}</select></label>
+          <label>Along (%)<input type="number" name="${key}.along" min="0" max="100" step="any" value="${100*(window?.along??.5)}"></label>
+          <label>Across roof (%)<input type="number" name="${key}.across" min="0" max="100" step="any" value="${100*(window?.across??.5)}"></label></div></fieldset>`;
+      }).join('')}</details>`;
+      if(field.type==='checkbox')return `<label class="builder-check"><input type="checkbox" name="${name}"${value?' checked':''}>${esc(field.label)}</label>`;
+      if(field.type==='colour')return `<label>${esc(field.label)}<input type="color" name="${name}" value="${esc(value)}"></label>`;
+      if(field.type==='url')return `<label>${esc(field.label)}<input type="url" maxlength="1800" name="${name}" value="${esc(value)}"></label>`;
       if (Array.isArray(field.options)) {
         return `<label>${esc(field.label)}<select name="${esc(name)}">${field.options.map(item=>option(item,item,item===value)).join('')}</select></label>`;
       }
@@ -476,6 +498,11 @@ export class BuildUI {
   }
 
   pieceTitle(piece) {
+    if(isHostedSourceKind(piece?.kind)){
+      const room=ROOMS[this.draft.roomKey];
+      const block=sourcedRoom(room,this.lens).blocks.find(block=>block.id===piece.ref?.thingId);
+      if(block?.title)return block.title;
+    }
     return this.modelSource(piece)?.body ?? title(piece);
   }
 
@@ -496,13 +523,15 @@ export class BuildUI {
     const choices = this.availableBehaviors(piece);
     const editableContent=piece.block&&!isHostedSourceKind(piece.kind);
     const modelSource=this.modelSource(piece);
-    return `<header class="builder-panel-head"><h3>${esc(modelSource?.body??title(piece))}</h3>${click('Hide panel','hide-panel')}</header>
+    const roomCheck=this.draft.roomChecks?.find(check=>check.id===piece.id);
+    return `<header class="builder-panel-head"><h3>${esc(this.pieceTitle(piece))}</h3>${click('Hide panel','hide-panel')}</header>
+      ${roomCheck?.notices.map(notice=>`<p role="status">${esc(notice)}</p>`).join('')??''}
       <form data-builder-form="piece">
-        <fieldset><legend>Placement</legend><div class="builder-fields">
+        ${piece.anchor?this.renderAnchor(piece):`<fieldset><legend>Placement</legend><div class="builder-fields">
           ${positions.map((label,index)=>`<label>${label}<input type="number" inputmode="decimal" name="position.${index}" value="${position[index]}" step="${piece.kind==='hosted-model'?'any':'.5'}" min="-30" max="30" required></label>`).join('')}
           <label>Turn in degrees<input type="number" inputmode="decimal" name="yaw" value="${degrees(yaw)}" step="any" required></label>
           <label>Size<input type="number" inputmode="decimal" name="scale" value="${scale}" min="${definition?.limits?.minScale??.25}" max="${definition?.limits?.maxScale??4}" step="any" required></label>
-        </div></fieldset>
+        </div></fieldset>`}
         ${editableContent ? `<label>Name<input name="title" value="${esc(title(piece))}" maxlength="120" required></label>` : ''}
         ${editableContent ? `<label>Style<select name="preset" aria-label="Style">
           ${option('Use Place style','',!piece.block.style?.preset)}
@@ -524,6 +553,22 @@ export class BuildUI {
       <div class="builder-actions">${piece.kind==='hosted-model'?'':click('Duplicate','duplicate',piece.id)}${click('Remove from draft','remove',piece.id)}</div>`;
   }
 
+  renderAnchor(piece) {
+    const a=piece.anchor;
+    const field=(label,key,value,min='',max='')=>`<label>${label}<input type="number" name="anchor.${key}" value="${value}" min="${min}" max="${max}" step="any" required></label>`;
+    const walls=(current,centre=false)=>`<label>Wall<select name="anchor.wall">${centre?option('From centre','',!current):''}${TEMPLATE_WALLS.map(wall=>option(wall,wall,wall===current)).join('')}</select></label>`;
+    let fields;
+    if(a.posture==='wall')fields=walls(a.wall)+field('Along wall (%)','along',a.along*100,0,100)+field('Height (m)','height',a.height,0,4.2);
+    else if(a.posture==='floor')fields=walls(a.wall,true)+field('Along wall (m)','offset',a.wall?a.offset:0)+
+      field('East from centre (m)','x',a.wall?piece.transform.position[0]:a.offset[0])+field('South from centre (m)','z',a.wall?piece.transform.position[2]:a.offset[1]);
+    else {
+      const hosts=this.draft.pieces.filter(host=>templateSpec(host)?.mount);
+      fields=`<label>Rest on<select name="anchor.host">${hosts.map(host=>option(title(host),host.id,host.id===a.hostId)).join('')}</select></label>`+
+        field('Tier','tier',a.tier??1,1,5)+field('Side offset (m)','x',a.offset?.[0]??0)+field('Depth or height offset (m)','z',a.offset?.[1]??0);
+    }
+    return `<fieldset><legend>${a.posture[0].toUpperCase()+a.posture.slice(1)} anchor</legend><div class="builder-fields">${fields}</div></fieldset>`;
+  }
+
   availableBehaviors(piece) {
     return (BUILDER_PIECES[piece.kind]?.behaviorChoices??[]).filter(rule=>
       !piece.behaviors.some(existing=>existing.when===rule.when&&existing.then===rule.then));
@@ -533,7 +578,12 @@ export class BuildUI {
     const places = this.builder?.list(this.lens) ?? [];
     const history = this.draft ? this.builder.history(this.draft.roomKey,this.lens) : [];
     const pieces = this.draft?.pieces ?? [];
+    const layout=this.draft?.template;
+    const inbox=layout?.overflow??[];
     return `<header class="builder-panel-head"><h3>Outline</h3>${click('Hide panel','hide-panel')}</header>
+      ${layout?.notices.map(notice=>`<p role="status">${esc(notice)}</p>`).join('')??''}
+      ${inbox.length?`<details class="builder-record"><summary>Inbox · ${inbox.length}</summary><ul>${inbox.map(({id})=>
+        `<li>${click(title(pieces.find(piece=>piece.id===id)),'select',id)}</li>`).join('')}</ul></details>`:''}
       <label>Places you can edit<select id="builder-places" aria-label="Places you can edit">
         ${option(places.length?'Choose a Place':'No editable Places', '',!this.draft)}
         ${places.map(place=>option(place.title+(place.dirty?' · Draft':''),place.roomKey,place.roomKey===this.draft?.roomKey)).join('')}
@@ -668,11 +718,18 @@ export class BuildUI {
     return true;
   }
 
-  canMoveModel(id) {
+  canManipulate(id) {
     return !!(id && this.active && !this.busy && !this.previewState && !this.sourcePreview && !this.placing &&
-      this.panel!=='review' && id===this.selectedId && this.draft?.pieces.some(piece=>piece.id===id&&piece.kind==='hosted-model'));
+      this.panel!=='review' && id===this.selectedId && this.draft);
   }
 
+  canMoveModel(id) { return this.canManipulate(id)&&this.draft.pieces.some(piece=>piece.id===id&&piece.kind==='hosted-model'); }
+
+  moveAnchoredPiece(id,point) {
+    if(!this.canManipulate(id))return;
+    const piece=this.draft.pieces.find(candidate=>candidate.id===id&&candidate.anchor);
+    if(piece)this.edit('update',id,{transform:{position:[point.x,piece.transform.position[1],point.z],yaw:piece.transform.yaw}});
+  }
   async moveModel(id,transform) {
     if (!this.canMoveModel(id)) return false;
     return (await this.run(async()=>{
@@ -687,6 +744,7 @@ export class BuildUI {
   chooseKit(kind) {
     if (this.previewState) this.returnToDraft();
     this.placementKind = kind;
+    this.placementTemplate=null;
     this.panel = 'kit';
     this.status('Tap the Blueprint to place '+BUILDER_PIECES[kind].label+'.');
     this.render();
@@ -710,6 +768,7 @@ export class BuildUI {
     this.ignoreKitClick=true;
     requestAnimationFrame(()=>{this.ignoreKitClick=false;});
     this.placementKind=drag.kind;
+    this.placementTemplate=null;
     this.placeAt(position);
   }
 
@@ -719,8 +778,12 @@ export class BuildUI {
     const [x,y,z] = Array.isArray(point) ? (point.length===2 ? [point[0],0,point[1]] : point) : [point?.x,point?.y??0,point?.z];
     if (![x,y,z].every(Number.isFinite)) return false;
     this.run(async()=>{
-      const draft = await this.builder.add(this.draft.roomKey,this.lens,kind,{position:[x,y,z]});
+      const preset=this.placementTemplate;
+      const settings=preset?.room?{...preset.room,title:preset.title,templateId:preset.id}:
+        preset?.settings?{...preset.settings,title:preset.title}:undefined;
+      const draft = await this.builder.add(this.draft.roomKey,this.lens,kind,{position:[x,y,z],settings,label:preset?.title});
       this.placementKind = null;
+      this.placementTemplate=null;
       this.applyDraft(draft);
       this.selectedId = draft.pieces.at(-1)?.id ?? null;
       if (this.selectedId) this.panel = 'inspect';
@@ -779,7 +842,16 @@ export class BuildUI {
       this.chooseKit(value);
       return;
     }
-    if (action==='cancel-placement') {this.placementKind=null;this.status('');this.render();return;}
+    if(action==='choose-template'){
+      const preset=TEMPLATE_PRESETS[value];
+      if(!preset)return;
+      this.chooseKit(preset.kind);
+      this.placementTemplate=preset;
+      this.status('Tap the Blueprint to place '+preset.title+'.');
+      this.render();
+      return;
+    }
+    if (action==='cancel-placement') {this.placementKind=null;this.placementTemplate=null;this.status('');this.render();return;}
     if (action==='place-center') {this.placeAt({x:0,z:0});return;}
     if (action==='select') {this.selectPiece(value);return;}
     if (['undo','redo'].includes(action)) {this.edit(action);return;}
@@ -863,18 +935,31 @@ export class BuildUI {
     const turn=Number(values.get('yaw'));
     const yaw=turn===degrees(piece.transform.yaw)?piece.transform.yaw:radians(turn);
     const transform={position,yaw,scale:Number(values.get('scale'))};
+    const anchor=piece.anchor&&this.readAnchor(piece.anchor,values);
+    const placement=anchor?{anchor}:{transform};
     if (isHostedSourceKind(piece.kind)) {
       const materials=editableModelMaterials(this.modelSource(piece));
       const materialColors=Object.fromEntries(materials.flatMap(({id,color})=>{
         const selected=values.get('material.'+id);
         return selected===null||selected===color?[]:[[id,selected]];
       }));
-      this.edit('update',piece.id,{transform,...(materials.length?{settings:{materialColors}}:{})});
+      this.edit('update',piece.id,{...placement,...(materials.length?{settings:{materialColors}}:{})});
       return;
     }
     const settings={...(piece.settings??{})};
     for (const field of definition?.settingsFields ?? []) {
       const name='settings.'+field.key;
+      if(field.type==='windows'){
+        settings[field.key]=Array.from({length:4},(_,index)=>{
+          const key=name+'.'+index,style=values.get(key+'.style');
+          if(style==='None')return null;
+          const along=Number(values.get(key+'.along'))/100;
+          return style==='Skylight'?{style,wall:'roof',along,across:Number(values.get(key+'.across'))/100}:
+            {style,wall:values.get(key+'.wall'),along};
+        }).filter(Boolean);
+        continue;
+      }
+      if(field.type==='checkbox'){settings[field.key]=values.has(name);continue;}
       if (field.type==='list') {
         settings[field.key]=settings[field.key].map((item,index)=>{
           if(typeof item==='string')return values.get(name+'.'+index);
@@ -888,7 +973,7 @@ export class BuildUI {
       const value=values.get(field.key==='title' && piece.block?'title':name);
       if (value!==null) settings[field.key]=field.type==='number' ? Number(value) : value;
     }
-    const patch={transform,settings};
+    const patch={...placement,settings};
     if (piece.block) patch.block={
       title:String(values.get('title')??''),
       content:Object.fromEntries(DIMENSIONS.map(([key])=>[key,Object.fromEntries(AXES.map(axis=>[axis,Number(values.get('score.'+key+'.'+axis))]))]))
@@ -904,7 +989,19 @@ export class BuildUI {
     this.edit('update',piece.id,patch);
   }
 
+  readAnchor(previous,data) {
+    const take=key=>data.get('anchor.'+key),number=key=>Number(take(key));
+    if(previous.posture==='wall')return {posture:'wall',wall:take('wall'),along:number('along')/100,height:number('height')};
+    if(previous.posture==='floor')return take('wall')?{posture:'floor',wall:take('wall'),offset:number('offset')}:
+      {posture:'floor',offset:[number('x'),number('z')],yaw:previous.yaw??0};
+    return {posture:'surface',hostId:take('host'),tier:number('tier'),offset:[number('x'),number('z')]};
+  }
+
   changed(target) {
+    if(target.name==='settings.proportions'){
+      const size=ROOM_PROPORTIONS[target.value];
+      if(size)for(const [field,value] of Object.entries(size))target.form.elements.namedItem('settings.'+field).value=value;
+    }
     if (target.id==='builder-places') {if(target.value)this.openPlace(target.value);return;}
     if (target.id==='compare-profile') this.right=target.value;
     else if (target.id==='split-compare') this.split=target.checked;
@@ -948,6 +1045,7 @@ export class BuildUI {
     this.previewState={left,right,blocked,message,comparisonMessage,split:this.split&&!comparisonMessage,diff:this.diff&&!comparisonMessage,
       fraction:this.fraction,assessment:{...assessment,checks:audience.checks}};
     this.placementKind=null;
+    this.placementTemplate=null;
     this.status('');
     this.panel=viewScene&&!blocked?null:'audience';
     this.renderStage();

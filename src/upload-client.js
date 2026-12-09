@@ -1,3 +1,6 @@
+import {isModelMime} from './model-intake.js';
+import {prepareModelUpload} from './model-prep.js';
+
 const MAX_ORIGINAL = 16 * 1024 * 1024;
 const MAX_PREVIEW = 512 * 1024;
 const PREVIEW_EDGE = 640;
@@ -30,6 +33,8 @@ const messages = {
   BAD_MODEL: 'The 3D model could not be read as glTF 2.0. Check the export and try again.',
   MODEL_EXTERNAL_RESOURCES: 'Export one GLB with its textures and buffers embedded, or choose a self-contained glTF file.',
   MODEL_UNSUPPORTED_EXTENSION: 'This model needs a glTF extension the Atlas cannot load. Try a core glTF 2.0 export with embedded textures.',
+  MODEL_TEXTURE_MEMORY: 'These textures need too much memory to open safely. Export smaller textures and try again.',
+  MODEL_GEOMETRY_MEMORY: 'This geometry needs too much memory to open safely. Reduce the model geometry and export again.',
   BAD_REQUEST: 'The upload details are invalid. Review the file and try again.',
   NOT_FOUND: 'This upload is unavailable.',
   UPLOAD_NOT_FOUND: 'This upload is unavailable.',
@@ -78,6 +83,15 @@ export async function imagePreview(file) {
   }
 }
 
+async function prepareModel(file, type, signal) {
+  try {
+    return await prepareModelUpload(file, type, {signal});
+  } catch (error) {
+    signal?.throwIfAborted();
+    throw Object.assign(new Error(error?.message || 'The Atlas could not prepare this model.', {cause:error}), {code:'MODEL_PREPARATION_FAILED'});
+  }
+}
+
 export class UploadClient {
   constructor({endpoint, getHolder, fetch: fetchImpl = (...args) => globalThis.fetch(...args), preview = imagePreview, enabled = () => true} = {}) {
     this.endpoint = endpoint?.replace(/\/+$/, '');
@@ -117,19 +131,34 @@ export class UploadClient {
   }
 
   async upload({placeId, file, id = crypto.randomUUID()}, {signal} = {}) {
-    const type = directUploadType(file);
+    let type = directUploadType(file);
     if (!type) throw new Error('Choose a photo, text, audio, GLB or self-contained glTF file. Add video by link.');
-    if (!Number.isSafeInteger(file.size) || file.size < 1 || file.size > MAX_ORIGINAL) {
+    const model = isModelMime(type);
+    if (!Number.isSafeInteger(file.size) || file.size < 1 || (!model && file.size > MAX_ORIGINAL)) {
       throw new Error('Choose a non-empty file of ' + uploadLimitLabel + ' or less.');
     }
+    signal?.throwIfAborted();
+    const preparation = model ? await prepareModel(file, type, signal) : null;
+    const stored = preparation?.file ?? file;
+    type = preparation?.contentType ?? type;
+    if (preparation && (stored.size < 1 || stored.size > MAX_ORIGINAL)) {
+      throw Object.assign(new Error('The prepared model exceeds the 16 MiB upload limit.'), {code:'MODEL_PREPARATION_FAILED'});
+    }
+    const preparedSha256 = preparation && [...new Uint8Array(await crypto.subtle.digest('SHA-256', await stored.arrayBuffer()))]
+      .map(byte=>byte.toString(16).padStart(2,'0')).join('');
     const preview = type.startsWith('image/') ? await this.preview(file) : null;
     if (type.startsWith('image/') && (!preview || preview.type !== 'image/jpeg' || !preview.size || preview.size > MAX_PREVIEW)) {
       throw new Error('The photo preview exceeds the supported size.');
     }
-    const metadata = {id, placeId, filename: file.name, originalBytes: file.size, previewBytes: preview?.size ?? 0};
-    return this.request('upload', new Blob(preview ? [file, preview] : [file], {type}), {
+    const metadata = {id, placeId, filename: file.name, originalBytes: stored.size, previewBytes: preview?.size ?? 0};
+    signal?.throwIfAborted();
+    const response = await this.request('upload', new Blob(preview ? [stored, preview] : [stored], {type}), {
       signal, contentType: type, headers: {'X-Atlas-Upload': encodeURIComponent(JSON.stringify(metadata))},
     });
+    if (!preparation || response?.item?.id !== id || response.item.placeId !== placeId || response.item.contentType !== type ||
+        response.item.sha256 !== preparedSha256 || response.item.originalBytes !== stored.size) return response;
+    const {before, changes, notes} = preparation;
+    return {...response, modelPreparation:{before, changes, notes, sha256:preparedSha256}};
   }
 
   publish(id, scores, {proposalReceiptId,...options} = {}) {

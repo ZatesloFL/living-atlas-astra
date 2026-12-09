@@ -3,17 +3,19 @@ import {shortReceipt} from './record-display.js';
 import {AREA_LABELS, atlasIntent} from './atlas-intents.js';
 import {connectionPlanFingerprint} from './connected-sources.js';
 import {SourceConversation, SOURCE_GRANT_COMMAND, sourceAssessmentEdge} from './source-conversation.js';
-import {uploadLimitLabel} from './upload-client.js';
+import {directUploadType, uploadLimitLabel} from './upload-client.js';
 import {PHOTO_DESCRIPTION_LIMIT, uploadScoreBasis} from './upload-scores.js';
 import {isModelMime} from './model-intake.js';
-import {MODEL_DECLARATION,modelMeasurementsHTML} from './model-source-view.js';
+import {MODEL_DECLARATION} from './model-source-view.js';
+import {suggestFileTitle} from './template-pieces.js';
 
 const entities = {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'};
 const esc = value => String(value ?? '').replace(/[&<>"']/g, character => entities[character]);
 const short = input => input.trim().replace(/[.!?]+$/, '').trim();
 const normalize = input => short(input).toLowerCase();
 const commandText = input => short(input).replace(/^(?:(?:can|could|would) you |please )+/i, '');
-const capabilities = 'I can review a photo, short WAV with speech, text file or 3D model, connect a simulated Drive or gallery, and place a photo, model or video in your draft.';
+const uploadTitle = item => item.title || suggestFileTitle(item.filename);
+const capabilities = 'I can review a photo, short WAV with speech, text file or 3D model, connect a simulated Drive or gallery, and place a photo, page, model or video in your draft.';
 const locationPattern = /\s+(?:on|to|at|near|in|by)\s+(?:the\s+)?(left|right|front|back|cent(?:er|re)|middle|entrance|window)$/i;
 const positions = {left:[-2,0,0], right:[2,0,0], front:[0,0,2], back:[0,0,-2], center:[0,0,0], entrance:[0,0,2]};
 const numberWords = ['zero','one','two','three'];
@@ -163,7 +165,7 @@ export class SourceConversationUI {
         ${proposal ? `<div class="source-chat-proposal" data-source-chat-proposal="${proposal.kind}"><h3>Proposal for ${esc(this.host.context.room.title)}</h3>${boundary?.ask?`<p>${esc(boundary.reason)}</p>`:''}${details}<p>Say <strong>yes</strong> to confirm or <strong>no</strong> to dismiss.</p></div>` : ''}
         ${!grant&&transfer ? `<div class="source-chat-proposal" data-source-chat-proposal="transfer"><h3>${transfer.approved?'Retry the upload?':'Upload to Atlas storage?'}</h3><p>${esc(transferStatus(transfer))}</p>
           <p>${transfer.approved?'Say “retry upload” to continue, or tell me to drop it.':'It will use your storage allotment and stay unpublished. Say “yes” to upload, or tell me to drop it.'}</p></div>` : ''}
-        ${!grant&&this.pendingAssessment ? `<div class="source-chat-proposal" data-source-chat-proposal="assessment"><h3>Review ${esc(this.pendingAssessment.item.filename)}?</h3><p>${esc(this.pendingAssessment.reason)}</p><p>Say <strong>yes</strong> to start or <strong>no</strong> to dismiss.</p></div>` : ''}
+        ${!grant&&this.pendingAssessment ? `<div class="source-chat-proposal" data-source-chat-proposal="assessment"><h3>Review ${esc(uploadTitle(this.pendingAssessment.item))}?</h3><p>${esc(this.pendingAssessment.reason)}</p><p>Say <strong>yes</strong> to start or <strong>no</strong> to dismiss.</p></div>` : ''}
       </div>
       <form data-source-chat class="source-composer">
         <label class="source-composer-label" for="source-chat-text">Message the Atlas</label>
@@ -181,8 +183,8 @@ export class SourceConversationUI {
     if (!review) return '<p>This proposal has expired. Dismiss it and ask for a fresh review.</p>';
     const image = review.basis === 'image';
     const live = image || review.basis === 'audio-transcript';
-    return `<div class="source-preview-data"><p><strong>${esc(item.filename)}</strong></p><p>${esc(review.provenance)}</p>
-      ${review.basis===MODEL_DECLARATION ? modelMeasurementsHTML(item.modelMeasurements) : ''}
+    return `<div class="source-preview-data"><p><strong>${esc(uploadTitle(item))}</strong></p><p>${esc(review.provenance)}</p>
+      ${review.basis===MODEL_DECLARATION ? this.host.renderModelMeasurements(item) : ''}
       ${live ? `<p><strong>${image?'What the Atlas saw':'What the Atlas heard'}</strong> ${esc(review.observation)}</p>` : ''}
       ${review.descriptionDisagrees ? `<p class="source-error"><strong>${image?'Image':'Speech'} and description disagree.</strong></p>` : ''}
       <ul class="source-score-lines">${DIMENSIONS.map(([key,label])=>`<li>${label} · ${AXES.map(axis=>`${axis} <strong data-proposed-dial="${key}.${axis}">${esc(proposal.data.scores[key][axis])}</strong>`).join(' · ')}</li>`).join('')}</ul>
@@ -201,13 +203,20 @@ export class SourceConversationUI {
     const host = this.host;
     const {file,id} = this.pendingTransfer;
     if (!this.pendingTransfer.approved) throw new Error('Confirm before uploading to Atlas storage.');
-    const item = host.updateHostedItem(await host.uploads.upload({file,id,placeId:host.context.placeId}));
+    if (isModelMime(directUploadType(file))) host.status?.('Preparing the model for phone viewing…');
+    let item;
+    try {
+      item = host.updateHostedItem(await host.uploads.upload({file,id,placeId:host.context.placeId}));
+    } catch (error) {
+      if (error?.code === 'MODEL_PREPARATION_FAILED') this.pendingTransfer = null;
+      throw error;
+    }
     this.pendingTransfer = null;
     if (item.state !== 'uploaded') {
-      this.respond(`${item.filename} was received. Its current state is available in the source inspector.`);
+      this.respond(`${uploadTitle(item)} was received. Its current state is available in the source inspector.`);
       return;
     }
-    this.messages.push({text:`Attached ${item.filename}`, owner:true});
+    this.messages.push({text:`Attached ${uploadTitle(item)}`, owner:true});
     await this.startReview(item,file);
   }
 
@@ -222,8 +231,8 @@ export class SourceConversationUI {
     this.attachment = {item,file:basis==='text'?file:null};
     if (basis === 'text') return this.requestReview('');
     this.respond(basis === 'image'
-      ? `Describe what is in ${item.filename}, or say “skip.” Photos can be up to 7 MiB and 8,000 pixels per side.`
-      : `Describe what can be heard in ${item.filename}, or say “skip.” Audio review supports PCM WAV up to 30 seconds.`);
+      ? `Describe what is in ${uploadTitle(item)}, or say “skip.” Photos can be up to 7 MiB and 8,000 pixels per side.`
+      : `Describe what can be heard in ${uploadTitle(item)}, or say “skip.” Audio review supports PCM WAV up to 30 seconds.`);
   }
 
   async requestReview(description) {
@@ -247,8 +256,8 @@ export class SourceConversationUI {
       ...(review.proposalReceiptId ? {assessmentReceiptId:review.proposalReceiptId} : {}),
       ...(review.transcriptionReceiptId ? {transcriptionReceiptId:review.transcriptionReceiptId} : {}),
     }, 'Confirm the upload’s declaration and publish its copy');
-    this.respond(review.basis===MODEL_DECLARATION ? `Here are the measurements for ${item.filename} and the dials for your declaration. Confirming will publish this copy to ${host.context.room.title}.` :
-      `Here is my proposed declaration for ${item.filename}. Confirming will publish this copy to ${host.context.room.title}.`);
+    this.respond(review.basis===MODEL_DECLARATION ? `Here are the measurements for ${uploadTitle(item)} and the dials for your declaration. Confirming will publish this copy to ${host.context.room.title}.` :
+      `Here is my proposed declaration for ${uploadTitle(item)}. Confirming will publish this copy to ${host.context.room.title}.`);
   }
 
   async ask(input) {
@@ -306,7 +315,7 @@ export class SourceConversationUI {
     if (this.attachment) return this.requestReview(words === 'skip' ? '' : value);
     if (/^connect\b/.test(words) || /^attach\b.*\b(?:drive|gallery)\b/.test(words)) return this.connect(words);
     if (/^(attach|upload)\b/.test(words)) {
-      this.respond(this.host.uploadAvailable ? `Choose a photo, text, audio, GLB or self-contained glTF file up to ${uploadLimitLabel}. I’ll ask before storing it. Videos use YouTube or Vimeo links.` : 'Hosted uploads are unavailable in this session.');
+      this.respond(this.host.uploadAvailable ? `Choose a photo, text, audio, GLB or self-contained glTF file. I’ll ask before storing it. The stored copy can be up to ${uploadLimitLabel}. Videos use YouTube or Vimeo links.` : 'Hosted uploads are unavailable in this session.');
       if (this.host.uploadAvailable) this.host.fileInput.click();
       return;
     }
@@ -315,8 +324,8 @@ export class SourceConversationUI {
     if (/^(review|score)\s+/.test(words)) {
       await this.conversation.requireScope();
       const target = words.replace(/^(review|score)\s+/, '');
-      const match = this.find(this.host.hostedItems.filter(item=>item.state==='uploaded').map(item=>({...item,title:item.filename,
-        media:isModelMime(item.contentType)?'model':item.contentType.startsWith('image/')?'photo':'upload'})),target);
+      const match = this.find(this.host.hostedItems.filter(item=>item.state==='uploaded').map(item=>({...item,title:uploadTitle(item),
+        media:isModelMime(item.contentType)?'model':item.contentType.startsWith('image/')?'photo':item.contentType==='text/plain'?'page':'upload'})),target);
       if (match) return this.startReview(match);
       return;
     }
@@ -367,11 +376,11 @@ export class SourceConversationUI {
 
   find(items, target) {
     const term = normalize(target).replace(/^(?:the|my)\s+/, '').replace(/^['“"]|['”"]$/g,'');
-    const exact = items.filter(item=>normalize(item.title)===term);
-    const generic = ['photo','model','upload','video','file'].includes(term);
+    const exact = items.filter(item=>normalize(item.title)===term || (item.filename && normalize(item.filename)===term));
+    const generic = ['photo','page','model','upload','video','file'].includes(term);
     const matches = exact.length ? exact : items.filter(item => generic ? (term === 'file' || item.media === term || term === 'upload' && item.media !== 'video') : item.title.toLowerCase().includes(term));
     if (matches.length === 1) return matches[0];
-    this.respond(matches.length > 1 ? `Which item did you mean? ${matches.slice(0,6).map(item=>item.title).join(', ')}.` : 'I couldn’t find that item in this Place. Use the exact filename or video title.');
+    this.respond(matches.length > 1 ? `Which item did you mean? ${matches.slice(0,6).map(item=>item.title).join(', ')}.` : 'I couldn’t find that item in this Place. Try its title.');
     return null;
   }
 
@@ -381,8 +390,10 @@ export class SourceConversationUI {
     const phrase = short(input).replace(/^(?:place|hang|put|add)\s+/i,'');
     const suffix = phrase.match(locationPattern);
     const target = suffix ? phrase.slice(0,suffix.index) : phrase.replace(/\s+in (?:the|this|my) (?:draft|room|place)$/i,'');
-    const uploads = host.hostedItems.filter(item=>item.state==='published' && (item.contentType.startsWith('image/') || isModelMime(item.contentType))).map(item=>({
-      title:item.filename,media:isModelMime(item.contentType)?'model':'photo',reference:{kind:'upload',sourceId:item.sourceId,itemId:item.id}
+    const uploads = host.hostedItems.filter(item=>item.state==='published' &&
+      (item.contentType.startsWith('image/') || isModelMime(item.contentType) || item.contentType==='text/plain')).map(item=>({
+      title:uploadTitle(item),filename:item.filename,media:isModelMime(item.contentType)?'model':item.contentType==='text/plain'?'page':'photo',
+      reference:{kind:'upload',sourceId:item.sourceId,itemId:item.id}
     }));
     const videos = host.sources.list(host.context.placeId,host.actor).filter(source=>source.kind==='public-api').flatMap(source=>
       (host.sources.view(source.id,host.actor)?.items ?? []).filter(item=>item.kind==='video' && item.available && !item.excluded).map(item=>({
@@ -488,9 +499,10 @@ export class SourceConversationUI {
     const {result,confirmationReceipt,receipt} = confirmed;
     this.visual = null;
     const applied = result?.receipt?.id ?? result?.receiptId;
-    const outcome = result?.item ? `Declaration confirmed. ${result.item.filename} is published to this Place.` :
+    const outcome = result?.item ? `Declaration confirmed. ${uploadTitle(result.item)} is published to this Place.` :
       result?.source ? `${result.source.label} is attached and its mapping is approved.` :
       placement?.model ? `Placed ${placement.title} ${placement.nearest?'on the nearest open ground':'where you asked'} in your draft.` :
+      placement ? `Placed ${placement.title} in your draft.` :
       result?.receipt ? 'Draft published.' : 'Source placed in your draft.';
     return {text:`${outcome} Receipt ${shortReceipt(applied??receipt)}.`,
       receipts:[['Confirmation Receipt',confirmationReceipt],['Atlas Receipt',receipt],...(applied?[['Applied Receipt',applied]]:[])]};
