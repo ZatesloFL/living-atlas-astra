@@ -1,0 +1,72 @@
+{
+  "deployment": {
+    "name": "atlas-sources",
+    "version": 5,
+    "status": "ACTIVE",
+    "time": "2026-12-09T19:15:00.519Z",
+    "bundleSha256": "80361c9a595aa465e87984bd63ab3e890a9d54b405ce6e5e2a664bc90e324805"
+  },
+  "uploadReceipts": [
+    {
+      "id": "7f405a9e-8ce2-48b1-b751-0f36bac6816d",
+      "action": "snapshot",
+      "time": "2026-12-09 19:17:46.144772+00",
+      "original_bytes": 3688,
+      "preview_bytes": 0,
+      "content_sha256": "28e787a0a10c222664cc7f4a865a7543dbd8e9b793d0455984e79f87063af6ee",
+      "sensory": null
+    },
+    {
+      "id": "6615208e-13c6-4122-9968-1edc88f2d4f7",
+      "action": "declared",
+      "time": "2026-12-09 19:17:48.554663+00",
+      "original_bytes": 3688,
+      "preview_bytes": 0,
+      "content_sha256": "28e787a0a10c222664cc7f4a865a7543dbd8e9b793d0455984e79f87063af6ee",
+      "sensory": {
+        "amount": 1,
+        "graphicness": 0
+      }
+    },
+    {
+      "id": "2d0c2787-9f82-4634-a436-592437cb5087",
+      "action": "deleted",
+      "time": "2026-12-09 19:18:20.857307+00",
+      "original_bytes": 3688,
+      "preview_bytes": 0,
+      "content_sha256": "28e787a0a10c222664cc7f4a865a7543dbd8e9b793d0455984e79f87063af6ee",
+      "sensory": null
+    }
+  ],
+  "storage": {
+    "id": "6f47fc7f-3097-4efc-9028-eeaf214de333",
+    "state": "deleted",
+    "model_measurements": {
+      "textures": [
+        {
+          "bytes": 191,
+          "width": 64,
+          "height": 64,
+          "mimeType": "image/png"
+        }
+      ],
+      "fileBytes": 3688,
+      "meshCount": 2,
+      "textureCount": 1,
+      "materialCount": 2,
+      "meshInstances": 2,
+      "meshNodeCount": 2,
+      "triangleCount": 24,
+      "editableMaterials": [
+        {
+          "id": "0",
+          "name": "Base enamel",
+          "color": "#598b93"
+        }
+      ]
+    },
+    "served_bytes": 36880,
+    "default_allotment_bytes": 1000000000,
+    "no_stored_object": true
+  }
+}

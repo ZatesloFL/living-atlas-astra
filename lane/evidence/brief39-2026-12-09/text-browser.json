@@ -1,0 +1,65 @@
+{
+  "scope": "Drive room",
+  "assets": "checkout",
+  "grant": "d2c9d719-7d83-4b29-9c42-fd3562f53ab8",
+  "pairs": [
+    {
+      "area": "build",
+      "action": "place-piece",
+      "proposal": "0342ee875cb9b903b7873c23980509d6b2403054899d07e201c418a2523e58f5",
+      "confirmation": "d4accb4ce464fb110d14f79cddfe54bfc6cb7ab6b79c744deeaebbb7b124971f",
+      "outcome": "3cf22211f8d58112c1793cde7bc84c9d09086e61c4e39cac16ef8f80da4353a3",
+      "applied": null
+    },
+    {
+      "area": "sources",
+      "action": "declare-upload",
+      "proposal": "5033a3f29038f20c32cc8115661ca12ca9475abc39ba836c05100d6489eeb01a",
+      "confirmation": "068cc2cbc0675ad71d2b2fae29803ab9c31f3f2d2c6364e6f5630dbf54846d41",
+      "outcome": "af47212ac3da695d901a68abe549c1e69e36eea72c448dca90c906fd9018100d",
+      "applied": "10000000-0000-4000-8000-000000000003"
+    },
+    {
+      "area": "sources",
+      "action": "connect-and-map",
+      "proposal": "43e079f619af7a1c2e92bfd6451cea90598a8f8392c04b65df3ee079f693e66e",
+      "confirmation": "8ca687d95d3ce1cd620c975e87ce868213f3a171f83d2c367eb609329fc41346",
+      "outcome": "1e2a09b747f5ec0c80aefa3c16f9df75eb3a4eed41cdda8a91e7b595d30204af",
+      "applied": "source:84c6449af13e0461a3287fa45438555b74fa0a2db730b8065cce154803113415"
+    },
+    {
+      "area": "sources",
+      "action": "place-source",
+      "proposal": "c82e53f938fc6387f05ded6aa2fca90083e1b0c598e22595ddf4aef5a87464ae",
+      "confirmation": "11bf3bde0c777a59df2310241094a8af7826f1c1e4661da79b91c2c42473f3bb",
+      "outcome": "9d5dcf26015b141e2ae73a06133ee2d1ffc2cb3b1c3d06f673aa7a567219f45c",
+      "applied": null
+    },
+    {
+      "area": "sources",
+      "action": "publish-draft",
+      "proposal": "0bf25f3c01d6d7529bb4ae2e50c139e9e5a7447c39a2392a8f7b0cdda553a4a0",
+      "confirmation": "0276102e05b46a66da60ff807240d1ff64d05031062e7dc44c0562d6c4067891",
+      "outcome": "f519d07825f76bacdb3284698ef28a9b639a84f4c548dc397682a91d223915fc",
+      "applied": "builder:07520aff43f392775c08771d7651269cc3bb8861057fa2fc03a1433aa09c6725"
+    }
+  ],
+  "syntheticDeclaration": "10000000-0000-4000-8000-000000000003",
+  "paidCalls": 0,
+  "checks": [
+    "the disclosed starter grant lets the first private Build request apply in words",
+    "declare by conversation: the Atlas showed all paired dials, the owner edited a dial, and confirmation committed once",
+    "connect and map by conversation: two mock Drive alcoves previewed and projected after owner confirmation",
+    "the named source placement and private publication apply on their spoken requests",
+    "named text Page staged, projected after publication, and read original only on request",
+    "inspectors match the confirmed declaration, source mapping, and placement",
+    "one shared standing grant survives panel reopen and reload, and partial revocation blocks its pending Sources proposal"
+  ],
+  "textIntake": {
+    "filename": "intake_form-draft.txt",
+    "displayTitle": "Intake Form \u2014 Draft",
+    "originalReadsBeforeOpening": 0,
+    "originalReadsOnRequest": 1,
+    "gateway": "intercepted"
+  }
+}

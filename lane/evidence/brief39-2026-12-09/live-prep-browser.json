@@ -1,0 +1,300 @@
+{
+  "served": true,
+  "live": true,
+  "assetBytes": 3624,
+  "calls": [
+    {
+      "gateway": "ai-proxy",
+      "action": "session",
+      "status": 200
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "list",
+      "status": 200
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "upload",
+      "sentBytes": 3688,
+      "sentSha256": "28e787a0a10c222664cc7f4a865a7543dbd8e9b793d0455984e79f87063af6ee",
+      "status": 200,
+      "record": {
+        "id": "6f47fc7f-3097-4efc-9028-eeaf214de333",
+        "state": "uploaded",
+        "sha256": "28e787a0a10c222664cc7f4a865a7543dbd8e9b793d0455984e79f87063af6ee",
+        "snapshotReceiptId": "7f405a9e-8ce2-48b1-b751-0f36bac6816d",
+        "declarationReceiptId": null,
+        "modelMeasurements": {
+          "textures": [
+            {
+              "bytes": 191,
+              "width": 64,
+              "height": 64,
+              "mimeType": "image/png"
+            }
+          ],
+          "fileBytes": 3688,
+          "meshCount": 2,
+          "textureCount": 1,
+          "materialCount": 2,
+          "meshInstances": 2,
+          "meshNodeCount": 2,
+          "triangleCount": 24,
+          "editableMaterials": [
+            {
+              "id": "0",
+              "name": "Base enamel",
+              "color": "#598b93"
+            }
+          ]
+        },
+        "usage": {
+          "usedBytes": 3688,
+          "reservedBytes": 0,
+          "allotmentBytes": 1000000000
+        }
+      }
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "publish",
+      "status": 200,
+      "record": {
+        "id": "6f47fc7f-3097-4efc-9028-eeaf214de333",
+        "state": "published",
+        "sha256": "28e787a0a10c222664cc7f4a865a7543dbd8e9b793d0455984e79f87063af6ee",
+        "snapshotReceiptId": "7f405a9e-8ce2-48b1-b751-0f36bac6816d",
+        "declarationReceiptId": "6615208e-13c6-4122-9968-1edc88f2d4f7",
+        "modelMeasurements": {
+          "textures": [
+            {
+              "bytes": 191,
+              "width": 64,
+              "height": 64,
+              "mimeType": "image/png"
+            }
+          ],
+          "fileBytes": 3688,
+          "meshCount": 2,
+          "textureCount": 1,
+          "materialCount": 2,
+          "meshInstances": 2,
+          "meshNodeCount": 2,
+          "triangleCount": 24,
+          "editableMaterials": [
+            {
+              "id": "0",
+              "name": "Base enamel",
+              "color": "#598b93"
+            }
+          ]
+        },
+        "usage": {
+          "usedBytes": 3688,
+          "reservedBytes": 0,
+          "allotmentBytes": 1000000000
+        }
+      }
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media",
+      "status": 200
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media",
+      "status": 200
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media",
+      "status": 200
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media",
+      "status": 200
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media",
+      "status": 200
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media",
+      "status": 200
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media",
+      "status": 200
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media",
+      "status": 409,
+      "code": "TRANSFER_PENDING"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media",
+      "status": 200
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media",
+      "status": 200
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "list",
+      "status": 200
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "delete",
+      "status": 200,
+      "record": {
+        "id": "6f47fc7f-3097-4efc-9028-eeaf214de333",
+        "state": "deleted",
+        "sha256": "28e787a0a10c222664cc7f4a865a7543dbd8e9b793d0455984e79f87063af6ee",
+        "snapshotReceiptId": "7f405a9e-8ce2-48b1-b751-0f36bac6816d",
+        "declarationReceiptId": "6615208e-13c6-4122-9968-1edc88f2d4f7",
+        "modelMeasurements": {
+          "textures": [
+            {
+              "bytes": 191,
+              "width": 64,
+              "height": 64,
+              "mimeType": "image/png"
+            }
+          ],
+          "fileBytes": 3688,
+          "meshCount": 2,
+          "textureCount": 1,
+          "materialCount": 2,
+          "meshInstances": 2,
+          "meshNodeCount": 2,
+          "triangleCount": 24,
+          "editableMaterials": [
+            {
+              "id": "0",
+              "name": "Base enamel",
+              "color": "#598b93"
+            }
+          ]
+        },
+        "usage": {
+          "usedBytes": 0,
+          "reservedBytes": 0,
+          "allotmentBytes": 1000000000
+        }
+      }
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "list",
+      "status": 200
+    }
+  ],
+  "errors": [],
+  "preparation": "Before · Measured on this device\n\n3.62 kB · 24 triangles · 1 texture\n\nAfter · Stored copy, measured by the Atlas\n\n3.69 kB · 24 triangles · 1 texture\n\n2 mesh nodes with separate parts · 2 mesh definitions\n\nTexture sizes\nWhat changed\nMoved the placement point to the centre of the model’s floor.",
+  "intake": "3.69 kB · 24 triangles · 1 texture\n\n2 mesh nodes with separate parts · 2 mesh definitions\n\nTexture sizes\n64 × 64 px · 191 B encoded",
+  "draft": {
+    "position": [
+      -1.9,
+      0,
+      0
+    ],
+    "yaw": 0.6981317007977318,
+    "scale": 1.5
+  },
+  "color": {
+    "0": "#df8151"
+  },
+  "publication": "Published · Receipt 609ec8b6",
+  "card": "In Synthetic model exhibit’s space · this card and its readings belong to this Thing.\n\n3.69 kB · 24 triangles · 1 texture\n\n2 mesh nodes with separate parts · 2 mesh definitions\n\nTexture sizes\n64 × 64 px · 191 B encoded\nLedger · original filename\n\nSource: Atlas Storage · uploaded copy, as of Dec 9, 2026 · Rights: Owner-supplied copy · owner access\n\nDeclared · Steward · Audience · this Thing\nSee it up closeContaining Place infoBack to the walk",
+  "view": {
+    "room": "home/5fb3eb54-f510-4845-a5e3-5611f9b49df8",
+    "position": [
+      -4.29834101536194,
+      1.88,
+      2.123298495720161
+    ],
+    "direction": [
+      -0.6214528481229724,
+      -0.25550019869682544,
+      -0.7406186643784565
+    ],
+    "bounds": [
+      -7.442776804170185,
+      0,
+      -1.2999158184584398,
+      -4.717223195829815,
+      2.2949999570846558,
+      1.2999158184584398
+    ],
+    "materials": [
+      {
+        "name": "Base enamel",
+        "color": "df8151",
+        "textured": false
+      },
+      {
+        "name": "Printed tile",
+        "color": "ffffff",
+        "textured": true
+      }
+    ]
+  },
+  "snapshot": {
+    "sourceId": "upload-6f47fc7f-3097-4efc-9028-eeaf214de333",
+    "itemId": "6f47fc7f-3097-4efc-9028-eeaf214de333",
+    "placeId": "home/5fb3eb54-f510-4845-a5e3-5611f9b49df8",
+    "kind": "upload",
+    "label": "Atlas Storage",
+    "url": null,
+    "owner": "5fb3eb54-f510-4845-a5e3-5611f9b49df8",
+    "visibility": "private",
+    "rights": "Owner-supplied copy · owner access",
+    "syncMode": "snapshot",
+    "mode": "snapshot",
+    "uploadedAt": "2026-12-09T19:17:46.144Z",
+    "syncedAt": "2026-12-09T19:17:46.144Z",
+    "status": "ready",
+    "sha256": "28e787a0a10c222664cc7f4a865a7543dbd8e9b793d0455984e79f87063af6ee",
+    "snapshotReceiptRef": "7f405a9e-8ce2-48b1-b751-0f36bac6816d"
+  },
+  "receipts": [
+    {
+      "action": "declare-upload",
+      "proposed": "c1fff38da785731c9fe1308208e8c00549df10c815fb3583f71dfa6da288a1f9",
+      "confirmed": "7df4e00bfca117a32407d440298c25a1462ee302132f0447f802376c22863615",
+      "applied": "b86c1ddf912a1f7dbc6dbbd39a292c51183d04ec554341b7058ab1c96e89eb12",
+      "domainReceipt": "6615208e-13c6-4122-9968-1edc88f2d4f7"
+    },
+    {
+      "action": "place-source",
+      "proposed": "f4258c4b16d15b9930b59fbca8d0065b8f4eaa30f3923f213f1878b8543c7a62",
+      "confirmed": "c0331e5683c089e1a2edd25a7583f601dd3f77f8f620b56deb5f20a8b7d10108",
+      "applied": "95aae490ebd4e12481105b28093dae599ea8ae01e35651bcb2dc1ab515f0dae8",
+      "domainReceipt": null
+    }
+  ],
+  "removed": true,
+  "build": "dee40e05ecbda816db98a2caee0fdf25ac1b230e",
+  "result": "pass"
+}

@@ -1,0 +1,29 @@
+{
+  "room": {
+    "stage": "Hearth",
+    "batches": 1,
+    "standalone": [
+      "Room window arch",
+      "Room window arch"
+    ],
+    "colliders": 5,
+    "calls": 3,
+    "triangles": 732,
+    "landing": {
+      "minX": -0.775,
+      "maxX": 0.775,
+      "minZ": 0.75,
+      "maxZ": 2.25
+    }
+  },
+  "stall": {
+    "stage": "Daylight",
+    "batches": 2,
+    "standalone": [
+      "Stall signboard"
+    ],
+    "colliders": 1,
+    "calls": 3,
+    "triangles": 422
+  }
+}

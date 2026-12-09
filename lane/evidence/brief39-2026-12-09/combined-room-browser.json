@@ -1,0 +1,355 @@
+{
+  "mode": "local Chromium, checkout assets, offline synthetic owner",
+  "viewport": {
+    "width": 393,
+    "height": 852
+  },
+  "blockedRequests": [],
+  "errors": [],
+  "roomPublication": "c1460962f5751bca3224a6e679490ff3b69cc8e8d60ed452f01063fe42019572",
+  "firstEntry": {
+    "room": "home/2a02af58-578a-4b8a-956e-0262e6f64030/room-kit-2567fafa-581c-47c0-804d-eb53aab14569",
+    "scene": "hall:template-home-s2a02af58-d578a-d4b8a-d956e-d0262e6f64030-sroom-dkit-d2567fafa-d581c-d47c0-d804d-deb53aab14569",
+    "position": [
+      0,
+      1.88,
+      1.05
+    ],
+    "receipt": {
+      "hash": "11ee435d91311b0ee3dc22c026259cababbbda4c1541b94152e04b9dec33ce01",
+      "diff": {
+        "scope": "enter",
+        "grant": "owner",
+        "approvedBy": "2a02af58-578a-4b8a-956e-0262e6f64030",
+        "name": "Synthetic Reading Room owner",
+        "agent": false,
+        "via": "fast travel",
+        "arrival": "inside",
+        "arrivalRoom": "home/2a02af58-578a-4b8a-956e-0262e6f64030/room-kit-2567fafa-581c-47c0-804d-eb53aab14569",
+        "arrivalPosition": [
+          0,
+          1.05
+        ]
+      }
+    }
+  },
+  "firstRender": {
+    "stage": {
+      "place": "home/2a02af58-578a-4b8a-956e-0262e6f64030/room-kit-2567fafa-581c-47c0-804d-eb53aab14569",
+      "preset": "Hearth",
+      "ambientMotion": false
+    },
+    "width": 3.5000000596046448,
+    "fixtures": {
+      "table": {
+        "slot": [
+          0.43,
+          -0.44
+        ],
+        "facing": 0,
+        "min": [
+          0,
+          0,
+          -0.71
+        ],
+        "max": [
+          0.86,
+          0.45,
+          -0.16999999999999998
+        ]
+      },
+      "shelf": {
+        "slot": [
+          -1.535,
+          -0.77
+        ],
+        "facing": 1.5707963267948966,
+        "min": [
+          -1.7100000000000002,
+          0,
+          -1.2950000000000002
+        ],
+        "max": [
+          -1.3599999999999997,
+          1.31,
+          -0.2449999999999999
+        ]
+      }
+    }
+  },
+  "furnishingPublication": "3ee4060243baa83a3ce2186c9891ef2563c9d2a63f2b7ea0bf63f2f24c4d732d",
+  "resizePublication": "811eecc63cde0970b631f075101ed602099fd1cc31be17cc2b68949557fc2e92",
+  "resizeEntry": {
+    "room": "home/2a02af58-578a-4b8a-956e-0262e6f64030/room-kit-2567fafa-581c-47c0-804d-eb53aab14569",
+    "scene": "hall:template-home-s2a02af58-d578a-d4b8a-d956e-d0262e6f64030-sroom-dkit-d2567fafa-d581c-d47c0-d804d-deb53aab14569",
+    "position": [
+      0,
+      1.88,
+      1.55
+    ],
+    "receipt": {
+      "hash": "731ee803c1941bcb87da4faf26c17ae8c8907677f9a65201682dec97635d5e2e",
+      "diff": {
+        "scope": "enter",
+        "grant": "owner",
+        "approvedBy": "2a02af58-578a-4b8a-956e-0262e6f64030",
+        "name": "Synthetic Reading Room owner",
+        "agent": false,
+        "via": "fast travel",
+        "arrival": "inside",
+        "arrivalRoom": "home/2a02af58-578a-4b8a-956e-0262e6f64030/room-kit-2567fafa-581c-47c0-804d-eb53aab14569",
+        "arrivalPosition": [
+          0,
+          1.55
+        ]
+      }
+    }
+  },
+  "resize": {
+    "anchors": [
+      {
+        "id": "table",
+        "kind": "surface",
+        "anchor": {
+          "posture": "floor",
+          "offset": [
+            0.43,
+            -0.44
+          ],
+          "yaw": 0
+        }
+      },
+      {
+        "id": "shelf",
+        "kind": "shelf",
+        "anchor": {
+          "posture": "floor",
+          "wall": "left",
+          "offset": -0.77
+        }
+      },
+      {
+        "id": "kit-12a2193f-bc32-4602-b017-4b8ac06f4abc",
+        "kind": "pinboard",
+        "anchor": {
+          "posture": "wall",
+          "wall": "right",
+          "along": 0.46249840420714816,
+          "height": 1.18
+        }
+      },
+      {
+        "id": "kit-8a414e55-ec68-4f08-85b7-f14632c7b2ac",
+        "kind": "framed-print",
+        "anchor": {
+          "posture": "surface",
+          "hostId": "kit-12a2193f-bc32-4602-b017-4b8ac06f4abc",
+          "offset": [
+            -1.8369012840896345e-17,
+            -1.18
+          ]
+        }
+      },
+      {
+        "id": "kit-a158b65a-42c0-4e94-9856-d8485fac494d",
+        "kind": "shelf",
+        "anchor": {
+          "posture": "floor",
+          "wall": "back",
+          "offset": -0.5000470214469402
+        }
+      }
+    ],
+    "before": {
+      "stage": {
+        "place": "home/2a02af58-578a-4b8a-956e-0262e6f64030/room-kit-2567fafa-581c-47c0-804d-eb53aab14569",
+        "preset": "Hearth",
+        "ambientMotion": false
+      },
+      "width": 3.5000000596046448,
+      "fixtures": {
+        "table": {
+          "slot": [
+            0.43,
+            -0.44
+          ],
+          "facing": 0,
+          "min": [
+            0,
+            0,
+            -0.71
+          ],
+          "max": [
+            0.86,
+            0.45,
+            -0.16999999999999998
+          ]
+        },
+        "shelf": {
+          "slot": [
+            -1.535,
+            -0.77
+          ],
+          "facing": 1.5707963267948966,
+          "min": [
+            -1.7100000000000002,
+            0,
+            -1.2950000000000002
+          ],
+          "max": [
+            -1.3599999999999997,
+            1.31,
+            -0.2449999999999999
+          ]
+        },
+        "kit-12a2193f-bc32-4602-b017-4b8ac06f4abc": {
+          "slot": [
+            1.75,
+            -0.15000638317140735
+          ],
+          "facing": -1.5707963267948966,
+          "min": [
+            1.7019999999999997,
+            0.82,
+            -0.9500063831714074
+          ],
+          "max": [
+            1.7500000000000002,
+            1.54,
+            0.6499936168285927
+          ]
+        },
+        "kit-8a414e55-ec68-4f08-85b7-f14632c7b2ac": {
+          "slot": [
+            1.698,
+            -0.7650063831714073
+          ],
+          "facing": -1.5707963267948966,
+          "min": [
+            1.6769999999999998,
+            1.18,
+            -0.9100063831714074
+          ],
+          "max": [
+            1.719,
+            1.4999999999999998,
+            -0.6200063831714073
+          ]
+        },
+        "kit-a158b65a-42c0-4e94-9856-d8485fac494d": {
+          "slot": [
+            -0.5000470214469402,
+            -1.785
+          ],
+          "facing": 0,
+          "min": [
+            -1.20004702144694,
+            0,
+            -1.96
+          ],
+          "max": [
+            0.19995297855305977,
+            1.31,
+            -1.6099999999999999
+          ]
+        }
+      }
+    },
+    "after": {
+      "stage": {
+        "place": "home/2a02af58-578a-4b8a-956e-0262e6f64030/room-kit-2567fafa-581c-47c0-804d-eb53aab14569",
+        "preset": "Hearth",
+        "ambientMotion": false
+      },
+      "width": 4.999999821186066,
+      "fixtures": {
+        "table": {
+          "slot": [
+            0.43,
+            -0.44
+          ],
+          "facing": 0,
+          "min": [
+            0,
+            0,
+            -0.71
+          ],
+          "max": [
+            0.86,
+            0.45,
+            -0.16999999999999998
+          ]
+        },
+        "shelf": {
+          "slot": [
+            -2.285,
+            -0.77
+          ],
+          "facing": 1.5707963267948966,
+          "min": [
+            -2.4600000000000004,
+            0,
+            -1.2950000000000002
+          ],
+          "max": [
+            -2.11,
+            1.31,
+            -0.2449999999999999
+          ]
+        },
+        "kit-12a2193f-bc32-4602-b017-4b8ac06f4abc": {
+          "slot": [
+            2.5,
+            -0.18750797896425908
+          ],
+          "facing": -1.5707963267948966,
+          "min": [
+            2.452,
+            0.82,
+            -0.9875079789642591
+          ],
+          "max": [
+            2.5,
+            1.54,
+            0.612492021035741
+          ]
+        },
+        "kit-8a414e55-ec68-4f08-85b7-f14632c7b2ac": {
+          "slot": [
+            2.448,
+            -0.8025079789642591
+          ],
+          "facing": -1.5707963267948966,
+          "min": [
+            2.427,
+            1.18,
+            -0.9475079789642591
+          ],
+          "max": [
+            2.469,
+            1.4999999999999998,
+            -0.657507978964259
+          ]
+        },
+        "kit-a158b65a-42c0-4e94-9856-d8485fac494d": {
+          "slot": [
+            -0.5000470214469402,
+            -2.285
+          ],
+          "facing": 0,
+          "min": [
+            -1.20004702144694,
+            0,
+            -2.46
+          ],
+          "max": [
+            0.19995297855305977,
+            1.31,
+            -2.1100000000000003
+          ]
+        }
+      }
+    }
+  },
+  "result": "pass"
+}
