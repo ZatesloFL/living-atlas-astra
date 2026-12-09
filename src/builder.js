@@ -20,6 +20,7 @@ import {atlasActionBoundary} from './atlas-action-policy.js';
 import {crossing} from './rules.js';
 import {exhibitSpace} from './interior-kit.js';
 import {fitModelPlacement} from './builder-model-placement.js';
+import {resolveBuilderFixtures} from './builder-fixture-view.js';
 
 export const BUILDER_STORAGE = 'living-atlas.builder.v1';
 export const ROOM_BUDGET = Object.freeze({instances:80,atlasTiles:12,liveTextures:2,drawCalls:BUILDER_DRAW_CEILING,behaviors:16});
@@ -564,14 +565,14 @@ export class Builder {
       const entry=roomEntry(roomKey,targetLens,EDGES);
       const canEnter=entry.state!=='hidden'&&entry.state!=='private'&&!entry.admission?.blocked&&!!entry.rights?.canEnter&&entry.type!=='window';
       const view=sourcedRoom(viewRoom(staged,targetLens),targetLens);
-      const assigned=new Set([
-        ...(exhibitSpace(view).components??[]).map(piece=>piece.block),
-        ...(view.builderFixtures??[]).map(piece=>piece.block)
-      ]);
+      const direct=new Set((exhibitSpace(view).components??[]).map(piece=>piece.block));
       const feedIds=new Set((view.sourcePlacements??[]).filter(piece=>['alcove','plinth'].includes(piece.kind)).map(piece=>piece.blockId));
-      for(const block of view.blocks)if(block.state==='ready'&&feedIds.has(block.id))assigned.add(block.id);
-      const shown=canEnter?selectContent(view,targetLens).blocks.filter(block=>assigned.has(block.id)&&!block.filtered&&
-        !blockNeedsPreview(block,view,targetLens,{approved:true})).map(block=>block.id):[];
+      for(const block of view.blocks)if(block.state==='ready'&&feedIds.has(block.id))direct.add(block.id);
+      const assigned=new Set([...direct,...(view.builderFixtures??[]).map(piece=>piece.block)]);
+      const readable=canEnter?selectContent(view,targetLens).blocks.filter(block=>assigned.has(block.id)&&!block.filtered&&
+        !blockNeedsPreview(block,view,targetLens,{approved:true})):[];
+      const fixtures=new Set(resolveBuilderFixtures(view,new Map(readable.map(block=>[block.id,block]))).map(({piece})=>piece.block));
+      const shown=readable.filter(block=>direct.has(block.id)||fixtures.has(block.id)).map(block=>block.id);
       const structures=staged.draftStructures??[];
       if(canEnter&&structures.length){
         const catalog={...ROOMS,...Object.fromEntries(structures.map(({path,room})=>[path.to,room]))};

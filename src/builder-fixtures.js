@@ -7,7 +7,7 @@ import {drawHostedModel} from './model-world.js';
 import {readHostedPhotoPreview,sourceStateMessage,uploadedCopyLabel} from './source-media.js';
 import {drawTemplateFixture} from './template-fixtures.js';
 import {drawParametricStall} from './template-room-world.js';
-import {templateFoundation,templateLayout} from './template-draft.js';
+import {resolveBuilderFixtures} from './builder-fixture-view.js';
 
 const SIGN_BOARD = {width:1.15,height:.66,depth:.16,y:1.1};
 const SIGN_TILE = {width:512,height:320,textWidth:448,textHeight:226};
@@ -168,18 +168,10 @@ function drawHostedFixture(world,room,piece,block,box,marker){
 
 export function drawBuilderFixtures(world,room,roomKey,blocks){
   const parent=world.placement;
-  const template=templateFoundation(room);
-  const state=new Map((room.kitPieces??[]).map(piece=>[piece.id,piece]));
-  const allowed=new Set(room.builderFixtures.filter(piece=>blocks.has(piece.block)).map(piece=>piece.id));
-  const reflow=template&&new Map(templateLayout(room,room.kitPieces??[],{allows:piece=>allowed.has(piece.id)}).placements.map(pose=>[pose.id,pose]));
-  for(const piece of room.builderFixtures){
+  for(const {piece,pose,block,authored} of resolveBuilderFixtures(room,blocks)){
     if(piece.kind==='interior-shell'&&world.builderView?.structures&&world.builderView.roomKey===roomKey)continue;
-    const block=blocks.get(piece.block);
-    if(!block)continue;
     const hosted=isHostedSourceKind(piece.kind);
     const marker='exhibit:'+roomKey+':'+(hosted&&world.builderView?.editing?piece.id:block.id);
-    const authored=state.get(piece.id),pose=authored?.anchor&&reflow?.get(piece.id);
-    if(authored?.anchor&&!pose)continue;
     if(pose){
       const [x,y,z]=pose.position;
       world.placement={...parent,scale:1,style:null,oriented:true,slot:[x,z],elevation:y,facing:pose.yaw};
