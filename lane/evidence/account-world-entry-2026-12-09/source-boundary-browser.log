@@ -1,0 +1,7 @@
+PASS Warm signed-out Drive showed its archive and rendered its photo through the anonymous client.
+PASS A fresh account reached the same Home and Drive addresses, read Drive in Page and saw the unavailable state in Build and Connected sources.
+PASS Reload restored the account world and kept the source guard active.
+PASS Sign-out stayed closed until signed-out TEST MODE was explicitly chosen. It recovered the same archive, photo and browser records.
+PASS A separate browser context restored the same account-owned Home from account records.
+PASS Positive fixture revocation closed both account worlds and kept their source context closed.
+{"proof":["Warm signed-out Drive showed its archive and rendered its photo through the anonymous client.","A fresh account reached the same Home and Drive addresses, read Drive in Page and saw the unavailable state in Build and Connected sources.","Reload restored the account world and kept the source guard active.","Sign-out stayed closed until signed-out TEST MODE was explicitly chosen. It recovered the same archive, photo and browser records.","A separate browser context restored the same account-owned Home from account records.","Positive fixture revocation closed both account worlds and kept their source context closed."],"accountSourceRequests":0,"accountSourceStorageOperations":0,"guideHolderStartupReadsOnReload":1,"signedOutSourceActions":["list","media"],"fixtureSignOut":true,"fixtureRevocation":true,"entryModules":"unmodified","liveCalls":0}

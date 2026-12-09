@@ -1,0 +1,15 @@
+RUN explicit sign-in cancellation and another account speak without starting a world
+PASS explicit sign-in cancellation and another account speak without starting a world
+RUN fresh verified sign-in confirms Named, enters its account home Unverified and leaves local records alone
+PASS fresh verified sign-in confirms Named, enters its account home Unverified and leaves local records alone
+RUN another browser and a bare reload restore the same account home and confirmed name
+PASS another browser and a bare reload restore the same account home and confirmed name
+RUN positive fixture revocation closes both worlds and source contexts
+PASS positive fixture revocation closes both worlds and source contexts
+RUN a pre-existing local world survives sign-in and returns only after explicit signed-out entry
+PASS a pre-existing local world survives sign-in and returns only after explicit signed-out entry
+RUN failed saved-session verification stays closed until retry or explicit local entry
+PASS failed saved-session verification stays closed until retry or explicit local entry
+RUN a fresh signed-out account page still has an entrance into local arrival
+PASS a fresh signed-out account page still has an entrance into local arrival
+{"passed":7,"errors":[],"liveIdentityCalls":0,"liveAccountCalls":0,"accountWorldEntry":"open with account source context; local world remains separate","accountWorldWrites":11,"realOwnerAcceptance":"not performed"}

@@ -1,0 +1,38 @@
+{
+  "checkedAt": "2026-12-09T20:38:38.474498+00:00",
+  "implementation": "09fe1d8fe471e200a5bbe52518867bcc00a44669",
+  "servedCommit": "09fe1d8fe471e200a5bbe52518867bcc00a44669",
+  "files": [
+    {
+      "path": "src/account-world.js",
+      "matches": true,
+      "sha256": "dafeb24fdf6798380e62668420942ee961620c9d8c5ec82891d99ba55d3544f2"
+    },
+    {
+      "path": "src/account-entry.js",
+      "matches": true,
+      "sha256": "38b4ba0c37afabd0552a496fb595264aa1cc974f28038634821d4811fb705cd6"
+    },
+    {
+      "path": "src/app.js",
+      "matches": true,
+      "sha256": "f809a0a3e652f7d41485cf6b5af3d7423fd0f6eda8d342b2d3a67673f71f6480"
+    },
+    {
+      "path": "src/arrival-ui.js",
+      "matches": true,
+      "sha256": "8052c5a2bdf89ce6ff146bea57abb49235a9578307eb5d081f5e178094ed710f"
+    },
+    {
+      "path": "src/navigation-return.js",
+      "matches": true,
+      "sha256": "c74787f9f570ce006dcf0adf3e648f7373386ec64e1c5666f32ba3e736eae8e5"
+    },
+    {
+      "path": "src/source-context.js",
+      "matches": true,
+      "sha256": "f84957ec37ef61fb3a7cc52cb2277edf4975e6a10b278be80aaa5bcd5a43e76d"
+    }
+  ],
+  "allMatch": true
+}
