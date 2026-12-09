@@ -1,0 +1,203 @@
+{
+  "checkedAt": "2026-12-09T20:48:32.186148+00:00",
+  "implementation": "89109273a24f82a8e652ef8a1f54fded6762bf70",
+  "servedCommit": "89109273a24f82a8e652ef8a1f54fded6762bf70",
+  "files": [
+    {
+      "path": "src/account-entry.js",
+      "matches": true,
+      "sha256": "38b4ba0c37afabd0552a496fb595264aa1cc974f28038634821d4811fb705cd6"
+    },
+    {
+      "path": "src/account-world.js",
+      "matches": true,
+      "sha256": "dafeb24fdf6798380e62668420942ee961620c9d8c5ec82891d99ba55d3544f2"
+    },
+    {
+      "path": "src/agent-halo-world.js",
+      "matches": true,
+      "sha256": "e1a0f6c060db654549712722bbc6a0782c70954b48f0bd1c9b23d94fad7c34ff"
+    },
+    {
+      "path": "src/agent-halo.js",
+      "matches": true,
+      "sha256": "66f79d93c5eda2ba0d6f4eb1b4e3e2949b3264289a41850c1149515a1d273eb3"
+    },
+    {
+      "path": "src/app.js",
+      "matches": true,
+      "sha256": "f809a0a3e652f7d41485cf6b5af3d7423fd0f6eda8d342b2d3a67673f71f6480"
+    },
+    {
+      "path": "src/arrival-seed.js",
+      "matches": true,
+      "sha256": "b97bd1505bc48c6d5af4d133b4eabb3dd3deb9f75f241c179a6704628004b5e3"
+    },
+    {
+      "path": "src/arrival-ui.js",
+      "matches": true,
+      "sha256": "8052c5a2bdf89ce6ff146bea57abb49235a9578307eb5d081f5e178094ed710f"
+    },
+    {
+      "path": "src/atlas-map-model.js",
+      "matches": true,
+      "sha256": "03950d89006765785b6d52c112cc9c678850cf8f991eac0ded2ddb127b157d0e"
+    },
+    {
+      "path": "src/block-renderer.js",
+      "matches": true,
+      "sha256": "e329b2022dced70de80c0efe9ce097611c1649f7186ce48353c9de2dc5e84031"
+    },
+    {
+      "path": "src/builder-fixture-view.js",
+      "matches": true,
+      "sha256": "82851dd7186e601f4a77543b59206a94ea9b607009d77409f88a9b7f51fe6d2b"
+    },
+    {
+      "path": "src/builder-fixtures.js",
+      "matches": true,
+      "sha256": "98cf156a311be270cab430804cfe4856858437455aefd5a4c2c92c643baee5bf"
+    },
+    {
+      "path": "src/builder.js",
+      "matches": true,
+      "sha256": "cc75efaad5b8eeaa710a839442022b5f3001890b68bc0e4812d09001091a54ce"
+    },
+    {
+      "path": "src/community-ui.js",
+      "matches": true,
+      "sha256": "75505ac3fda41d9574191a7195d8224b5bc8a69977d15f4cc05dae0e510a9cf1"
+    },
+    {
+      "path": "src/community-world.js",
+      "matches": true,
+      "sha256": "fa3058ff9771070693b42cdf6653e83aea5e950ff283c0b9f936f7ac2696c9b6"
+    },
+    {
+      "path": "src/content.js",
+      "matches": true,
+      "sha256": "1c8b7f68647d8aabf7ba0b823c6b9db76e068d029f842a266b9b0a1daf7b3454"
+    },
+    {
+      "path": "src/discovery-view.js",
+      "matches": true,
+      "sha256": "ca8951bbaf4568565d3171a4dfa77daf34ca0c276cd4e2dbf34f156b27440551"
+    },
+    {
+      "path": "src/door-controls.js",
+      "matches": true,
+      "sha256": "9e3e6ba6048a2f0470573c1a7e1aeaa61592e5fc5f551a2f2b920739b78d55ab"
+    },
+    {
+      "path": "src/lens-peek-ui.js",
+      "matches": true,
+      "sha256": "20c68bd843ac23884ed476df0dc53974a0ff0d1a1d82c62e13c5081abbe19c4c"
+    },
+    {
+      "path": "src/lens-reveals.js",
+      "matches": true,
+      "sha256": "daebcb33786daa73d0cc2ff02312815eac2726ee86065c240829258ce4f44dbc"
+    },
+    {
+      "path": "src/navigation-return.js",
+      "matches": true,
+      "sha256": "c74787f9f570ce006dcf0adf3e648f7373386ec64e1c5666f32ba3e736eae8e5"
+    },
+    {
+      "path": "src/page.js",
+      "matches": true,
+      "sha256": "fdfb517e4be04c2c8d62235cc704a711af904b6ab316070840ec6f8f3f965c44"
+    },
+    {
+      "path": "src/presentation.js",
+      "matches": true,
+      "sha256": "2dbee3e158284326f81f93e9b36aa7a99b0c90ed0bd240135d94b1ce10dfbfad"
+    },
+    {
+      "path": "src/profiles.js",
+      "matches": true,
+      "sha256": "2648e421ea72d3a3ef4e07a8e615619cbc231328fc260cf887bdd7b154e97068"
+    },
+    {
+      "path": "src/public-references.js",
+      "matches": true,
+      "sha256": "abb4b457a4d1eb18194b115e5537f6e372e1c45232e98b1f85ae48f7e062d08e"
+    },
+    {
+      "path": "src/rules.js",
+      "matches": true,
+      "sha256": "04a3044e5a4ff5d567708f67a2c6ed9958d6647802ee5d1c4ddd9a1964f6a662"
+    },
+    {
+      "path": "src/runtime.js",
+      "matches": true,
+      "sha256": "65dad4ea569f5ec3e8b84b29e23bc77a4d8e7a16b8a0d592ed5d8af4bd67916e"
+    },
+    {
+      "path": "src/source-context.js",
+      "matches": true,
+      "sha256": "f84957ec37ef61fb3a7cc52cb2277edf4975e6a10b278be80aaa5bcd5a43e76d"
+    },
+    {
+      "path": "src/staff-ui.js",
+      "matches": true,
+      "sha256": "de90428d48ed4133d054e68e93ea2ab1c170a881941d2be337d6b7a8bd8e2a03"
+    },
+    {
+      "path": "src/staff.js",
+      "matches": true,
+      "sha256": "344e1e3502ef632af33b2c64144a732428532c9e13085c6a1f446580e10d0ac8"
+    },
+    {
+      "path": "src/starter-data.js",
+      "matches": true,
+      "sha256": "67cbd9cd0d6af73567614b94c142f860e82217d553e0aebc08e0faf3bbc96bd4"
+    },
+    {
+      "path": "src/starter-templates.js",
+      "matches": true,
+      "sha256": "a665692c9fd5dcc6e82ef52fd9eba59d1fadc6579df2d5a4d6dfaf1c00d17d0c"
+    },
+    {
+      "path": "src/thing-subject.js",
+      "matches": true,
+      "sha256": "9c5a0e488fadba164fc1735d4a48dfbf604076d71c7c0ea34ea51b2b3a458670"
+    },
+    {
+      "path": "src/threshold-view.js",
+      "matches": true,
+      "sha256": "1d1109d49cfa981738807bdac16624e7e8caac94328388a582f694b2e4306219"
+    },
+    {
+      "path": "src/travel-words-ui.js",
+      "matches": true,
+      "sha256": "8c3a191ed5bab48d1464d5fbbb2e439d37077b6951587226190a0426dbc1e752"
+    },
+    {
+      "path": "src/ui.js",
+      "matches": true,
+      "sha256": "18d86c905899026bacd7767fb3db07543c941fb39334cf32611c9669fe721d5f"
+    },
+    {
+      "path": "src/visitor-cascade.js",
+      "matches": true,
+      "sha256": "6aa49ec02b37160e810169fd0d5d43a9a73cb7f6668fd63a14055b0553eb2034"
+    },
+    {
+      "path": "src/visitor-frost-world.js",
+      "matches": true,
+      "sha256": "ec77fbbe20aae5387947045023c85850b346a3eabb93fa3267db5e1c3af66652"
+    },
+    {
+      "path": "src/world.js",
+      "matches": true,
+      "sha256": "2df7984dae5122b18819f9c88c4bb38d66e3c5b52ed1f1e840cced0a058e9d42"
+    },
+    {
+      "path": "style.css",
+      "matches": true,
+      "sha256": "1a9a427a5486b0f6fb11f1af4f32b8d56f8e2d3119a546b0129e15556ed56388"
+    }
+  ],
+  "allMatch": true
+}

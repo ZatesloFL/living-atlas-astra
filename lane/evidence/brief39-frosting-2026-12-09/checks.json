@@ -1,0 +1,32 @@
+{
+  "implementation": "8910927",
+  "base": "d524b10",
+  "builderContract": "f50f14a",
+  "node": {
+    "passed": 509,
+    "failed": 0
+  },
+  "browser": {
+    "passed": 6,
+    "errors": [],
+    "mode": "local Chromium touch/mobile 430x932, synthetic profiles; not a physical phone",
+    "liveCalls": 0,
+    "haloTap": "actual canvas pointer hit",
+    "builderFrosting": "published hook consumed; real Shelf/Pinboard draws, canvas tap and private choices checked"
+  },
+  "aiCatalog": "pass",
+  "diffCheck": "pass",
+  "environment": {
+    "SUPABASE_ACCESS_TOKEN": "present; value never printed",
+    "reachable": [
+      "api.supabase.com",
+      "ftnxmuenqfqkodizyekk.supabase.co",
+      "zateslofl.github.io"
+    ]
+  },
+  "liveActions": [
+    "push to main",
+    "read-only Pages file and build-stamp verification"
+  ],
+  "phoneAcceptance": "Nic; not claimed from Chromium"
+}

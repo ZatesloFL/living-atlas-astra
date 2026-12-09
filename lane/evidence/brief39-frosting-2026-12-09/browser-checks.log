@@ -1,0 +1,13 @@
+RUN Welcome starter consumes the published Reading Room data, crosses its actual Path and uses Hearth
+PASS Welcome starter consumes the published Reading Room data, crosses its actual Path and uses Hearth
+RUN Mara’s reserved Halo is visible on the stand-in body, tap opens its real grant and receipts
+PASS Mara’s reserved Halo is visible on the stand-in body, tap opens its real grant and receipts
+RUN A pending allowed action pulses; completing/cancelling it returns to calm idle
+PASS A pending allowed action pulses; completing/cancelling it returns to calm idle
+RUN Discovery Preview carries the real Threshold without crossing or recording a visit
+PASS Discovery Preview carries the real Threshold without crossing or recording a visit
+RUN Real 3D Shelf and Pinboard retain frosted slots; a physical tap peeks privately and hard Things never draw
+PASS Real 3D Shelf and Pinboard retain frosted slots; a physical tap peeks privately and hard Things never draw
+RUN Soft Page hold peeks only in its open card; persistent words are private and hard changes close it
+PASS Soft Page hold peeks only in its open card; persistent words are private and hard changes close it
+{"passed":6,"errors":[],"mode":"local Chromium touch/mobile 430x932, synthetic profiles; not a physical phone","liveCalls":0,"haloTap":"actual canvas pointer hit","builderFrosting":"published hook consumed; real Shelf/Pinboard draws, canvas tap and private choices checked"}
