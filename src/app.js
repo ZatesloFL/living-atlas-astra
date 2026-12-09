@@ -1,5 +1,6 @@
 import {Diagnostics} from './diagnostics.js';
 import {bootAccountEntry,holdAccountWorld} from './account-entry.js';
+import {setSourceContext} from './source-context.js';
 const diagnostics=new Diagnostics();
 window.atlasDiagnostics=()=>diagnostics.payload();
 window.atlasStatus=()=>({mode:diagnostics.mode,safe:diagnostics.safe,errors:diagnostics.errors.length});
@@ -43,9 +44,11 @@ function startWorld(context=null){
  return worldStart;
 }
 try{
- const account=await bootAccountEntry(diagnostics,{enterLocal:async()=>{
-  // Local records remain a separate browser world, never account identity.
-  await startWorld(null);
+ const account=await bootAccountEntry(diagnostics,{enterEntrance:async context=>{
+  // An explicit local entry starts in a fresh/local world, never by adapting
+  // a mounted account catalog back to the anonymous source holder.
+  if(!context)setSourceContext({mode:'local'});
+  await startWorld(context);
   const back=document.getElementById('navigation-return');if(back&&!back.hidden)back.click();
  }});
  if(!account.held)await startWorld(account.context??null);

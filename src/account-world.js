@@ -1,11 +1,11 @@
-// Lane B has not yet published the account/local source context requested in
-// lane/proposals/account-source-guard-2026-12-09.md. Do not enter the catalog with account identity:
-// it currently refreshes the anonymous upload inventory for any owned room.
-// Replace this readiness gate only when that supported boundary is consumed.
-export const ACCOUNT_WORLD_READY=false;
-export const ACCOUNT_WORLD_HOLD='Your account is linked. Opening your account world is waiting for the source isolation update. Your local TEST MODE world has not been copied or changed.';
+import {setSourceContext} from './source-context.js';
+// The verified account boundary is installed before any world/catalog imports.
+// Sources stay unavailable in this context; browser-held sources remain local.
+export const ACCOUNT_WORLD_READY=true;
 
 export async function accountStores(session){
+ if(!session.connected||session.state!=='saved'||!session.account?.id||session.account.assurance!=='unverified')throw new Error('A verified Atlas session is required.');
+ setSourceContext({mode:'account',accountId:session.account.id});
  const [{AccountProfiles},{ArrivalRecords},{AccessStore}]=await Promise.all([
   import('./account-profiles.js'),import('./arrival-records.js'),import('./access-store.js')
  ]);
