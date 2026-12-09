@@ -1,0 +1,16 @@
+{
+  "observedAt": "2026-12-09T19:14:45.018223+00:00",
+  "firebaseProject": "secondlook-512814",
+  "httpStatus": 200,
+  "authorizedDomains": [
+    "secondlook-512814.firebaseapp.com",
+    "secondlook-512814.web.app",
+    "secondlook-guide--secondlook-512814.us-east4.hosted.app",
+    "getasecondlook.co",
+    "app.getasecondlook.co",
+    "zateslofl.github.io"
+  ],
+  "atlasOriginAuthorized": true,
+  "previousFivePreserved": true,
+  "mutationByAstra": false
+}

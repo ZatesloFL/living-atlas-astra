@@ -1,0 +1,129 @@
+{
+  "observedAt": "2026-12-09T19:24:59.760445+00:00",
+  "expectedCode": "bf0c984ca3500b56d0257d17c1dfb6e9e08445bf",
+  "buildStamp": {
+    "commit": "bf0c984ca3500b56d0257d17c1dfb6e9e08445bf"
+  },
+  "files": [
+    {
+      "path": "src/account-entry.js",
+      "status": 200,
+      "bytes": 10088,
+      "sha256": "919c69be786178ba697a4e99bf2a1737291c8128d72dcf464762c966a18be2eb",
+      "matches": true
+    },
+    {
+      "path": "src/account-record-view.js",
+      "status": 200,
+      "bytes": 1081,
+      "sha256": "e0b005d192def617b45f637a74fc12dbf8181de0e5a6386bf04e414af7db8f53",
+      "matches": true
+    },
+    {
+      "path": "src/account-world.js",
+      "status": 200,
+      "bytes": 1056,
+      "sha256": "5b79bd7c961198f178b0fccca1991cd5d9b16611cd6241bd8a344dcbcf604ebe",
+      "matches": true
+    },
+    {
+      "path": "src/account-session.js",
+      "status": 200,
+      "bytes": 8894,
+      "sha256": "d6356415486280ac07a1d62a469fe98a8a3967d031386741475d720321c934ce",
+      "matches": true
+    },
+    {
+      "path": "src/account-profiles.js",
+      "status": 200,
+      "bytes": 2539,
+      "sha256": "c1762a3dab6bc12dddeea39c7e02535710a60512aa2b4c551501ce9f749608ea",
+      "matches": true
+    },
+    {
+      "path": "src/second-look-signin.js",
+      "status": 200,
+      "bytes": 2380,
+      "sha256": "5f015f73303679e800b0a2d41abc32f336690311a271a716f7d7d6d733f479fc",
+      "matches": true
+    },
+    {
+      "path": "src/second-look-config.js",
+      "status": 200,
+      "bytes": 571,
+      "sha256": "26f0eb6d87e95a15047796e1de317aa1120b243d4d28372086d509a06c024eef",
+      "matches": true
+    },
+    {
+      "path": "src/app.js",
+      "status": 200,
+      "bytes": 3683,
+      "sha256": "a89725ddc5b14c562a5d5d8685b648b9c05575e732fcca979f6a8c9bcca90b9b",
+      "matches": true
+    },
+    {
+      "path": "src/arrival-ui.js",
+      "status": 200,
+      "bytes": 17185,
+      "sha256": "1c113d954ada936dc0f54b139128067b905993ab9cc0a98c2efc33fc6bbea2e4",
+      "matches": true
+    },
+    {
+      "path": "src/discovery.js",
+      "status": 200,
+      "bytes": 6040,
+      "sha256": "3f87c4665bcff9f644bfd6d3891e0c3463ab28a26ae25b81db7eece705c39947",
+      "matches": true
+    },
+    {
+      "path": "src/page.js",
+      "status": 200,
+      "bytes": 29513,
+      "sha256": "5bcc5ea3871966ec607104424571513760c702a3064343c8c46d147ce68b801c",
+      "matches": true
+    },
+    {
+      "path": "src/profile-presentation-ui.js",
+      "status": 200,
+      "bytes": 1320,
+      "sha256": "210d675e7f263dd195d76473c79ece2f998390b7c32438b47ac06d574369a545",
+      "matches": true
+    },
+    {
+      "path": "src/profile-ui.js",
+      "status": 200,
+      "bytes": 15508,
+      "sha256": "1ef95fe01fe7ed830507c8964d540f08054228295ca922dc217dc2fb5d8d63f4",
+      "matches": true
+    },
+    {
+      "path": "src/runtime.js",
+      "status": 200,
+      "bytes": 50253,
+      "sha256": "31b4287a41cca5ed7d54e546ca0c43e955d6e7aac03e02c8e513d636b5a7ed0d",
+      "matches": true
+    },
+    {
+      "path": "src/starter-data.js",
+      "status": 200,
+      "bytes": 9738,
+      "sha256": "7551f595307e861c3d3957b4049db32a3daeea1e5c5180ab699af23bf12e986c",
+      "matches": true
+    },
+    {
+      "path": "style.css",
+      "status": 200,
+      "bytes": 31960,
+      "sha256": "00ac7377ef232fa37b6ff8e75721a592b911f85c8a5610acea03ddfd3722219f",
+      "matches": true
+    },
+    {
+      "path": "vendor/firebase/auth.js",
+      "status": 200,
+      "bytes": 138841,
+      "sha256": "7b590f146b763f2b7f977a727d819f482c5b51279b2f09e8da30aca74915dd1e",
+      "matches": true
+    }
+  ],
+  "allMatch": true
+}

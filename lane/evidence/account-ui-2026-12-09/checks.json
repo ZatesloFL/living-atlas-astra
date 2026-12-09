@@ -1,0 +1,45 @@
+{
+  "capturedAt": "2026-12-09T19:22:41.250118+00:00",
+  "kind": "local synthetic fixtures, not real owner acceptance",
+  "implementation": "bf0c984ca3500b56d0257d17c1dfb6e9e08445bf",
+  "integratedMain": "dee40e0",
+  "node": {
+    "tests": 483,
+    "pass": 483,
+    "fail": 0
+  },
+  "browser": {
+    "passed": 8,
+    "errors": [],
+    "liveIdentityCalls": 0,
+    "liveAccountCalls": 0,
+    "accountWorldEntry": "held for lane B source context",
+    "realOwnerAcceptance": "not performed"
+  },
+  "checks": [
+    "explicit sign-in opens before world imports; popup cancellation and a different account speak",
+    "fresh verified session proposes a Named name and stays Unverified; no local world is claimed",
+    "independent browser restores the same confirmed account name and session survives reload",
+    "positive fixture revocation closes both browsers and retains a readable record",
+    "signed-out Page arrival and profile both open the same sign-in surface; local starter still completes",
+    "saved-session connection failure holds entry and never boots a local world",
+    "a failed sign-in download has an explicit working retry without starting authentication",
+    "signed-out 3D arrival still owns its local starter and profile offers the account door"
+  ],
+  "liveReadOnlyAccountState": {
+    "allowedAccounts": 1,
+    "ownerOnly": true,
+    "links": 0,
+    "sessions": 0,
+    "worlds": 0,
+    "receipts": 0
+  },
+  "backendDeployment": "atlas-account v1, unchanged",
+  "schema": "20261209175035_atlas_account_identity.sql, applied in report 03; unchanged",
+  "environment": {
+    "supabaseAccessTokenPresent": true,
+    "apiSupabase": "reachable HTTP 404 on root",
+    "projectSupabase": "reachable HTTP 404 on root",
+    "pages": "HTTP 200"
+  }
+}
