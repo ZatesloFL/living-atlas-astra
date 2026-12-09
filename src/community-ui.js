@@ -38,7 +38,7 @@ export class CommunityUI {
  }
  preview(id,query=this.activeQuery){
   this.pending?.abort();const card=this.currentCard(id,query);this.activeQuery=query;
-  this.body.innerHTML=`<button id="discovery-back">← Back to results</button><p class="index-preview-notice">Preview only · no grant issued, no visit recorded. ${card.type==='thing'?'This Thing is in '+esc(ROOMS[card.room].title)+'. Enter the Place to read it.':''}</p>${indexCard({...card,canEndorse:this.discovery.canEndorse(card)},this.discovery.prefs(),{preview:true})}`;
+  this.body.innerHTML=`<button id="discovery-back">← Back to results</button><p class="index-preview-notice">Preview only · no grant issued, no visit recorded. ${card.type==='thing'?'This Thing is in '+esc(ROOMS[card.room].title)+'. Enter the Place to read it.':''}</p>${indexCard({...card,canEndorse:this.discovery.canEndorse(card)},this.discovery.prefs(),{preview:true,lens:this.lens()})}`;
   this.body.querySelector('#discovery-back').onclick=()=>['trails','trail'].includes(this.section)?this.trails():this.section==='events'?this.events():this.board(this.club);this.bindCards();
  }
  enterCard(card){

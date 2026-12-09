@@ -7,7 +7,7 @@ import {layerSelection,mergedLayers,layerBlock,layerConsentKey} from './layers.j
 import {permission} from './permissions.js';
 import {ROOMS} from './data.js';
 import {doorPolicy} from './admission.js';
-import {blockAccess,blockNeedsPreview,selectContent,contentStore} from './content.js';
+import {blockAccess,blockNeedsPreview,selectContent,contentStore,contentCascade} from './content.js';
 import {installGallery,sourcedRoom} from './source-catalog.js';
 import {bindSourceMedia,connectedMediaHTML,sourceActivityAttributes,sourceBadgeHTML,sourceStateMessage,sourceVisible} from './source-media.js';
 installGallery();
@@ -27,11 +27,14 @@ function media(block){
  if(['audio','video'].includes(block.type)&&file&&!unavailable)visual=`<${block.type} controls preload="metadata" src="${esc(file)}" ${image?`poster="${esc(image)}"`:''} data-media-fallback="${esc(fallback)}"></${block.type}>`;
  return `<figure>${visual}<figcaption>${esc(block.body)} · ${(image||file)&&!unavailable?'Media representation':'Generated placeholder, not archival media'}<br>Credit: ${esc((image||file)&&!unavailable?r.credit??'Not supplied · to verify':'Generated placeholder by Living Atlas')}</figcaption><p>${esc(fallback)}</p>${r.alt?`<p class="muted">Description: ${esc(r.alt)}</p>`:''}</figure>`;
 }
-export function blockHTML(block,room,lens,{approved=false,softApproved=new Set()}={}){
- if(block.filtered)return `<section class="content-block block-withheld" data-block-id="${esc(block.id)}"><p>${block.filteredBy?`Excluded from display by ${esc(block.displayBy??'Place Steward')} · receipted Place choice. The original and its readings are unchanged.`:'Filtered view · this Thing is withheld by your Lens. The original has not been changed.'}</p></section>`;
+export function blockHTML(block,room,lens,{approved=false,softApproved=new Set(),cascade}={}){
+ const raw=(room.blocks??[]).find(b=>b.id===block.id)??block,policy=cascade??contentCascade(room,lens,[...(room.blocks??[]).filter(b=>b.id!==block.id),raw],{softApproved});
+ if(policy.state(block.id).state==='absent')return '';
+ if(block.frosted)return `<section class="content-block lens-frost" data-block-id="${esc(block.id)}"><p>Held back by your Lens</p><button data-peek-block="${esc(block.id)}">Ask to peek</button></section>`;
+ if(block.filtered)return '';
  if(!sourceVisible(block,room,lens))return '';
- const access=blockAccess(block,room,lens);if(access.withheld)return blockHTML({id:block.id,filtered:true,...(access.displayExcluded?{filteredBy:'Place Steward',displayBy:access.displayBy}:{})},room,lens);if(access.hidden)return '';
- if(blockNeedsPreview(block,room,lens,{approved,softApproved}))return `<section class="content-block block-preview" data-block-id="${esc(block.id)}"><p>Preview required · ${esc(access.reasons.join(', '))} exceeds your soft limit.</p><button data-allow-block="${esc(block.id)}">Show this block</button></section>`;
+ const access=blockAccess(block,room,lens);if(access.hidden)return '';
+ if(blockNeedsPreview(block,room,lens,{approved,softApproved}))return blockHTML({id:block.id,frosted:true},room,lens,{cascade:policy});
  const sourceState=sourceStateMessage(block);
  if(sourceState)return `<section class="content-block" data-block-id="${esc(block.id)}" data-block-type="${esc(block.type)}"><p class="block-load-status" role="status">${esc(sourceState)}</p>${sourceBadgeHTML(block)}</section>`;
  const body=block.body;let html='';
@@ -59,10 +62,11 @@ export function articleHTML(id,lens,options={}){
  const room=sourcedRoom(visible,lens);
  const merged=mergedLayers(room,lens),accepted=layerSelection(room,lens).filter(x=>x.accepted&&!merged.includes(x.layer)).map(x=>x.layer);
  const softApproved=new Set([...(options.softApproved??[]),...accepted.filter(l=>lens.layerConsents?.[l.id]===layerConsentKey(lens)).map(l=>'layer-'+l.id)]);
- const view=selectContent(room,lens,[...contentStore.blocks(id,room.blocks),...merged.map(l=>layerBlock(l,true)),...accepted.map(l=>layerBlock(l))]);
- return `${versionLabel(room,lens)?`<p class="audience-label">${esc(versionLabel(room,lens))}</p>`:''}${view.omitted.trust?`<p class="reason">Supporting records from ${esc(recordLabel(lens.trustFrom))}: ${view.omitted.trust} supporting blocks lack that review and are omitted. Core author content remains visible; it is not independently verified.</p>`:''}${view.blocks.map(b=>blockHTML(b,room,lens,{...options,softApproved})).join('')||'<p>No blocks match this Lens and Depth.</p>'}`;
+ const view=selectContent(room,lens,[...contentStore.blocks(id,room.blocks),...merged.map(l=>layerBlock(l,true)),...accepted.map(l=>layerBlock(l))],{softApproved});
+ return `${versionLabel(room,lens)?`<p class="audience-label">${esc(versionLabel(room,lens))}</p>`:''}${view.omitted.trust?`<p class="reason">Supporting records from ${esc(recordLabel(lens.trustFrom))}: ${view.omitted.trust} supporting blocks lack that review and are omitted. Core author content remains visible; it is not independently verified.</p>`:''}${view.blocks.map(b=>blockHTML(b,room,lens,{...options,softApproved,cascade:view.cascade})).join('')||'<p>No blocks match this Lens and Depth.</p>'}`;
 }
-export function bindBlocks(root,{related,allow}={}){
+export function bindBlocks(root,{related,allow,peek}={}){
+ root.querySelectorAll('[data-peek-block]').forEach(b=>b.onclick=()=>peek?.(b.dataset.peekBlock));
  bindKit(root);
  bindSourceMedia(root);
  root.querySelectorAll('[data-related]').forEach(b=>b.onclick=()=>related?.(b.dataset.related));root.querySelectorAll('[data-allow-block]').forEach(b=>b.onclick=()=>allow?.(b.dataset.allowBlock));

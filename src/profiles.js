@@ -1,3 +1,4 @@
+import {privateReveals} from './lens-reveals.js';
 import {presentationRequest,publicName} from './profile-presentation.js';
 import {rememberAccounts,accountSnapshot} from './account-state.js';
 import {standingPreferences} from './standing-policy.js';
@@ -32,6 +33,7 @@ function sanitize(p){
   out.groups=Array.isArray(p.groups)?p.groups.filter(k=>GROUPS.some(g=>g[0]===k)):[];
   out.acceptedLayers=Array.isArray(p.acceptedLayers)?p.acceptedLayers.filter(k=>typeof k==='string').slice(0,200):[];
   out.layerTypes=Array.isArray(p.layerTypes)?p.layerTypes.filter(t=>['More detail','Counterpoint','Expert deep-dive','Viewpoint','Remix'].includes(t)):out.layerTypes;out.itemStyles=p.itemStyles&&typeof p.itemStyles==='object'?clone(p.itemStyles):{};
+  out.lensReveals=privateReveals(p.lensReveals);
   out.layerConsents=p.layerConsents&&typeof p.layerConsents==='object'?clone(p.layerConsents):{};out.isAgent=!!p.isAgent;out.isTest=out.seed||!!p.isTest||out.identity.backing==='verified'||out.groups.length>0||out.playAs==='owner';return out;
 }
 const seedIds=new Set(['seed-me','seed-verified','seed-visitor','seed-child','seed-agent']);
@@ -82,6 +84,13 @@ export class ProfileStore {
     const base=PRESETS[preset];const p=makeProfile(name?.trim().slice(0,40)||'My visit',{...(id?{id}:{}),age,preset:preset??null,limits:clone(limits??base?.limits??unsetDials()),hard:clone(hard??base?.hard??unsetDials()),depth,form,identity:{display:'real',backing:'none'},...(homePlaceId?{homePlaceId,arrivalId}:{} )});
     await this.record('profile_created',{profile:p.id,name:p.name,presentation:{display:'real',origin:'starting presentation',chosen:false}});await this.record('profile_switched',{from:this.activeId,to:p.id});
     this.profiles.push(p);this.activeId=this.regularId=p.id;this.completed=true;this.override=null;this.persist();await this.entryGrant(p);return p;
+  });}
+  rememberReveal(choice){return this.transact(async()=>{
+    const profile=this.active();if(!profile||this.override||profile.isAgent)throw new Error('Use your own profile to remember this Lens choice.');
+    const checked=privateReveals([choice]);if(!checked.length)throw new Error('A temporary peek is never saved.');
+    profile.lensReveals=privateReveals([...(profile.lensReveals??[]).filter(c=>c.subject!==choice.subject||c.place!==choice.place),choice]);
+    // Private profile storage only: no Place receipt, owner identity or event.
+    this.persist();return profile;
   });}
   switchProfile(id){return this.transact(async()=>{
     const next=this.profiles.find(p=>p.id===id);if(!next)throw new Error('Profile not found.');

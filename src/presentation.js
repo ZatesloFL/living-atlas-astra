@@ -16,7 +16,7 @@ export function presentationFor(room){
 
 export function heroHTML(room,lens,options={}){
  const resolved=sourcedRoom({...room,blocks:options.blocks??room.blocks},lens),p=presentationFor(resolved);
- const readable=selectContent(resolved,lens).blocks.filter(b=>sourceVisible(b,resolved,lens)&&!blockNeedsPreview(b,resolved,lens,options));
+ const readable=selectContent(resolved,lens,resolved.blocks,options).blocks.filter(b=>sourceVisible(b,resolved,lens)&&!blockNeedsPreview(b,resolved,lens,options));
  // Never use the unversioned room summary: the dek is an excerpt of readable
  // authored prose, after audience, Show, Trust, Depth and consent filtering.
  const textBlocks=readable.filter(b=>b.type==='text'&&!sourceStateMessage(b)&&!isUploadSource(b.source));

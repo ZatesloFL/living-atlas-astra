@@ -61,7 +61,7 @@ export class World {
     const sun=new THREE.DirectionalLight(0xffdfad,2.2);sun.position.set(-13,23,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-34;sun.shadow.camera.right=34;sun.shadow.camera.top=29;sun.shadow.camera.bottom=-29;sun.shadow.camera.near=1;sun.shadow.camera.far=80;sun.shadow.bias=-.00035;sun.shadow.normalBias=.035;this.scene.add(sun);this.sun=sun;
     this.gate=e=>visibleEdge(e,this.lens);
     const hall=this.hall&&ROOMS[this.hall];
-    if(hall?.builderStructure){
+    if(hall){
       const editing=builderView?.editing&&builderView.roomKey===this.hall&&permission(hall,lens).owner;
       const entry=hallEntry(this.hall),gate=entry&&this.gate(entry);
       if(!editing&&(!gate?.rights?.canEnter||gate.state==='hidden'||gate.admission?.blocked)){
@@ -150,7 +150,7 @@ export class World {
       if(!insideHall&&(original.layout?.scene!==this.kind||this.stagedParentOf(original)))continue;
       const build=this.builderView?.roomKey===id?this.builderView:null;
       const editing=build?.editing===true&&permission(original,this.lens).owner;
-      const own=editing||visible(id,this.lens),other=this.diffLens&&visible(id,this.diffLens),rights=permission(original,this.lens),ghost=!own&&other&&rights.visibility==='public';
+      const own=editing||visible(id,this.lens),other=this.diffLens&&visible(id,this.diffLens),rights=permission(original,this.lens),ghost=false;
       if(!own&&!ghost)continue;
       const draft=own&&rights.owner?this.builderView?.visitDrafts?.get(id):null;
       const viewLens=ghost?this.diffLens:this.lens;
@@ -269,7 +269,7 @@ export class World {
       if(result.rights?.canLook)return true; // The authored frontage draws this doorway.
     }
     if(result.state==='hidden'){
-      const [x,z]=edge.position;this.planter(x,z,1.25);this.planter(x+1.5,z-.6,.8);return false;
+      return false;
     }
     if(result.type==='seamless'){
       const [x,z]=edge.position,across=edge.axis==='x';const ground=new THREE.PlaneGeometry(across?7:3.7,across?3.7:7,8,8),p=ground.attributes.position,colors=[];

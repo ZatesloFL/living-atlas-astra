@@ -1,3 +1,4 @@
+import {openLensPeek} from './lens-peek-ui.js';
 import {openPresentation} from './profile-presentation-ui.js';
 import {openSavedRecords} from './saved-records-ui.js';
 import {recordDetails} from './record-card.js';
@@ -56,6 +57,7 @@ export class PageRenderer {
   this.wide=window.matchMedia('(min-width:1180px)');this.resizeNotes=()=>{if(this.atlasUI.ui.mode==='atlas-map')this.openMap(true);this.root.querySelectorAll('.layer-notes').forEach(d=>d.open=this.wide.matches);};this.wide.addEventListener('change',this.resizeNotes);
   this.unsubscribe=contentStore.subscribe(id=>{if(this.atlasUI.ui.mode==='atlas-map')this.openMap(true);if(id===this.room&&!this.root.hidden)this.render(true);});
  }
+ peek(roomKey,blockId){return openLensPeek({roomKey,blockId,lens:()=>this.lens,profiles:this.profiles,changed:()=>{this.lens=this.access?this.access.lens(this.profiles.current()):this.profiles.current();this.onLensChange?.(this.lens);this.render(true);}});}
  openDocentSource(room,id){
   const node=room===this.room?(id==='place-overview'?this.root:this.root.querySelector('[data-block-id="'+CSS.escape(id)+'"]')):null;
   if(!node){this.staffUI.ui.toast('This passage is unavailable in the current view.');return;}
@@ -69,7 +71,7 @@ export class PageRenderer {
   this.mapViewState=bindAtlasMap(ui.content,model,this.mapViewState);ui.content.querySelector('#page-map-home').onclick=()=>{const found=resolveHolderDestination('my home',this.lens,{profiles:this.profiles,room:this.room});if(!found.matches.length){ui.toast(found.message);return;}ui.close();this.visit(found.matches[0].room);};
   const bind=(selector,fn)=>ui.content.querySelectorAll(selector).forEach(el=>{el.onclick=()=>fn(el);el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn(el);}};});
   bind('[data-map-node]',el=>{ui.close();this.visit(el.dataset.mapNode);});bind('[data-map-edge]',el=>{ui.close();this.visit(model.edges.find(e=>e.id===el.dataset.mapEdge).to);});
-  bind('[data-map-thing]',el=>{const subject=thingSubject(el.dataset.thingRoom,el.dataset.mapThing,this.lens);if(!subject){ui.toast('This Thing is unavailable through your current Lens.');return;}ui.open('thing','Thing',thingTitle(subject.block));ui.content.innerHTML=recordDetails(()=>blockHTML(subject.block,subject.room,this.lens,{approved:this.approved.has(subject.roomKey)}));bindBlocks(ui.content,{related:id=>{ui.close();this.visit(id);}});bindReadingLinks(ui.content,ref=>this.accessUI?.standingUI.open(ref));});
+  bind('[data-map-thing]',el=>{const subject=thingSubject(el.dataset.thingRoom,el.dataset.mapThing,this.lens);if(!subject){ui.toast('This Thing is unavailable through your current Lens.');return;}ui.open('thing','Thing',thingTitle(subject.block));ui.content.innerHTML=recordDetails(()=>blockHTML(subject.block,subject.room,this.lens,{approved:this.approved.has(subject.roomKey)}));bindBlocks(ui.content,{peek:id=>this.peek(subject.roomKey,id),related:id=>{ui.close();this.visit(id);}});bindReadingLinks(ui.content,ref=>this.accessUI?.standingUI.open(ref));});
   if(preserve)ui.content.scrollTop=scroll;
  }
  returnEntrance(){document.querySelector('#startup-diagnostics:not([hidden]) [data-close]')?.click();this.atlasTravel?.cancel({quiet:true});this.atlasUI.ui.close();for(const root of document.querySelectorAll('.access-overlay:not([hidden])'))root.querySelector('[data-dialog-close]')?.click();for(const dialog of this.root.querySelectorAll('dialog[open]'))dialog.close();this.pending=null;this.render();window.scrollTo(0,0);}
@@ -119,7 +121,7 @@ export class PageRenderer {
   this.resizeNotes();arrangeArticle(this.root);
   if(!privateRoom&&!preview)bindArrivalSurfaces(this.root,r,this.lens,this.profiles?.arrivalRecords,{related:id=>this.visit(id)});
   bindReadingLinks(this.root,ref=>this.accessUI?.standingUI.open(ref));
-  bindBlocks(this.root,{related:id=>this.visit(id),allow:id=>{this.softApproved.add(id);this.render(true);const block=this.root.querySelector('[data-block-id="'+CSS.escape(id)+'"]');if(block){block.tabIndex=-1;block.focus({preventScroll:true});}}});
+  bindBlocks(this.root,{peek:id=>this.peek(this.room,id),related:id=>this.visit(id),allow:id=>{this.softApproved.add(id);this.render(true);const block=this.root.querySelector('[data-block-id="'+CSS.escape(id)+'"]');if(block){block.tabIndex=-1;block.focus({preventScroll:true});}}});
   if(settingsWasOpen){openSettings();settingsExpanded.forEach(c=>{const d=settings.querySelector('.'+c);if(d)d.open=true;});if(settingsFocus)this.root.querySelector('#'+settingsFocus)?.focus({preventScroll:true});}this.scrollHandler();if(reading&&previousRoom===this.room&&!preview)restoreReading(this.root,reading);this.scrollHandler();
  }
  visited(id){this.onVisit?.(id);this.discovery?.progress({room:id,reading:true});if(this.access&&!this.lens.preview&&permission(ROOMS[id],this.lens).canLook){this.access.use(id,'look',this.lens,{visit:true}).then(()=>{if(this.room===id&&!this.root.hidden)this.render(true);}).catch(()=>this.render(true));this.access.recent(id,this.lens);}}

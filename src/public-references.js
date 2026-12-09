@@ -2,7 +2,7 @@ import {ROOMS} from './data.js';
 import {crossing} from './rules.js';
 import {permission} from './permissions.js';
 import {viewRoom} from './audience.js';
-import {selectContent,blockAccess} from './content.js';
+import {selectContent,blockAccess,blockNeedsPreview} from './content.js';
 
 // A placement holds origin IDs only. Resolve afresh at every use; never cache a
 // copied body, owner, score, standing or grant in the personal estate.
@@ -19,7 +19,7 @@ export function resolvePublicReference(ref,lens,rooms=ROOMS){
  const room=viewRoom(source,lens),block=selectContent(room,lens).blocks.find(b=>b.id===ref.thingId);
  if(!block)return {allowed:false,reason:'Source Thing is unavailable under this Lens'};
  const access=blockAccess(block,room,lens);
- if(block.filtered||access.hidden||access.soft)return {allowed:false,filtered:!!block.filtered,reason:'Source Thing is withheld by this Lens'};
+ if(block.filtered||access.hidden||blockNeedsPreview(block,room,lens))return {allowed:false,filtered:!!block.filtered,reason:'Source Thing is withheld by this Lens'};
  return {allowed:true,kind:'Thing',key,ref:{placeId:source.id,thingId:block.id},title:source.title+' · '+block.id,gate,source:room,block,styleControl:source.styleControl};
 }
 export function publicSelections(lens,rooms=ROOMS){

@@ -25,7 +25,7 @@ export function crossing(edge,lens,rooms=ROOMS,inside=false) {
   if(target.visibility==='verified-only'&&!identity.verified) reasons.push('Verified adults only');
   for(const [key,label] of DIMENSIONS)for(const axis of AXES) {
     const effective=contentScore(target,key,lens)[axis],hard=access.hard[key][axis],limit=access.limits[key][axis],declared=asPair(target.content?.[key])[axis],measured=asPair(target.measured?.[key])[axis];
-    if(hard!==null&&effective>hard&&admission.mode!=='filtered') reasons.push(`${label} ${axis}: ${effective}, hard limit ${hard}`);
+    if(hard!==null&&effective>hard) reasons.push(`${label} ${axis}: ${effective}, hard limit ${hard}`);
     if(effective>limit) over.push(`${label} ${axis}: ${effective}, your limit ${limit}`);
     if(measured>declared) oddness.push(`${label} ${axis} ${measured} (declared ${declared})`);
     if(admission.measuredMinimum[key][axis]>admission.declaredMinimum[key][axis])oddness.push(`Entrance ${label} ${axis} ${admission.measuredMinimum[key][axis]} (declared ${admission.declaredMinimum[key][axis]})`);

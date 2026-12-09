@@ -21,12 +21,12 @@ test('Every nested Place uses its own measured rating, and blocked ancestors/cyc
  rooms.room.minAge=99;assert.equal(crossing({to:'bay',type:'seamless'},l,rooms).state,'hidden');rooms.room.minAge=0;rooms.root.parentPlaceId='thing';assert.equal(crossing({to:'thing',type:'seamless'},l,rooms).state,'hidden');rooms.root.parentPlaceId='missing';assert.equal(crossing({to:'thing',type:'seamless'},l,rooms).state,'hidden');
  assert(Object.values(DISTRICTS).every(d=>!('max' in d)));
 });
-test('Owner threshold blocks entry until met; filtered admission withholds instead of rewriting, including measured block scores',()=>{
+test('Owner thresholds bind; a hard-filtered container is absent even when it offers filtered admission',()=>{
  const l=lens();l.limits.disturbing=1;l.hard.disturbing=2;const r={...structuredClone(ROOMS.canopy),admission:{mode:'threshold',minimum:{disturbing:pair(2,2)}},blocks:[{id:'hot',type:'text',importance:'core',body:'RAW_CANARY',content:{disturbing:pair(0,0)},measured:{disturbing:pair(3,3)}},{id:'mild',type:'text',importance:'core',body:'Readable',content:{disturbing:pair(0,0)}}]};
  assert.equal(crossing({to:'room',type:'seamless'},l,{room:r}).admission.blocked,true);r.admission.mode='filtered';r.measured.disturbing=3;
- assert.equal(crossing({to:'room',type:'seamless'},l,{room:r}).admission.filtered,true);assert.equal(doorPolicy(r,l).blocked,false);
+ assert.equal(crossing({to:'room',type:'seamless'},l,{room:r}).state,'hidden');assert.deepEqual(selectContent(r,l).blocks,[]);r.measured.disturbing=pair(0,0);assert.equal(doorPolicy(r,l).blocked,false);
  r.admission.measuredMinimum={disturbing:pair(2,2)};const override={...l,access:{policies:{[r.id]:{admission:{mode:'threshold',minimum:{disturbing:pair(0,0)}}}}}};assert.deepEqual(doorPolicy(r,override).minimum.disturbing,pair(2,2));assert.equal(doorPolicy(r,override).blocked,true);
- const result=selectContent(r,l);assert.equal(result.omitted.content,1);assert(!JSON.stringify(result).includes('RAW_CANARY'));assert.equal(result.blocks[1].body,'Readable');assert.match(blockHTML(result.blocks[0],r,l),/Filtered view.*withheld/);
+ const result=selectContent(r,l);assert.equal(result.omitted.content,0);assert(!JSON.stringify(result).includes('RAW_CANARY'));assert.equal(result.blocks.length,1);assert.equal(result.blocks[0].body,'Readable');assert.equal(blockHTML(r.blocks[0],r,l),'');
  assert.equal(blockAccess(r.blocks[0],r,l).hidden,true);r.minAge=99;assert.equal(crossing({to:'room',type:'door'},l,{room:r}).state,'hidden');
 });
 test('At-door raises are exact-Place, receipted, bounded, expire on departure, and never survive reload',async()=>{
@@ -56,7 +56,7 @@ test('Amount and graphicness bind separately at every depth; one dial can never 
   l.limits.disturbing[other]=3;assert.equal(crossing({to:'x',type:'seamless'},l,{x:r}).state,'door');
   l.hard.disturbing[high]=2;assert.equal(crossing({to:'x',type:'seamless'},l,{x:r}).state,'hidden');
   r.admission={mode:'filtered',minimum:{disturbing:pair(3,3)}};r.blocks=[{id:'piece',type:'text',importance:'core',body:'NO_LEAK',content:{disturbing:score}}];
-  assert.equal(crossing({to:'x',type:'door'},l,{x:r}).admission.filtered,true);assert.equal(selectContent(r,l).blocks[0].filtered,true);
+  assert.equal(crossing({to:'x',type:'door'},l,{x:r}).state,'hidden');assert.deepEqual(selectContent(r,l).blocks,[]);
   l.limits.disturbing=pair(1,1);l.hard.disturbing=pair(3,3);
  }
  const mixed={content:{disturbing:pair(3,1)},measured:{disturbing:pair(1,3)}};

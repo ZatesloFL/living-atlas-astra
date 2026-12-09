@@ -77,10 +77,10 @@ test('delegated admission ends with its parent grant and cannot override an owne
   const human=person('human');const g2=await s.appoint(f.key,{kind:'human',person:human,powers:['admit']},person());await s.admit(g2.hash,'visitor',human);ROOMS[f.key].parentPlaceId=f.door;await f.store.policy(f.door,'hidden',person('door-owner'));assert.equal(crossing({to:f.key,type:'door'},f.store.lens(visitor)).state,'hidden');
  }finally{f.cleanup();}
 });
-test('display exclusion is attributed and reversible without changing the original or independent readings',async()=>{
+test('display exclusion removes the Thing from the view and stays reversible in the attributed record',async()=>{
  const f=fixture(),s=f.store.standing.stewardship;try{
   await measure(f,f.thing,{sensory:pair(1,0)});const original=structuredClone(ROOMS[f.key].blocks[0]),g=await s.appoint(f.key,{kind:'template-agent',name:'Ash',powers:['exclude']},person());
-  await s.display(f.thing,true,'Synthetic owner display choice',person(),{grantId:g.hash});const filtered=selectContent(ROOMS[f.key],f.store.lens(person('reader'))).blocks[0];assert.equal(filtered.type,'withheld');assert.equal(filtered.displayBy,'Ash');assert(!JSON.stringify(filtered).includes('BODY_CANARY'));assert.deepEqual(ROOMS[f.key].blocks[0],original);assert.equal(readingsFor(f.store.standing.data,f.thing).stewards.length,1);
+  await s.display(f.thing,true,'Synthetic owner display choice',person(),{grantId:g.hash});const filtered=selectContent(ROOMS[f.key],f.store.lens(person('reader'))).blocks[0];assert.equal(filtered,undefined);assert(!JSON.stringify(selectContent(ROOMS[f.key],f.store.lens(person('reader')))).includes('BODY_CANARY'));assert.deepEqual(ROOMS[f.key].blocks[0],original);assert.equal(readingsFor(f.store.standing.data,f.thing).stewards.length,1);
   await s.revoke(g.hash,person());await s.display(f.thing,false,'Owner restores display',person());assert.equal(selectContent(ROOMS[f.key],f.store.lens(person('reader'))).blocks[0].body,'BODY_CANARY');
  }finally{f.cleanup();}
 });
