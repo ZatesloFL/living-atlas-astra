@@ -68,7 +68,10 @@ test('3D requests only the sized hosted preview after checking current source ri
   await assert.rejects(readHostedPhotoPreview(hosted,ROOMS.studio,l,{signal:AbortSignal.abort()}),{name:'AbortError'});
   assert.deepEqual(calls,[]);
   assert.equal(await readHostedPhotoPreview(hosted,ROOMS.studio,l),bytes);
-  assert.deepEqual(calls,[{placeId:ROOMS.studio.id,sourceId:'test-source',itemId:'test-item',variant:'preview',signal:undefined}]);
+  assert.equal(calls.length,1);
+  const [{signal,...attribution}]=calls;
+  assert.ok(signal instanceof AbortSignal);
+  assert.deepEqual(attribution,{placeId:ROOMS.studio.id,sourceId:'test-source',itemId:'test-item',variant:'preview'});
  } finally {configureSourceMedia();}
 });
 

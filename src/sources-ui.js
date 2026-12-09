@@ -11,6 +11,7 @@ import {requireSourceScope,sourceAssessmentEdge} from './source-conversation.js'
 import {isModelMime} from './model-intake.js';
 import {formatSourceBytes,MODEL_DECLARATION,modelDeclarationPrompt,modelMeasurementsHTML} from './model-source-view.js';
 import {suggestFileTitle} from './template-pieces.js';
+import {requireLocalSources,sourceContext} from './source-context.js';
 
 const proposalKey = 'living-atlas.upload-proposals.v1';
 const preparationKey = 'living-atlas.model-preparation.v1';
@@ -94,11 +95,18 @@ export class SourcesUI {
     this.assessmentApprovals = new WeakMap();
     this.localTextFiles = new Map();
     this.arrivalRecords = arrivalRecords;
+    this.sourceStorage = storage;
     this.proposals = {};
     this.modelPreparations = {};
     this.openSources = new Set();
+  }
+
+  localScope() {
+    const signal = requireLocalSources(this.context?.lens);
+    if (this.sourcesLifetime === signal) return signal;
+    this.sourcesLifetime = signal;
     try {
-      this.storage = storage ?? globalThis.localStorage;
+      this.storage = this.sourceStorage ?? globalThis.localStorage;
       const saved = JSON.parse(this.storage?.getItem(proposalKey) ?? '{}');
       if (saved && typeof saved === 'object' && !Array.isArray(saved)) this.proposals = saved;
     } catch { /* Proposals can be recreated from the owner’s upload. */ }
@@ -106,6 +114,27 @@ export class SourcesUI {
       const saved = JSON.parse(this.storage?.getItem(preparationKey) ?? '{}');
       if (saved && typeof saved === 'object' && !Array.isArray(saved)) this.modelPreparations = saved;
     } catch { /* Atlas measurements remain available without device history. */ }
+    signal.addEventListener('abort', () => {
+      if (this.conversation) this.conversation.messages = [];
+      this.endConversation();
+      this.openSources.clear();
+      this.hosted = this.storage = this.sourcesLifetime = this.verifiedArrivalRecords = null;
+      this.editor = this.pendingFile = this.context = null;
+      this.assessmentApprovals = new WeakMap();
+      this.proposals = {};
+      this.modelPreparations = {};
+      this.clearReview();
+      this.busy = false;
+      if (this.dialog) {
+        this.dialog.close();
+        this.dialog.querySelector('[data-current-place]').textContent = '';
+        this.content.replaceChildren();
+        this.content.inert = false;
+        this.content.removeAttribute('aria-busy');
+        this.status('');
+      }
+    },{once:true});
+    return signal;
   }
 
   createDialog() {
@@ -179,22 +208,29 @@ export class SourcesUI {
   open(input) {
     const context = ownerContext(input);
     if (!context) return false;
+    const {state,signal} = sourceContext(context.lens);
     if (this.busy) return true;
     const dialog = this.dialog ?? this.createDialog();
-    if (dialog.open && this.context?.placeId === context.placeId && this.context?.actorId === context.actorId) return true;
+    if (dialog.open && this.context?.placeId === context.placeId && this.context?.actorId === context.actorId &&
+        this.dialogScope === signal && this.dialogState === state) return true;
     this.endConversation();
     if (context.actorId !== this.context?.actorId) this.hosted = null;
     this.context = context;
+    this.dialogScope = signal;
+    this.dialogState = state;
     this.verifiedArrivalRecords = null;
-    const archive = this.arrivalRecords?.();
-    if (archive) void Promise.resolve(archive.ready).then(ready => {
-      if (!ready || this.context !== context || !dialog.open) return;
-      this.verifiedArrivalRecords = archive;
-      if (this.tab === 'inspector' && !this.busy) this.render();
-    }, () => {});
     this.tab = 'conversation';
-    this.conversation = new SourceConversationUI(this);
-    this.conversation.begin(context.room,context.lens);
+    if (state === 'available') {
+      this.localScope();
+      const archive = this.arrivalRecords?.();
+      if (archive) void Promise.resolve(archive.ready).then(ready => {
+        if (signal.aborted || !ready || this.context !== context || !dialog.open) return;
+        this.verifiedArrivalRecords = archive;
+        if (this.tab === 'inspector' && !this.busy) this.render();
+      }, () => {});
+      this.conversation = new SourceConversationUI(this);
+      this.conversation.begin(context.room,context.lens);
+    }
     this.editor = null;
     this.pendingFile = null;
     this.clearReview();
@@ -223,20 +259,24 @@ export class SourcesUI {
   }
 
   async run(action, progress = 'Saving…') {
-    if (this.busy) return;
+    if (this.busy || sourceContext(this.context?.lens).state !== 'available') return;
+    const signal = this.localScope();
     this.busy = true;
     this.content.inert = true;
     this.content.setAttribute('aria-busy', 'true');
     this.status(progress);
     try {
-      this.status((await action()) ?? '');
+      const result = await action();
+      if (!signal.aborted) this.status(result ?? '');
     } catch (error) {
-      this.status(error?.message ?? 'The source action could not be completed.', true);
+      if (!signal.aborted) this.status(error?.message ?? 'The source action could not be completed.', true);
     } finally {
-      this.busy = false;
-      this.content.inert = false;
-      this.content.removeAttribute('aria-busy');
-      if (this.dialog.open) this.render();
+      if (!signal.aborted) {
+        this.busy = false;
+        this.content.inert = false;
+        this.content.removeAttribute('aria-busy');
+        if (this.dialog.open) this.render();
+      }
     }
   }
 
@@ -251,6 +291,7 @@ export class SourcesUI {
   }
 
   emit(type, details = {}) {
+    if (type !== 'source-preview-clear') requireLocalSources(this.context?.lens);
     return this.onChange?.({type, room: this.context.room, lens: this.context.lens, ...details});
   }
 
@@ -259,10 +300,11 @@ export class SourcesUI {
   }
 
   get uploadAvailable() {
-    return !!this.uploads && this.uploads.available?.() !== false;
+    return sourceContext(this.context?.lens).state === 'available' && !!this.uploads && this.uploads.available?.() !== false;
   }
 
   get hostedItems() {
+    if (sourceContext(this.context?.lens).state !== 'available') return [];
     return (this.hosted?.items ?? []).filter(item => item.placeId === this.context.placeId);
   }
 
@@ -271,17 +313,23 @@ export class SourcesUI {
   }
 
   storageUsageLabel() {
+    const context = sourceContext(this.context?.lens);
+    if (context.state !== 'available') return context.message;
     const {usedBytes,allotmentBytes,reservedBytes} = this.hosted?.usage ?? {};
     if (!Number.isSafeInteger(usedBytes) || !Number.isSafeInteger(allotmentBytes) || allotmentBytes <= 0) return 'Hosted storage usage unavailable';
     return `${formatSourceBytes(usedBytes)} of ${formatSourceBytes(allotmentBytes)} used${reservedBytes > 0 ? ` · ${formatSourceBytes(reservedBytes)} reserved` : ''}`;
   }
 
   async refreshUploads() {
-    this.hosted = await this.uploads.list();
+    const signal = this.localScope();
+    const hosted = await this.uploads.list();
+    signal.throwIfAborted();
+    this.hosted = hosted;
     await this.emit('uploads-listed', {items: this.hosted.items ?? []});
   }
 
   updateHostedItem(response) {
+    this.localScope();
     if (!response?.item) throw new Error('Hosted storage returned an incomplete upload record.');
     const {item,modelPreparation} = response;
     if (item.state === 'deleted' && item.placeId === this.context?.placeId) this.saveModelPreparation(item, null);
@@ -293,6 +341,7 @@ export class SourcesUI {
   }
 
   saveModelPreparation(item, preparation) {
+    this.localScope();
     const {actorId,placeId} = this.context;
     if (preparation) {
       const {fileBytes,triangleCount,textureCount} = preparation.before;
@@ -307,6 +356,8 @@ export class SourcesUI {
   }
 
   renderModelMeasurements(item) {
+    if (sourceContext(this.context?.lens).state !== 'available') return '';
+    this.localScope();
     const {actorId,placeId} = this.context;
     const saved = this.modelPreparations[item.id];
     const matched = saved && saved.actorId === actorId && saved.placeId === placeId && item.placeId === placeId && saved.sha256 === item.sha256;
@@ -329,6 +380,7 @@ export class SourcesUI {
   }
 
   saveProposal(id, proposal) {
+    this.localScope();
     if (proposal) this.proposals[id] = {
       actorId: this.context.actorId,
       basis: proposal.basis,
@@ -344,6 +396,7 @@ export class SourcesUI {
   }
 
   approveAssessment(item,file) {
+    requireLocalSources(this.context?.lens);
     if (!sourceAssessmentEdge(item,file)) return undefined;
     const approval = {};
     this.assessmentApprovals.set(approval,{context:this.context,itemId:item.id,contentType:item.contentType,file});
@@ -351,10 +404,12 @@ export class SourcesUI {
   }
 
   async score(item,file,description='',{approval} = {}) {
+    const sourceSignal = this.localScope();
     const context = this.context;
     const permitted = this.assessmentApprovals.get(approval);
     this.assessmentApprovals.delete(approval);
     await requireSourceScope(this.records,context.lens);
+    sourceSignal.throwIfAborted();
     const current = this.hostedItem(item.id);
     if (this.context!==context || current?.state!=='uploaded' || current.contentType!==item.contentType ||
         current.placeId!==context.placeId) throw new Error('This upload is no longer available for review.');
@@ -389,6 +444,8 @@ export class SourcesUI {
   }
 
   proposalFor(item) {
+    if (sourceContext(this.context?.lens).state !== 'available') return null;
+    this.localScope();
     const proposal = this.proposals[item.id];
     if (proposal?.actorId !== this.context.actorId || !pairsValid(proposal.scores)) return null;
     if (isModelMime(item.contentType)) return item.modelMeasurements && proposal.basis===MODEL_DECLARATION ? proposal : null;
@@ -398,6 +455,7 @@ export class SourcesUI {
   }
 
   async publishUpload(itemId, scores, {assessmentReceiptId,transcriptionReceiptId} = {}) {
+    const signal = this.localScope();
     const pending = this.hostedItem(itemId);
     const proposal = pending?.state === 'uploaded' && this.proposalFor(pending);
     if (!proposal) throw new Error('Request a score proposal before confirming.');
@@ -409,6 +467,7 @@ export class SourcesUI {
       const result = proposal.proposalReceiptId
         ? await this.uploads.publish(itemId, scores, {proposalReceiptId:proposal.proposalReceiptId})
         : await this.uploads.publish(itemId, scores);
+      signal.throwIfAborted();
       item = this.updateHostedItem(result);
     } catch (error) {
       if (proposal.proposalReceiptId && ['PHOTO_ASSESSMENT_REQUIRED','PHOTO_ASSESSMENT_MISMATCH','AUDIO_ASSESSMENT_REQUIRED','AUDIO_ASSESSMENT_MISMATCH'].includes(error?.code)) {
@@ -425,6 +484,13 @@ export class SourcesUI {
   }
 
   render() {
+    const context = sourceContext(this.context?.lens);
+    this.dialog.querySelector('.source-nav').hidden = context.state !== 'available';
+    if (context.state !== 'available') {
+      this.dialog.classList.remove('sources-conversation-view');
+      this.content.innerHTML = `<p class="source-empty" role="status">${esc(context.message)}</p>`;
+      return;
+    }
     const scroll = this.content.scrollTop;
     const conversation = this.tab === 'conversation';
     for (const button of this.dialog.querySelectorAll('[data-sources-tab]')) {
@@ -663,6 +729,7 @@ export class SourcesUI {
   }
 
   async uploadPending() {
+    const signal = this.localScope();
     const pending = this.pendingFile;
     if (!pending || !this.uploads) throw new Error('Choose a file to upload.');
     if (isModelMime(directUploadType(pending.file))) this.status('Preparing the model for phone viewing…');
@@ -673,6 +740,7 @@ export class SourcesUI {
       if (error?.code === 'MODEL_PREPARATION_FAILED') this.pendingFile = null;
       throw error;
     }
+    signal.throwIfAborted();
     const item = this.updateHostedItem(upload);
     this.pendingFile = null;
     if (item.state !== 'uploaded') return 'Upload received.';
@@ -689,6 +757,7 @@ export class SourcesUI {
       this.dialog.close();
       return;
     }
+    if (sourceContext(this.context?.lens).state !== 'available') return;
     if (action === 'close-review') {
       this.clearReview();
       this.render();

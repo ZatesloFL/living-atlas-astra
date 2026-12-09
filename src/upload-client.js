@@ -93,12 +93,13 @@ async function prepareModel(file, type, signal) {
 }
 
 export class UploadClient {
-  constructor({endpoint, getHolder, fetch: fetchImpl = (...args) => globalThis.fetch(...args), preview = imagePreview, enabled = () => true} = {}) {
+  constructor({endpoint, getHolder, fetch: fetchImpl = (...args) => globalThis.fetch(...args), preview = imagePreview, enabled = () => true, scope} = {}) {
     this.endpoint = endpoint?.replace(/\/+$/, '');
     this.getHolder = getHolder;
     this.fetch = fetchImpl;
     this.preview = preview;
     this.enabled = enabled;
+    this.scope = scope;
   }
 
   available() {
@@ -106,24 +107,33 @@ export class UploadClient {
   }
 
   async request(action, body, {signal, contentType = 'application/json', headers = {}, binary = false} = {}) {
+    const scope = this.scope?.();
     if (!this.available()) throw new Error('Hosted uploads are unavailable in this session.');
+    signal ??= AbortSignal.timeout(action === 'upload' ? 90000 : 30000);
+    if (scope) signal = AbortSignal.any([signal, scope]);
+    signal.throwIfAborted();
     const holder = await this.getHolder({signal});
+    signal.throwIfAborted();
     if (!HOLDER.test(holder ?? '')) throw new Error(messages.UNAUTHORIZED);
     const response = await this.fetch(this.endpoint + '/' + action, {
-      method: 'POST', signal: signal ?? AbortSignal.timeout(action === 'upload' ? 90000 : 30000),
+      method: 'POST', signal,
       cache: 'no-store', credentials: 'omit', redirect: 'error',
       headers: {...headers, 'Content-Type': contentType, Authorization: 'Bearer ' + holder},
       body: contentType === 'application/json' ? JSON.stringify(body) : body,
     });
+    signal.throwIfAborted();
     if (!response.ok) {
       const payload = await response.json().catch(() => null);
+      signal.throwIfAborted();
       const code = typeof payload?.code === 'string' ? payload.code : '';
       const message = messages[code] ?? (response.status === 413
         ? 'The file exceeds the size limit for a single upload.'
         : 'The hosted upload request could not be completed.');
       throw Object.assign(new Error(message), {status: response.status, code});
     }
-    return binary ? response.blob() : response.json();
+    const result = await (binary ? response.blob() : response.json());
+    signal.throwIfAborted();
+    return result;
   }
 
   list(options) {
@@ -131,14 +141,16 @@ export class UploadClient {
   }
 
   async upload({placeId, file, id = crypto.randomUUID()}, {signal} = {}) {
+    const scope = this.scope?.();
+    const preparationSignal = scope && signal ? AbortSignal.any([scope, signal]) : scope ?? signal;
     let type = directUploadType(file);
     if (!type) throw new Error('Choose a photo, text, audio, GLB or self-contained glTF file. Add video by link.');
     const model = isModelMime(type);
     if (!Number.isSafeInteger(file.size) || file.size < 1 || (!model && file.size > MAX_ORIGINAL)) {
       throw new Error('Choose a non-empty file of ' + uploadLimitLabel + ' or less.');
     }
-    signal?.throwIfAborted();
-    const preparation = model ? await prepareModel(file, type, signal) : null;
+    preparationSignal?.throwIfAborted();
+    const preparation = model ? await prepareModel(file, type, preparationSignal) : null;
     const stored = preparation?.file ?? file;
     type = preparation?.contentType ?? type;
     if (preparation && (stored.size < 1 || stored.size > MAX_ORIGINAL)) {
@@ -151,7 +163,7 @@ export class UploadClient {
       throw new Error('The photo preview exceeds the supported size.');
     }
     const metadata = {id, placeId, filename: file.name, originalBytes: stored.size, previewBytes: preview?.size ?? 0};
-    signal?.throwIfAborted();
+    preparationSignal?.throwIfAborted();
     const response = await this.request('upload', new Blob(preview ? [stored, preview] : [stored], {type}), {
       signal, contentType: type, headers: {'X-Atlas-Upload': encodeURIComponent(JSON.stringify(metadata))},
     });

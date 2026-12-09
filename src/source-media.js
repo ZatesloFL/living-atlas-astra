@@ -1,6 +1,7 @@
 import {artSVG,artURL} from './kit-art.js';
 import {formatRecordDate,formatRecordDateTime} from './record-display.js';
 import {modelMeasurementsHTML} from './model-source-view.js';
+import {requireLocalSources,sourceContext} from './source-context.js';
 
 const escapeHTML=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const youtubeHosts=new Set(['youtube.com','www.youtube.com','m.youtube.com','youtu.be','www.youtu.be','youtube-nocookie.com','www.youtube-nocookie.com']);
@@ -59,7 +60,13 @@ export function connectedSource(block){
  return !!p&&(!!block.sourceMedia||!!p.syncMode||!!p.mode||!!p.simulated||!!p.status||isUploadSource(p));
 }
 
+function sourceInContext(block,lens){
+ return !connectedSource(block)||sourceContext(lens).state==='available'||
+   (!isUploadSource(block.source)&&block.source.visibility==='public');
+}
+
 export function sourceVisible(block,room,lens){
+ if(!sourceInContext(block,lens))return false;
  if(!connectedSource(block))return true;
  const source=block.source;
  const actor=sourceActor(lens);
@@ -81,7 +88,7 @@ export function uploadedCopyLabel(source){
 
 export function sourceBadgeHTML(block){
  const source=block?.source;
- if(!source)return '';
+ if(!source||!sourceInContext(block))return '';
  const upload=isUploadSource(source),synced=formatRecordDateTime(source.syncedAt);
  const label=source.label??source.name??(upload?'Atlas Storage':'Connected source');
  const state=sourceStateMessage(block),mode=source.syncMode??source.mode;
@@ -98,6 +105,7 @@ export function sourceBadgeHTML(block){
 }
 
 export function videoReferenceHTML(block){
+ if(!sourceInContext(block))return '';
  const ref=videoReference(block?.sourceMedia?.url??block?.reps?.video??block?.source?.url);
  const message=sourceStateMessage(block);
  if(!ref||message)return '<p class="block-load-status" role="status">'+escapeHTML(message||'Video reference unavailable. Use a YouTube or Vimeo link.')+'</p>';
@@ -117,6 +125,7 @@ function uploadHTML(block,room){
 }
 
 export function connectedMediaHTML(block,room){
+ if(!sourceInContext(block))return '';
  if(isUploadSource(block.source)){
   const filename=block.sourceMedia?.originalFilename;
   const ledger=filename?'<details class="source-details"><summary>Ledger · original filename</summary><p>'+escapeHTML(filename)+'</p></details>':'';
@@ -132,13 +141,15 @@ export function connectedMediaHTML(block,room){
 }
 
 export function sourceActivityAttributes(block,room,lens){
- if(!block.source?.simulated||sourceStateMessage(block)||!mediaOptions.recordEgress)return '';
+ if(sourceContext(lens).state!=='available'||!block.source?.simulated||sourceStateMessage(block)||!mediaOptions.recordEgress)return '';
  const preview=block.sourceMedia?.kind==='procedural-gallery'?artSVG(block.sourceMedia.scene,String(block.body??'Simulated gallery item')):block.reps?.text??block.body??'';
  const bytes=new TextEncoder().encode(typeof preview==='string'?preview:JSON.stringify(preview)).byteLength;
  return ' data-simulated-bytes="'+bytes+'" data-source-place="'+escapeHTML(room.id)+'" data-source-id="'+escapeHTML(block.source.sourceId)+'" data-source-item="'+escapeHTML(block.source.itemId)+'" data-source-actor="'+escapeHTML(sourceActor(lens))+'"';
 }
 
 async function fetchSourceBytes({placeId,sourceId,itemId},variant,signal){
+ const scope=requireLocalSources();
+ signal=signal?AbortSignal.any([scope,signal]):scope;
  const fetchBytes=mediaOptions.fetchBytes;
  if(!fetchBytes)throw new Error('Hosted media is unavailable in this session.');
  signal?.throwIfAborted();
@@ -164,6 +175,8 @@ export async function readHostedModel(block,room,lens,{signal}={}){
  const readable=()=>block?.type==='model'&&block.sourceMedia?.kind==='model'&&isUploadSource(block.source)&&
    !sourceStateMessage(block)&&sourceVisible(block,room,lens);
  if(!readable())throw new Error('The hosted model is unavailable.');
+ const scope=requireLocalSources(lens);
+ signal=signal?AbortSignal.any([scope,signal]):scope;
  const {sourceId,itemId}=block.source;
  const attribution={placeId:room.id,sourceId,itemId};
  const read=async()=>{
@@ -272,11 +285,15 @@ function bindUpload(el,controller,urls){
 }
 export function bindSourceMedia(root){
  roots.get(root)?.();
- const players=[...root.querySelectorAll('[data-source-player]')],uploads=[...root.querySelectorAll('[data-managed-source]')],mock=[...root.querySelectorAll('[data-simulated-bytes]')];
+ const scope=sourceContext();
+ const players=[...root.querySelectorAll('[data-source-player]')],uploads=[...root.querySelectorAll('[data-managed-source]')];
+ if(scope.state!=='available')for(const el of uploads.splice(0))el.remove();
+ const mock=scope.state==='available'?[...root.querySelectorAll('[data-simulated-bytes]')]:[];
  const elements=[...players,...uploads,...mock];
  if(!elements.length)return;
  const controller=new AbortController(),urls=new Set();
  const cleanup=()=>{
+  scope.signal.removeEventListener('abort',retire);
   controller.abort();
   for(const url of urls)URL.revokeObjectURL(url);
   for(const el of uploads)for(const target of el.querySelectorAll('[data-source-object],[data-source-text]')){
@@ -287,11 +304,16 @@ export function bindSourceMedia(root){
   observer.disconnect();
   roots.delete(root);
  };
+ const retire=()=>{
+  cleanup();
+  for(const el of uploads)el.remove();
+ };
  const observer=new MutationObserver(()=>{
   if(root.hidden||elements.every(el=>!inView(el)))cleanup();
  });
  observer.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
  roots.set(root,cleanup);
+ scope.signal.addEventListener('abort',retire,{once:true});
  for(const el of players)bindPlayer(el,controller.signal);
  for(const el of uploads)bindUpload(el,controller,urls);
  for(const el of mock)observeVisible(el,()=>{

@@ -1,5 +1,6 @@
 import * as THREE from '../vendor/three/three.module.min.js';
 import {isUploadSource,readHostedModel,sourceStateMessage,sourceVisible,uploadedCopyLabel} from './source-media.js';
+import {sourceContext} from './source-context.js';
 
 const activeReads=new Map();
 
@@ -7,13 +8,14 @@ async function readModelBytes(block,room,lens,signal) {
   const readable=()=>block?.type==='model'&&block.sourceMedia?.kind==='model'&&isUploadSource(block.source)&&
     !sourceStateMessage(block)&&sourceVisible(block,room,lens);
   if(!readable())throw new Error('The hosted model is unavailable.');
+  const scope=sourceContext(lens).signal;
   signal?.throwIfAborted();
   const {owner,sourceId,itemId,sha256}=block.source;
   const key=JSON.stringify([room.id,owner,sourceId,itemId,sha256]);
   let pending=activeReads.get(key);
-  if(!pending) {
+  if(pending?.scope!==scope) {
     const controller=new AbortController();
-    pending={controller,users:0};
+    pending={controller,scope,users:0};
     pending.bytes=readHostedModel(block,room,lens,{signal:controller.signal}).finally(()=>{
       if(activeReads.get(key)===pending)activeReads.delete(key);
     });
@@ -38,6 +40,7 @@ async function readModelBytes(block,room,lens,signal) {
   signal?.addEventListener('abort',detach,{once:true});
   try {
     const bytes=await pending.bytes;
+    scope.throwIfAborted();
     signal?.throwIfAborted();
     if(!readable())throw new Error('The hosted model is unavailable.');
     return bytes;
@@ -84,9 +87,12 @@ function modelBounds(scene) {
 }
 
 export async function measureHostedModel(block,room,lens,{signal}={}) {
+  const scope=sourceContext(lens).signal;
   const bytes=await readModelBytes(block,room,lens,signal);
+  scope.throwIfAborted();
   const asset=await loadModel(bytes);
   try {
+    scope.throwIfAborted();
     signal?.throwIfAborted();
     asset.scene.updateMatrixWorld(true);
     const {min,max}=modelBounds(asset.scene);
@@ -129,6 +135,7 @@ function prepareModel(gltf,block,piece,marker) {
 
 export function drawHostedModel(world,room,piece,block,marker) {
   if(!sourceVisible(block,room,world.lens))return;
+  const scope=sourceContext(world.lens).signal;
   const anchor=new THREE.Group();
   anchor.name='Hosted model';
   anchor.userData.builderPieceId=piece.id;
@@ -187,20 +194,27 @@ export function drawHostedModel(world,room,piece,block,marker) {
     texture.dispose();
     panel.width=panel.height=1;
   }
-  world.dynamicResources.push({dispose(){
+  function dispose() {
+    if(signal.aborted)return;
+    scope.removeEventListener('abort',dispose);
     controller.abort();
     edits?.delete(piece.id);
     anchor.removeFromParent();
+    if(label){const index=world.labels.indexOf(label);if(index!==-1)world.labels.splice(index,1);}
+    world.subjectBounds.delete(marker);
     clearPlaceholder();
     removePickables(parts);
-    if(gltf)releaseModel(gltf);
-  }});
+    if(gltf){releaseModel(gltf);gltf=null;}
+  }
+  scope.addEventListener('abort',dispose,{once:true});
+  world.dynamicResources.push({dispose});
   if(status)return;
 
   void (async()=>{
     let asset;
     try {
       const bytes=await readModelBytes(block,room,world.lens,signal);
+      signal.throwIfAborted();
       asset=await loadModel(bytes);
       signal.throwIfAborted();
       const drawables=prepareModel(asset,block,piece,marker);

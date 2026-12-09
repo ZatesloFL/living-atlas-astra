@@ -1,16 +1,17 @@
 import { AI_PROXY_ENDPOINT } from './ai-proxy.js';
 import { UploadClient } from './upload-client.js';
 import { AUDIO_TRANSCRIPTION_MODEL, validPhotoRecordId } from './upload-scores.js';
+import { requireLocalSources, sourceContext } from './source-context.js';
 
 const ORIGIN = 'https://zateslofl.github.io';
 const HOLDER_KEY = 'atlas-ai-anonymous-holder';
 const REVIEW_SESSION_KEY = 'atlas-upload-review-session';
 const HOLDER = /^[a-f0-9]{64}$/i;
 const endpoint = AI_PROXY_ENDPOINT.replace(/\/ai-proxy$/, '/atlas-sources');
-const enabled = () => globalThis.location?.origin === ORIGIN &&
+const enabled = () => sourceContext().mode === 'local' && globalThis.location?.origin === ORIGIN &&
   new URLSearchParams(location.search).get('ai') !== 'local';
-let bootstrap;
-let reviewBootstrap;
+const bootstraps = new WeakMap();
+const reviewBootstraps = new WeakMap();
 
 export function currentUploadHolder() {
   if (!enabled()) return null;
@@ -24,10 +25,11 @@ export function currentUploadHolder() {
 
 export async function ensureLiveUploadHolder({signal} = {}) {
   if (!enabled()) return null;
+  const scope = requireLocalSources();
   signal?.throwIfAborted();
   const existing = currentUploadHolder();
   if (existing) return existing;
-  bootstrap ??= (async () => {
+  if (!bootstraps.has(scope)) bootstraps.set(scope,(async () => {
     const storage = globalThis.localStorage;
     // Hosted files need a recoverable browser holder before bytes can be staged.
     storage.setItem('atlas-upload-storage-check', '1');
@@ -35,20 +37,22 @@ export async function ensureLiveUploadHolder({signal} = {}) {
     const response = await fetch(AI_PROXY_ENDPOINT + '/session', {
       method: 'POST', credentials: 'omit', cache: 'no-store', redirect: 'error',
       headers: {'Content-Type': 'application/json'}, body: '{}',
-      signal: AbortSignal.timeout(15000)
+      signal: AbortSignal.any([scope, AbortSignal.timeout(15000)])
     });
     if (!response.ok) throw new Error('Dev upload access could not be opened. Try again later.');
     const data = await response.json();
+    scope.throwIfAborted();
     if (!HOLDER.test(data.holder ?? '')) throw new Error('Dev upload access could not be opened.');
     storage.setItem(HOLDER_KEY, data.holder);
     return data.holder;
-  })().finally(() => {bootstrap = undefined;});
-  const holder = await bootstrap;
+  })().finally(() => bootstraps.delete(scope)));
+  const holder = await bootstraps.get(scope);
+  scope.throwIfAborted();
   signal?.throwIfAborted();
   return holder;
 }
 
-export const uploadClient = new UploadClient({endpoint, getHolder: ensureLiveUploadHolder, enabled});
+export const uploadClient = new UploadClient({endpoint, getHolder: ensureLiveUploadHolder, enabled, scope:requireLocalSources});
 
 const reviewErrors = {
   PHOTO_TOO_LARGE: 'Photo assessment requires an original of 7 MiB or less. The uploaded copy stays unpublished.',
@@ -65,12 +69,14 @@ const reviewErrors = {
 };
 
 async function reviewPost(path, body, signal, credential, unavailable) {
+  signal.throwIfAborted();
   const response = await globalThis.fetch(AI_PROXY_ENDPOINT + path, {
     method: 'POST', cache: 'no-store', credentials: 'omit', redirect: 'error', signal,
     headers: {'Content-Type':'application/json', ...(credential?{Authorization:'Bearer '+credential}:{})},
     body: JSON.stringify(body)
   });
   const payload = await response.json().catch(() => null);
+  signal.throwIfAborted();
   if (!response.ok) {
     const code = payload?.code;
     throw Object.assign(new Error(reviewErrors[code] ?? unavailable), {code,status:response.status,receiptId:payload?.receiptId});
@@ -78,9 +84,10 @@ async function reviewPost(path, body, signal, credential, unavailable) {
   return payload;
 }
 
-async function reviewSession(holder, signal) {
+async function reviewSession(holder, scope, signal) {
   const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
     new TextEncoder().encode(holder))),byte=>byte.toString(16).padStart(2,'0')).join('');
+  signal.throwIfAborted();
   try {
     const cached=JSON.parse(globalThis.sessionStorage.getItem(REVIEW_SESSION_KEY));
     if (cached?.holderHash===hash && HOLDER.test(cached.session) && Date.parse(cached.expiresAt)>Date.now()+5000) {
@@ -88,8 +95,10 @@ async function reviewSession(holder, signal) {
     }
   } catch { /* A session can be issued without session storage. */ }
   const unavailable='The upload assessment session could not be opened.';
-  reviewBootstrap ??= (async () => {
-    const lease=await reviewPost('/session',{holder,purpose:'upload-review'},AbortSignal.timeout(15000),null,unavailable);
+  if (!reviewBootstraps.has(scope)) reviewBootstraps.set(scope,(async () => {
+    const lease=await reviewPost('/session',{holder,purpose:'upload-review'},
+      AbortSignal.any([scope, AbortSignal.timeout(15000)]),null,unavailable);
+    scope.throwIfAborted();
     if (!HOLDER.test(lease?.session ?? '') || Date.parse(lease.expiresAt)<=Date.now()) {
       throw new Error(unavailable);
     }
@@ -99,27 +108,29 @@ async function reviewSession(holder, signal) {
       }));
     } catch { /* The current request still has its session. */ }
     return lease.session;
-  })().finally(()=>{reviewBootstrap=undefined;});
-  const session=await reviewBootstrap;
-  signal?.throwIfAborted();
+  })().finally(()=>reviewBootstraps.delete(scope)));
+  const session=await reviewBootstraps.get(scope);
+  signal.throwIfAborted();
   return session;
 }
 
 async function assessUpload(signal, work) {
+  const scope = requireLocalSources();
+  signal = signal ? AbortSignal.any([signal, scope]) : scope;
   const holder=await ensureLiveUploadHolder({signal});
   if (!holder) throw new Error('Live upload assessment is unavailable in this session.');
-  const session=await reviewSession(holder,signal);
+  const session=await reviewSession(holder,scope,signal);
   try {
     const request=(schemaId,context,unavailable)=>{
       const timeout=AbortSignal.timeout(55000);
       return reviewPost('/request',{
       requestId:crypto.randomUUID(),job:'background',agentId:'upload-declaration-helper',
       schemaId,context
-      },signal?AbortSignal.any([signal,timeout]):timeout,session,unavailable);
+      },AbortSignal.any([signal,timeout]),session,unavailable);
     };
     return await work(request);
   } catch(error) {
-    if(error.status===401)try{globalThis.sessionStorage.removeItem(REVIEW_SESSION_KEY);}catch{}
+    if(error.status===401&&!scope.aborted)try{globalThis.sessionStorage.removeItem(REVIEW_SESSION_KEY);}catch{}
     throw error;
   }
 }

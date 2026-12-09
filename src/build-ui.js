@@ -13,6 +13,7 @@ import {proposeUploadScores} from './upload-scores.js';
 import {contentStore,roomEntry} from './content.js';
 import {withBuilderRoom} from './build-projection.js';
 import {requireSourceScope} from './source-conversation.js';
+import {requireLocalSources,sourceContext} from './source-context.js';
 import {AXES,DIMENSIONS,scores,scoreText} from './scores.js';
 import {BUILDER_PIECES,describeBuilderBehavior,isHostedSourceKind} from './builder-pieces.js';
 import {LOOKS} from './item-style.js';
@@ -141,6 +142,11 @@ export class BuildUI {
   }
 
   async sourceEvent({type,items,room,lens,reference,position,plan,proposalReceipt,confirmationReceipt}) {
+    if(type==='source-preview-clear'){
+      if(this.sourcePreview){this.sourcePreview=null;this.renderStage();}
+      return;
+    }
+    const signal=requireLocalSources(lens);
     if(type==='uploads-listed'){recordUploadInventory(items,lens);return;}
     if(type==='sources-changed'){
       if(this.api.sourceChanged)this.api.sourceChanged(room.id);
@@ -148,17 +154,15 @@ export class BuildUI {
       return;
     }
     if(type==='upload-published'||type==='upload-deleted'){contentStore.emit(room.id);return;}
-    if(type==='source-preview-clear'){
-      if(this.sourcePreview){this.sourcePreview=null;this.renderStage();}
-      return;
-    }
     const roomKey=this.draft?.roomKey;
     if(ROOMS[roomKey]?.id!==room.id||!this.builder)throw new Error('Open this Place in Build to change this draft.');
     const {context,position:holder}=this.ui.api.state();
     const origin=context.room===roomKey?holder:undefined;
     if(type==='source-preview'){
       await requireSourceScope(this.atlasRecords,lens,'suggest','placement');
+      signal.throwIfAborted();
       const placement=await this.builder.planSource(roomKey,lens,reference,position,{origin});
+      signal.throwIfAborted();
       const preview=this.builder.previewSource(roomKey,lens,reference,placement.position);
       this.sourcePreview={draft:preview.draft,selectedId:preview.piece.id};
       this.renderStage();
@@ -166,6 +170,7 @@ export class BuildUI {
     }
     if(type==='source-mapping-preview'){
       await requireSourceScope(this.atlasRecords,lens);
+      signal.throwIfAborted();
       this.sourcePreview={draft:this.draft,mapping:plan};
       this.renderStage();
       return;
@@ -174,9 +179,12 @@ export class BuildUI {
       if(type==='source-placed')({reference,position}=await this.atlasRecords.verifyExtension(lens,{
         area:'sources',action:'place-source',placeId:room.id,proposalReceipt,confirmationReceipt
       }));
+      signal.throwIfAborted();
       const placement=await this.builder.planSource(roomKey,lens,reference,position,
         type==='source-placed'?{exact:true}:{origin});
+      signal.throwIfAborted();
       const next=await this.builder.placeSource(roomKey,lens,reference,placement.position);
+      signal.throwIfAborted();
       this.sourcePreview=null;
       this.applyDraft(next);
       this.panel='outline';
@@ -188,21 +196,25 @@ export class BuildUI {
     }
     if(type==='source-publish-preview'){
       await requireSourceScope(this.atlasRecords,lens,'suggest','publication');
+      signal.throwIfAborted();
       const draft=this.builder.open(roomKey,lens);
       if(!draft.dirty)throw new Error('The draft has no changes to publish.');
       const budget=this.builder.budget(roomKey,lens);
       if(!budget.valid)throw new Error('The draft exceeds its room budget. Review the Inspector.');
       const assessment=await this.builder.preview(roomKey,lens,this.selectedLens());
+      signal.throwIfAborted();
       return {...assessment,budget,audience:this.publicationAudience(draft)};
     }
     if(type==='source-publish-confirmed'){
       const {previewReceiptId}=await this.atlasRecords.verifyExtension(lens,{
         area:'sources',action:'publish-draft',placeId:room.id,proposalReceipt,confirmationReceipt
       });
+      signal.throwIfAborted();
       if(this.builder.open(roomKey,lens).preview?.id!==previewReceiptId){
         throw new Error('The draft changed. Ask for a fresh publication proposal.');
       }
       const result=await this.builder.publish(roomKey,lens);
+      signal.throwIfAborted();
       this.sourcePreview=null;
       this.applyDraft(result.draft);
       this.panel='outline';
@@ -380,10 +392,11 @@ export class BuildUI {
 
   renderStage() {
     if (!this.draft) return;
+    const sourcePreview = sourceContext(this.lens).state === 'available' ? this.sourcePreview : null;
     this.api.stage?.({
-      roomKey: this.draft.roomKey, draft: this.sourcePreview?.draft??this.draft,
-      selectedId: this.sourcePreview?.selectedId??this.selectedId,
-      camera: this.camera, preview: this.previewState, lens: this.lens, mapping:this.sourcePreview?.mapping
+      roomKey: this.draft.roomKey, draft: sourcePreview?.draft??this.draft,
+      selectedId: sourcePreview?.selectedId??this.selectedId,
+      camera: this.camera, preview: this.previewState, lens: this.lens, mapping:sourcePreview?.mapping
     });
     this.updateMode();
   }
@@ -677,7 +690,9 @@ export class BuildUI {
   renderSources() {
     const current = ROOMS[this.draft?.roomKey ?? this.entry?.roomKey];
     const owner = current?.ownerId===personId(this.lens) && !this.lens.preview && !this.lens.isAgent;
+    const sources = sourceContext(this.lens);
     return `<header class="builder-panel-head"><h3>Sources</h3>${click('Hide panel','hide-panel')}</header>
+      ${owner&&sources.state==='unavailable'?`<p class="builder-note" role="status">${esc(sources.message)}</p>`:''}
       <div class="builder-actions">${owner ? click('Connected sources','open-sources') : ''}${click('Visit the simulated gallery','gallery')}</div>`;
   }
 

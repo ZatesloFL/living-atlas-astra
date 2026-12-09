@@ -1,26 +1,33 @@
 import { registerProjection } from './build-projection.js';
 import { BUILDER_PIECES, isHostedSourceKind, makeBuilderPiece, validateBuilderPiece } from './builder-pieces.js';
-import { connectedSources, layoutSourcePlacements, mockGalleryOrganization } from './connected-sources.js';
+import { ConnectedSources, connectedSources, layoutSourcePlacements, mockGalleryOrganization } from './connected-sources.js';
 import { contentStore } from './content.js';
 import { ROOMS } from './data.js';
 import { permission, personId } from './permissions.js';
 import { configureSourceMedia, isUploadSource, sourceStateMessage, sourceVisible, videoReference } from './source-media.js';
 import { suggestFileTitle } from './template-pieces.js';
 import { currentUploadHolder, uploadClient } from './source-session.js';
+import { requireLocalSources, sourceContext } from './source-context.js';
 import { scores } from './scores.js';
 import { isModelMime } from './model-intake.js';
 
 export const GALLERY_PLACE = 'source-gallery';
 const GALLERY_OWNER = 'simulated-gallery-owner';
+const gallerySeed = {placeId:GALLERY_PLACE, owner:GALLERY_OWNER};
+const publicGallery = new ConnectedSources({storage:null});
+const publicGallerySource = publicGallery.ensureGallery(gallerySeed);
 const uploadInventory = new Map();
 const refreshing = new Set();
 const hostedSourceListeners = new Set();
+let inventoryScope;
+let localGalleryScope;
 
 function badge(source) {
   return {
     sourceId: source.sourceId ?? source.id, label: source.label,
     syncedAt: source.syncedAt ?? source.lastSync ?? null,
     rights: source.rights ?? source.rightsDefault,
+    visibility: source.visibility ?? source.scope?.visibility,
     syncMode: source.syncMode ?? source.mode, status: source.status ?? 'ready',
     simulated: !!source.simulated
   };
@@ -32,8 +39,8 @@ function withSourceBadge(block) {
 
 export function installGallery() {
   if (ROOMS[GALLERY_PLACE]) return GALLERY_PLACE;
-  const source = connectedSources.ensureGallery({placeId: GALLERY_PLACE, owner: GALLERY_OWNER});
-  const {blocks, mapping} = connectedSources.view(source.id);
+  const source = publicGallerySource;
+  const {blocks, mapping} = publicGallery.view(source.id);
   const fields = {
     title: mockGalleryOrganization.name,
     district: 'history',
@@ -109,8 +116,22 @@ function uploadBlock(item, room) {
   };
 }
 
+function localInventoryScope(lens) {
+  const scope = requireLocalSources(lens);
+  if (inventoryScope !== scope) {
+    inventoryScope = scope;
+    scope.addEventListener('abort', () => {
+      uploadInventory.clear();
+      refreshing.clear();
+      inventoryScope = undefined;
+    }, {once:true});
+  }
+  return scope;
+}
+
 export function recordUploadInventory(items, lens) {
-  if (!Array.isArray(items) || !personId(lens) || lens.preview || lens.isAgent) return;
+  if (sourceContext(lens).state !== 'available' || !Array.isArray(items) || !lens || !personId(lens) || lens.preview || lens.isAgent) return;
+  localInventoryScope(lens);
   const actor = personId(lens);
   const previous = new Map((uploadInventory.get(actor) ?? []).map(item => [item.id, item]));
   const next = structuredClone(items);
@@ -140,15 +161,23 @@ export function subscribeHostedSourceChanges(listener) {
 function refreshUploads(lens) {
   const actor = personId(lens);
   if (refreshing.has(actor) || uploadInventory.has(actor) || !currentUploadHolder()) return;
+  const scope = localInventoryScope(lens);
   refreshing.add(actor);
-  void uploadClient.list().then(result => recordUploadInventory(result.items, lens)).catch(() => {
+  void uploadClient.list().then(result => {
+    if (!scope.aborted) recordUploadInventory(result.items, lens);
+  }).catch(() => {
     // The Sources panel retries explicit inventory requests and reports failures.
-    if (!uploadInventory.has(actor)) uploadInventory.set(actor, []);
-  }).finally(() => refreshing.delete(actor));
+    if (!scope.aborted && !uploadInventory.has(actor)) uploadInventory.set(actor, []);
+  }).finally(() => { if (!scope.aborted) refreshing.delete(actor); });
 }
 
 function availableSources(room, lens) {
   const actorId = personId(lens);
+  const {signal} = sourceContext(lens);
+  if (room.id === GALLERY_PLACE && localGalleryScope !== signal) {
+    connectedSources.ensureGallery(gallerySeed);
+    localGalleryScope = signal;
+  }
   const views = connectedSources.list(room.id, {actorId}).map(source => connectedSources.view(source.id, {actorId})).filter(Boolean);
   if (ownedRoom(room, lens)) refreshUploads(lens);
   const uploads = readsOwnedSources(room, lens) ? (uploadInventory.get(actorId) ?? []).filter(item =>
@@ -166,6 +195,7 @@ function sourceMatchesKind(block, kind) {
 
 /** A placement refers to the current source Thing. Its draft block is a marker, never a media copy. */
 export function makeSourcePiece(room, lens, {kind,sourceId,itemId} = {}, {id,position,yaw,scale} = {}) {
+  requireLocalSources(lens);
   if (!room || !ownedRoom(room,lens) || !['upload','video'].includes(kind) ||
     typeof sourceId!=='string' || kind==='upload' && typeof itemId!=='string') {
     throw new Error('Choose a published source Thing in your Place.');
@@ -184,7 +214,7 @@ export function makeSourcePiece(room, lens, {kind,sourceId,itemId} = {}, {id,pos
 }
 
 export function placedModelSource(room,lens,piece) {
-  if (piece?.kind!=='hosted-model' || !ownedRoom(room,lens) || piece.ref?.placeId!==room.id) return null;
+  if (sourceContext(lens).state !== 'available' || piece?.kind!=='hosted-model' || !ownedRoom(room,lens) || piece.ref?.placeId!==room.id) return null;
   const item = (uploadInventory.get(personId(lens)) ?? []).find(item => item.placeId===room.id &&
     item.sourceId===piece.ref.thingId && uploadType(item)==='model' && item.state==='published' && uploadedThing(item));
   const block = item && uploadBlock(item,room);
@@ -214,9 +244,37 @@ export function uniqueHostedModelPieces(pieces) {
   return [...modelPieces.values()];
 }
 
+function deviceSource(source) {
+  return isUploadSource(source) || !!source?.simulated || ['drive','collection-db','public-api'].includes(source?.kind);
+}
+
+function withoutDeviceSources(room, context) {
+  const gallery = room.id === GALLERY_PLACE ? publicGallery.view(publicGallerySource.id) : null;
+  const hosted = (room.kitPieces ?? []).filter(piece => isHostedSourceKind(piece.kind));
+  const deviceBlocks = new Set(hosted.flatMap(piece => [piece.id,piece.ref?.thingId]));
+  return {
+    ...room,
+    blocks:[...(room.blocks ?? []).filter(block => !block.projectedSource && !deviceBlocks.has(block.id) &&
+      !deviceSource(block.source) && block.source?.visibility !== 'private'), ...(gallery?.blocks.map(withSourceBadge) ?? [])],
+    ...(room.kitPieces ? {kitPieces:room.kitPieces.filter(piece => !isHostedSourceKind(piece.kind))} : {}),
+    ...(room.builderFixtures ? {builderFixtures:room.builderFixtures.filter(fixture => !isHostedSourceKind(fixture.kind))} : {}),
+    sources:[...(room.sources ?? []).filter(source => !deviceSource(source) && source.scope?.visibility !== 'private'),
+      ...(gallery ? [gallery.source] : [])],
+    sourceBadge:gallery ? badge(gallery.source) : undefined,
+    mapping:gallery?.mapping?.id ?? null,
+    sourcePlacements:layoutSourcePlacements(gallery?.placements ?? []),
+    sourceAvailability:{mode:context.mode, state:context.state, message:context.message}
+  };
+}
+
 /** Projects the current source and Lens into read/scene blocks without persisting the resolution. */
 export function resolvePlacedSources(room, lens, sourceBlocks) {
   if (!room || !lens || !permission(room,lens).canLook) return {blocks:[],builderFixtures:[]};
+  const context = sourceContext(lens);
+  if (context.state !== 'available') {
+    const {blocks,builderFixtures} = withoutDeviceSources(room,context);
+    return {blocks,builderFixtures};
+  }
   sourceBlocks ??= availableSources(room,lens).blocks;
   const pieces = (room.kitPieces ?? []).filter(piece => isHostedSourceKind(piece.kind));
   const placed = new Map(pieces.map(piece => [piece.id,piece]));
@@ -251,6 +309,8 @@ export function resolvePlacedSources(room, lens, sourceBlocks) {
 
 export function sourcedRoom(room, lens) {
   if (!room || !permission(room, lens).canLook) return room;
+  const context = sourceContext(lens);
+  if (context.state !== 'available') return withoutDeviceSources(room,context);
   const {views,uploadedBlocks,blocks} = availableSources(room,lens);
   if (!views.length && !uploadedBlocks.length && !room.kitPieces?.some(piece => isHostedSourceKind(piece.kind)) &&
     !room.blocks?.some(block => block.projectedSource)) return room;
@@ -274,5 +334,6 @@ export function sourcedRoom(room, lens) {
 
 configureSourceMedia({
   fetchBytes: ({itemId,variant,signal}) => uploadClient.media(itemId, variant, {signal}),
-  recordEgress: ({sourceId,itemId,bytes,actorId}) => connectedSources.markServed(sourceId, itemId, bytes, {actorId})
+  recordEgress: ({sourceId,itemId,bytes,actorId}) => sourceContext().mode === 'local' &&
+    connectedSources.markServed(sourceId, itemId, bytes, {actorId})
 });

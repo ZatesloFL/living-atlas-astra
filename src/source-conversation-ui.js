@@ -8,6 +8,7 @@ import {PHOTO_DESCRIPTION_LIMIT, uploadScoreBasis} from './upload-scores.js';
 import {isModelMime} from './model-intake.js';
 import {MODEL_DECLARATION} from './model-source-view.js';
 import {suggestFileTitle} from './template-pieces.js';
+import {requireLocalSources} from './source-context.js';
 
 const entities = {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'};
 const esc = value => String(value ?? '').replace(/[&<>"']/g, character => entities[character]);
@@ -192,21 +193,27 @@ export class SourceConversationUI {
   }
 
   async attach(file) {
+    const {signal} = this.conversation.current();
     if (this.pendingTransfer) throw new Error(`${transferStatus(this.pendingTransfer)} Finish it or tell me to drop it before attaching another file.`);
     if (this.conversation.pending || this.conversation.grantProposal || this.attachment) throw new Error('Finish or dismiss the current review before attaching another file.');
     await this.conversation.requireScope();
+    signal.throwIfAborted();
     this.pendingTransfer = {file,id:crypto.randomUUID(),approved:false,attachedAt:Date.now()};
   }
 
   async uploadAttachment() {
+    const {signal} = this.conversation.current();
     await this.conversation.requireScope();
+    signal.throwIfAborted();
     const host = this.host;
     const {file,id} = this.pendingTransfer;
     if (!this.pendingTransfer.approved) throw new Error('Confirm before uploading to Atlas storage.');
     if (isModelMime(directUploadType(file))) host.status?.('Preparing the model for phone viewing…');
     let item;
     try {
-      item = host.updateHostedItem(await host.uploads.upload({file,id,placeId:host.context.placeId}));
+      const uploaded = await host.uploads.upload({file,id,placeId:host.context.placeId});
+      signal.throwIfAborted();
+      item = host.updateHostedItem(uploaded);
     } catch (error) {
       if (error?.code === 'MODEL_PREPARATION_FAILED') this.pendingTransfer = null;
       throw error;
@@ -261,6 +268,8 @@ export class SourceConversationUI {
   }
 
   async ask(input) {
+    requireLocalSources(this.host.context?.lens);
+    if (!this.conversation.context) throw new Error('Reopen Connected sources to start a conversation.');
     const value = input.trim();
     if (!value) return;
     const words = commandText(value).toLowerCase();

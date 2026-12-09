@@ -1,6 +1,7 @@
 import {personId} from './permissions.js';
 import {atlasActionBoundary} from './atlas-action-policy.js';
 import {uploadScoreBasis} from './upload-scores.js';
+import {requireLocalSources} from './source-context.js';
 
 export const SOURCE_CONVERSATION_KEY = 'living-atlas.source-conversation.v1';
 export const SOURCE_GRANT_COMMAND = 'Give Atlas standing edit access for my sources';
@@ -17,6 +18,7 @@ export function sourceAssessmentEdge(item,file) {
 }
 
 export async function requireSourceScope(records,lens,scope = 'suggest',kind) {
+  const signal = requireLocalSources(lens);
   if (!records) throw new Error('Ask the Atlas is unavailable here. You can use the Source inspector.');
   const areas = needsBuild(kind) ? ['sources','build'] : ['sources'];
   const command = needsBuild(kind) ? `${SOURCE_GRANT_COMMAND} and Build` : SOURCE_GRANT_COMMAND;
@@ -26,6 +28,7 @@ export async function requireSourceScope(records,lens,scope = 'suggest',kind) {
       if (!String(error.message).includes(`active ${scope} grant`)) throw error;
       throw new Error(`Atlas needs your active ${scope} grant for ${area}. Say “${command}” and confirm the grant. You can also use the Source inspector.`);
     }
+    signal.throwIfAborted();
   }
 }
 
@@ -38,14 +41,20 @@ export class SourceConversation {
   }
 
   begin(room,lens) {
+    const signal = requireLocalSources(lens);
     if (!room?.id || !lens || lens.isAgent || lens.preview || room.ownerId !== personId(lens) || !room.ownerId) {
       throw new Error('Open a Place you own to ask the Atlas to change its sources.');
     }
-    this.context = {placeId:room.id,lens};
+    this.context?.signal.removeEventListener('abort',this.context.retire);
+    const retire = () => { this.context = this.grantProposal = this.pending = null; };
+    this.context = {placeId:room.id,lens,signal,retire};
+    signal.addEventListener('abort',retire,{once:true});
   }
 
   current() {
+    requireLocalSources(this.context?.lens);
     if (!this.context || !this.records) throw new Error('Ask the Atlas is unavailable here. You can use the Source inspector.');
+    this.context.signal.throwIfAborted();
     return this.context;
   }
 
@@ -55,10 +64,11 @@ export class SourceConversation {
   }
 
   async propose(kind,data,summary,{supersedes,words=summary} = {}) {
+    const {lens,placeId,signal} = this.current();
     if (!Object.hasOwn(actions,kind)) throw new Error('Choose an action for this Place’s sources.');
     if (this.pending && !supersedes) throw new Error('Confirm or dismiss the open proposal first.');
-    const {lens,placeId} = this.current();
     const proposal = await this.records.proposeExtension(lens,{area:'sources',action:actions[kind],placeId,payload:data},words,{...requested,supersedes});
+    signal.throwIfAborted();
     return this.pending = {id:proposal.id,kind,data:structuredClone(data),summary,receipt:proposal.receipt,value:proposal.value};
   }
 
@@ -73,46 +83,55 @@ export class SourceConversation {
   }
 
   async confirm(apply,{fromRequest=false} = {}) {
+    const context = this.current();
     const proposal = this.pending;
     if (!proposal) throw new Error('There is no proposal to confirm.');
     await this.requireScope('edit',proposal.kind);
-    const {lens,placeId} = this.current();
+    const {lens,placeId,signal} = context;
+    signal.throwIfAborted();
     let result,confirmationReceipt;
     try {
       const confirm=fromRequest?'confirmRequested':'confirm';
       const confirmed = await this.records[confirm](lens,proposal.id,async (value,refs) => {
+        signal.throwIfAborted();
         confirmationReceipt = refs.confirmationReceipt;
-        if (!this.context || value.area !== 'sources' || value.action !== actions[proposal.kind] || value.placeId !== placeId) {
+        if (this.context !== context || value.area !== 'sources' || value.action !== actions[proposal.kind] || value.placeId !== placeId) {
           throw new Error('The proposal is outside this Place’s active conversation.');
         }
         result = await apply({kind:proposal.kind,data:value.payload,...refs});
+        signal.throwIfAborted();
         return {appliedReceipt:result?.receipt?.id ?? result?.receiptId ?? null};
       });
+      signal.throwIfAborted();
       return {result,confirmationReceipt,receipt:confirmed.receipt};
     } finally {
-      if (confirmationReceipt) this.pending = null;
+      if (confirmationReceipt && this.context === context) this.pending = null;
     }
   }
 
   async proposeGrant(value,words) {
-    const {lens} = this.current();
+    const {lens,signal} = this.current();
     if (value.kind !== 'grant' || !value.areas.some(area => ['sources','build'].includes(area))) throw new Error('Ask for a grant that includes Sources or Build.');
     if (this.grantProposal) throw new Error('Confirm or dismiss the open grant proposal first.');
-    this.grantProposal = await this.records.propose(lens,value,words);
+    const proposal = await this.records.propose(lens,value,words);
+    signal.throwIfAborted();
+    this.grantProposal = proposal;
   }
 
   async confirmGrant() {
-    const {lens} = this.current();
+    const {lens,signal} = this.current();
     const result = await this.records.confirm(lens,this.grantProposal.id);
+    signal.throwIfAborted();
     this.grantProposal = null;
     return result;
   }
 
   async dismiss() {
-    const {lens} = this.current();
+    const {lens,signal} = this.current();
     const next = this.grantProposal ? 'grantProposal' : 'pending';
     if (!this[next]) return;
     await this.records.decline(lens,this[next].id);
+    signal.throwIfAborted();
     this[next] = null;
   }
 
@@ -121,8 +140,9 @@ export class SourceConversation {
     const proposals = [this.grantProposal,this.pending];
     this.context = this.grantProposal = this.pending = null;
     if (!context) return;
+    context.signal.removeEventListener('abort',context.retire);
     for (const proposal of proposals) {
-      if (proposal) await this.records.decline(context.lens,proposal.id);
+      if (proposal && !context.signal.aborted) await this.records.decline(context.lens,proposal.id);
     }
   }
 }

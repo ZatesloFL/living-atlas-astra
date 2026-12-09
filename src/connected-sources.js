@@ -3,6 +3,7 @@ import { appendEntry, canonical, verifyChain } from './ledger.js';
 import { personId } from './permissions.js';
 import { scores } from './scores.js';
 import { videoReference } from './source-media.js';
+import { requireLocalSources } from './source-context.js';
 import { mockEditorURL, mockGallery, mockItems, mockSourceSpecs } from './source-mocks.js';
 
 export const SOURCE_KEY = 'living-atlas.mock-sources.v1';
@@ -127,34 +128,65 @@ function prepareMockRecord(state, { placeId, owner, kind, label, id }, actorId) 
 }
 
 export class ConnectedSources {
-  constructor({ storage = () => globalThis.localStorage, clock = () => Date.now(), gallery = mockGallery } = {}) {
+  #state;
+  #ready;
+
+  constructor({ storage = () => globalThis.localStorage, clock = () => Date.now(), gallery = mockGallery, scope } = {}) {
     this.storage = typeof storage === 'function' ? storage : () => storage;
     this.clock = clock;
     this.gallery = gallery;
-    this.state = emptyState();
+    this.scope = scope;
     this.cache = new Map();
     this.known = new Map();
     this.served = new Map();
     this.queue = Promise.resolve();
     this.raw = null;
+    if (!scope) this.#load();
+  }
+
+  #load() {
+    const signal = this.scope?.();
+    if (this.#state) return;
+    signal?.addEventListener('abort', () => {
+      this.#state = this.#ready = undefined;
+      this.cache.clear();
+      this.known.clear();
+      this.served.clear();
+      this.queue = Promise.resolve();
+      this.raw = this.warning = null;
+    }, {once:true});
+    this.#state = emptyState();
     try {
       const serialized = this.storage()?.getItem(SOURCE_KEY) ?? null;
       this.raw = serialized;
       if (serialized) {
         const state = JSON.parse(serialized);
         if (state.version !== 1 || !state.sources || !state.ledgers) throw new Error('Unknown source data');
-        this.state = state;
+        this.#state = state;
       }
     } catch {
       this.warning = 'Saved mock sources could not be loaded. The catalog is session only.';
     }
-    this.ready = Promise.all(Object.values(this.state.ledgers).map(verifyChain))
+    this.#ready = Promise.all(Object.values(this.#state.ledgers).map(verifyChain))
       .then(results => results.every(result => result.valid)).catch(() => false);
   }
 
-  transaction(operation, { requireStorage = false } = {}) {
+  get state() {
+    this.#load();
+    return this.#state;
+  }
+
+  get ready() {
+    this.#load();
+    return this.#ready;
+  }
+
+  async transaction(operation, { requireStorage = false } = {}) {
+    const signal = this.scope?.();
     const write = async () => {
+      signal?.throwIfAborted();
       if (!await this.ready) throw new Error('Mock source Receipts failed verification.');
+      signal?.throwIfAborted();
       let storage;
       try { storage = this.storage(); }
       catch { this.warning = 'Browser storage is blocked. Mock source changes stay in this session.'; }
@@ -172,6 +204,7 @@ export class ConnectedSources {
       assertFresh();
       const staged = clone(this.state);
       const result = await operation(staged);
+      signal?.throwIfAborted();
       assertFresh();
       if (storage) {
         try {
@@ -184,7 +217,7 @@ export class ConnectedSources {
         }
       }
       if (requireStorage && !storage) throw new Error('Browser storage is needed to keep this connection and its Receipts.');
-      this.state = staged;
+      this.#state = staged;
       this.cache.clear();
       for (const key of this.known.keys()) if (!findSource(staged, key)) this.known.delete(key);
       return clone(result);
@@ -633,4 +666,4 @@ export class ConnectedSources {
   }
 }
 
-export const connectedSources = new ConnectedSources();
+export const connectedSources = new ConnectedSources({scope:requireLocalSources});
