@@ -1,0 +1,17 @@
+{
+  "build": "bf5bf2ff873fc856ff3b6fae3b6f078a09e4ca2f",
+  "matchingFiles": {
+    "builder.css": "a714eb1c95bfb08c1c389786404cccb6e24555742745cbddf86828482cd55b12",
+    "src/build-ui.js": "6c2dac7a4d7a91f3b329fc9683e783054ab825e777cec871f6289343a75824a4",
+    "src/builder-fixtures.js": "59356a4f3216e5aa899905f9a7fbe12826fb94fd8e24050a7db7ce1651021124",
+    "src/builder-model-ground.js": "45ddf6f316337aba5c83dcc062ea575c9df52fe829cb1bb8209c66b6916dc4e3",
+    "src/builder-model-placement.js": "9a31b9424875275d80dc27612fffb12bd6cbd54d3c3f3f7eb8a6622bbc325a0f",
+    "src/builder-pieces.js": "359a8bc8ab8bc7d9c96b9386863cbba8048c8311599a40743e9e2c7fdfcc1ce1",
+    "src/builder-stage.js": "8a270a53a1b448c6b70468aff33b44bd563fb84e6b6eade0ae82b5953894c186",
+    "src/builder.js": "765282311fe76ec5121eb9d1afd936f76274e5deb7d921a118b5113f03600fc3",
+    "src/model-world.js": "3fca99f361b0a5bceccba67d7486be453346e5381cdc257a693743305ec19ef0",
+    "src/source-catalog.js": "34d51a3c09d753d8586507fa7052a9212e025630fdea031667f8eb7979aa01c6",
+    "src/source-conversation-ui.js": "fefdad128fe57a5634c17cdcea06412a9a00b9bbe2ea7ad2375e98fc076047f0",
+    "src/sources-ui.js": "9f3baa9fb58c345c65906060856d19256d89d39ae24b7b06a01c30c1044d9456"
+  }
+}

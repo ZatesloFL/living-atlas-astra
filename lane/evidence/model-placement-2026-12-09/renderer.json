@@ -1,0 +1,44 @@
+{
+  "projection": [
+    "moved"
+  ],
+  "anchors": [
+    "Hosted model"
+  ],
+  "placeholderOnReady": false,
+  "pickables": [
+    "Room_at_metre_scale"
+  ],
+  "pose": [
+    11.600000000000001,
+    0,
+    -19
+  ],
+  "scale": 1,
+  "dimensions": [
+    9.949999809265137,
+    5.730000019073486,
+    8.479999542236328
+  ],
+  "raw": {
+    "min": [
+      -4.974999904632568,
+      0,
+      -4.239999771118164
+    ],
+    "max": [
+      4.974999904632568,
+      5.730000019073486,
+      4.239999771118164
+    ]
+  },
+  "stale": {
+    "anchors": 0,
+    "pickables": 0,
+    "editHandles": 0
+  },
+  "firstFetches": 1,
+  "fetches": 2,
+  "colliders": 0,
+  "editAnchor": true
+}

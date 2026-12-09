@@ -1,0 +1,261 @@
+{
+  "mode": "served Pages, intercepted gateway, synthetic GLB",
+  "viewport": {
+    "width": 393,
+    "height": 852
+  },
+  "fixture": {
+    "dimensions": {
+      "width": 9.95,
+      "depth": 8.48,
+      "height": 5.73
+    },
+    "doorway": {
+      "width": 1.3,
+      "height": 2.5,
+      "sill": 0.12
+    }
+  },
+  "calls": [
+    {
+      "gateway": "ai-proxy",
+      "action": "session"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "list"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "upload"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "publish"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "list"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "upload"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "publish"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media"
+    },
+    {
+      "gateway": "atlas-sources",
+      "action": "media"
+    }
+  ],
+  "errors": [],
+  "duplicate": "The Atlas\nThat source already has a place in this draft. Move it from the inspector.",
+  "openGround": {
+    "position": [
+      0,
+      0,
+      -14.4
+    ],
+    "rotation": 0,
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "bounds": {
+      "min": [
+        -4.974999904632568,
+        0,
+        -18.639999771118163
+      ],
+      "max": [
+        4.974999904632568,
+        5.730000019073486,
+        -10.160000228881836
+      ]
+    },
+    "pieceId": "kit-7df80d57-fc22-46e7-be5a-e440b33319ae",
+    "hasPlaceholder": false
+  },
+  "gestures": {
+    "initial": {
+      "position": [
+        0,
+        0,
+        -4.5
+      ],
+      "yaw": 0,
+      "scale": 1
+    },
+    "scaled": {
+      "position": [
+        0,
+        0,
+        -4.5
+      ],
+      "yaw": 0,
+      "scale": 0.7788007830714049
+    },
+    "rotated": {
+      "position": [
+        0,
+        0,
+        -4.5
+      ],
+      "yaw": 0.5235987755982988,
+      "scale": 0.7788007830714049
+    },
+    "moved": {
+      "position": [
+        0.32581297333546483,
+        0,
+        -4.337093503398209
+      ],
+      "yaw": 0.5235987755982988,
+      "scale": 0.7788007830714049
+    },
+    "trustedTargets": [
+      "scale",
+      "rotate",
+      "world"
+    ]
+  },
+  "publication": "Published · Receipt 07ecf9ad",
+  "publicationReceipt": "builder:07ecf9ada38cea061e8091ef3228f6e5584eb37f3d46a33b78a636b03de8de7f",
+  "reentry": {
+    "position": [
+      1.0426015146734875,
+      0,
+      -13.878699210874268
+    ],
+    "rotation": 0.5235987755982988,
+    "scale": [
+      0.7788007830714049,
+      0.7788007830714049,
+      0.7788007830714049
+    ],
+    "bounds": {
+      "min": [
+        -3.9639007735591516,
+        0,
+        -18.675681720795033
+      ],
+      "max": [
+        6.049103802906126,
+        4.462528501853596,
+        -9.081716700953503
+      ]
+    },
+    "pieceId": "kit-7df80d57-fc22-46e7-be5a-e440b33319ae",
+    "hasPlaceholder": false
+  },
+  "doorway": {
+    "center": true,
+    "sides": [
+      true,
+      true,
+      false,
+      false
+    ],
+    "top": [
+      true,
+      false
+    ],
+    "approach": [
+      4.017620506006254,
+      -8.725815164403603
+    ],
+    "start": [
+      3.0830595663205678,
+      -10.344522194708524
+    ],
+    "inside": [
+      1.3696978435634777,
+      -13.312151750267546
+    ],
+    "yaw": 0.5235987755982988,
+    "count": 3,
+    "arrived": {
+      "room": "home/73e12859-efc0-43d1-ab7b-b3bd67cb4ee2",
+      "position": {
+        "x": 1.5180829045677555,
+        "z": -13.055141285523932
+      },
+      "count": 3
+    },
+    "scope": "Walk through the mesh opening within the same Atlas Place"
+  },
+  "refusal": "The Atlas\nThere’s no open ground in this Place that fits this 9.95 × 8.48 metre model.",
+  "build": "bf5bf2ff873fc856ff3b6fae3b6f078a09e4ca2f",
+  "result": "pass"
+}

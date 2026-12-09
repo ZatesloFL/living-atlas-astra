@@ -147,16 +147,18 @@ async function apertureAndWalk(page,room,captureApproach) {
       openingAt(-doorway.width/2-.05,1.85),openingAt(doorway.width/2+.05,1.85)];
     const lintel=doorway.sill+doorway.height;
     const top=[openingAt(0,lintel-.05),openingAt(0,lintel+.05)];
+    const approach=model.localToWorld(new Vector3(0,0,face+3.4));
     const front=model.localToWorld(new Vector3(0,0,face+1));
-    const inside=model.localToWorld(new Vector3(0,0,face-1));
+    const inside=model.localToWorld(new Vector3(0,0,face-3.4));
     const count=Object.values(__atlas.access.data.ledgers).flat().filter(record=>record.action==='access_used').length;
-    return {center,sides,top,start:[front.x,front.z],inside:[inside.x,inside.z],yaw:model.rotation.y,count};
+    return {center,sides,top,approach:[approach.x,approach.z],start:[front.x,front.z],inside:[inside.x,inside.z],yaw:model.rotation.y,count};
   },{dimensions,doorway});
   assert.equal(door.center,true);
   assert.deepEqual(door.sides,[true,true,false,false]);
   assert.deepEqual(door.top,[true,false]);
-  await page.evaluate(({start,yaw})=>__atlas.position(...start,yaw),door);
+  await page.evaluate(({approach,yaw})=>__atlas.position(...approach,yaw),door);
   await captureApproach();
+  await page.evaluate(({start,yaw})=>__atlas.position(...start,yaw),door);
   await page.locator('#world').focus();
   await page.keyboard.down('w');
   try {
@@ -194,7 +196,7 @@ async function main() {
     const initial=await placedPiece(page);
     const beforeDuplicate=await atlasReceiptCount(page);
     await source.say('Place model');
-    const duplicate=source.dialog.getByText(/already has a place in this draft/i);
+    const duplicate=source.dialog.getByText(/already has a place in this draft/i).last();
     await duplicate.waitFor();
     proof.duplicate=await duplicate.innerText();
     assert.equal(await page.evaluate(()=>__atlas.build.draft.pieces.filter(piece=>piece.kind==='hosted-model').length),1);
