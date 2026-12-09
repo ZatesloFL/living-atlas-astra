@@ -2,3 +2,8 @@
 [functions.ai-proxy]
 verify_jwt = false
 entrypoint = "./functions/ai-proxy/index.ts"
+
+# Firebase identity and independent Atlas sessions are verified by this function.
+[functions.atlas-account]
+verify_jwt = false
+entrypoint = "./functions/atlas-account/index.ts"

@@ -2,10 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generateKeyPair, exportJWK, SignJWT} from 'jose';
 import {createFirebaseVerifier, GOOGLE_TOKEN_KEYS, OWNER_ONLY_MESSAGE, IdentityError} from '../supabase/functions/atlas-account/firebase-identity.js';
+import {FIREBASE_PROJECT_ID} from '../supabase/functions/atlas-account/identity-config.js';
+import {SECOND_LOOK_FIREBASE} from '../src/second-look-config.js';
 
 // All identities, keys, names, and tokens in this suite are synthetic. No
 // Firebase, Second Look, Supabase, or owner account is contacted or impersonated.
 const projectId = 'atlas-identity-test', ownerUid = 'synthetic-owner';
+test('deployment issuer matches the inspected Second Look public configuration',()=>{
+  assert.equal(FIREBASE_PROJECT_ID,SECOND_LOOK_FIREBASE.projectId);
+  assert.equal(SECOND_LOOK_FIREBASE.authDomain,FIREBASE_PROJECT_ID+'.firebaseapp.com');
+});
 const seconds = 1807372800, now = () => new Date(seconds * 1000);
 const pair = await generateKeyPair('RS256'), otherPair = await generateKeyPair('RS256');
 const jwk = {...await exportJWK(pair.publicKey), kid: 'test-key', alg: 'RS256', use: 'sig'};
