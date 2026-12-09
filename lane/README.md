@@ -6,6 +6,8 @@ Standing direction adopted: [Ask the Atlas, file 31](../docs/shared/31-ask-the-a
 
 ## Where the build lives
 
+- Brief 39 lane A: [report 2026-12-09-12](reports/2026-12-09-12.md) — cascade contract/adapter, private reading peeks, Threshold and Amber Tag, system Halo/Grant Card and published preset registration. Full 3D frosting awaits lane B's rendering hook; the exact handoff is in FOR FILING.
+- Account arrival recovery: [report 2026-12-09-10](reports/2026-12-09-10.md) — the linked holder can return to the local world after sign-in, reload or a bare URL. Account-world entry remains held. Nic can retest Back without clearing site data.
 - Brief 35 account identity: [report 2026-12-09-08](reports/2026-12-09-08.md) — Firebase now authorizes the Atlas origin and preserves the prior five domains. The [owner-only sign-in surface](https://zateslofl.github.io/living-atlas-astra/?account) is live: confirm the proposed Named name, inspect the Unverified account/session records, sign out or revoke. `atlas-account` v1 and account storage are live. Account-world entry remains explicitly held for lane B's [minimal source guard](proposals/account-source-guard-2026-12-09.md). Real-owner two-device Place/revocation acceptance is pending; signed-out local worlds are untouched.
 - Repo: ZatesloFL/living-atlas-astra
 - Live Pages URL: https://zateslofl.github.io/living-atlas-astra/

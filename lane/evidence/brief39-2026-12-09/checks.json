@@ -1,0 +1,55 @@
+{
+  "testedOver": "f7abb75",
+  "node": {
+    "passed": 497,
+    "failed": 0
+  },
+  "thresholdFollowup": {
+    "passed": 9,
+    "failed": 0
+  },
+  "browser": {
+    "passed": 5,
+    "pageErrors": 0,
+    "mode": "Chromium 430x932 touch/mobile; synthetic profiles; no external services"
+  },
+  "accountReturnFollowup": {
+    "passed": 1,
+    "pageErrors": 0,
+    "accountWorldWrites": 0
+  },
+  "aiCatalog": "unchanged; check passed",
+  "environment": {
+    "supabaseAccessTokenPresent": true,
+    "hosts": [
+      {
+        "host": "api.supabase.com",
+        "httpStatus": 404,
+        "reachable": true
+      },
+      {
+        "host": "ftnxmuenqfqkodizyekk.supabase.co",
+        "httpStatus": 404,
+        "reachable": true
+      },
+      {
+        "host": "zateslofl.github.io",
+        "httpStatus": 404,
+        "reachable": true
+      }
+    ]
+  },
+  "liveActions": {
+    "aiCalls": 0,
+    "accountCalls": 0,
+    "sourceCalls": 0,
+    "migrations": 0,
+    "edgeDeployments": 0
+  },
+  "pending": [
+    "Lane B display-state renderer hook for 3D soft frosting",
+    "Front Room back-storage materialization",
+    "Sculpted anchor and helper bodies",
+    "Nic physical-phone checks"
+  ]
+}

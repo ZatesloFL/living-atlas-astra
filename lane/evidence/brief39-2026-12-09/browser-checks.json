@@ -1,0 +1,8 @@
+{
+  "passed": 5,
+  "errors": [],
+  "mode": "local Chromium touch/mobile 430x932, synthetic profiles; not a physical phone",
+  "liveCalls": 0,
+  "haloTap": "actual canvas pointer hit",
+  "builderFrosting": "blocked pending published display-state hook; not claimed by this test"
+}

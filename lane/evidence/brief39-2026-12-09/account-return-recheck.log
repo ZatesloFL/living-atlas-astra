@@ -1,0 +1,7 @@
+RUN post-sign-in Back keeps the local renderer alive; reload and a bare URL open the same local world
+CHECK arrival reload
+CHECK bare URL
+CHECK cold account
+CHECK Page escape
+PASS post-sign-in Back keeps the local renderer alive; reload and a bare URL open the same local world
+{"passed":1,"errors":[],"liveIdentityCalls":0,"liveAccountCalls":0,"accountWorldEntry":"held; local world remains independently navigable","accountWorldWrites":0,"realOwnerAcceptance":"not performed"}
