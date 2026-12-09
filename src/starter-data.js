@@ -1,7 +1,8 @@
+import {STARTER_TEMPLATES,addStarterTemplate} from './starter-templates.js';
 import {authorshipSnapshot} from './account-state.js';
 import {scores} from './scores.js';
 import {resolvePublicReference} from './public-references.js';
-export const STARTS=[['generated','From your interview'],['scratch','From scratch'],['reading','Reading garden template']];
+export const STARTS=[['generated','From your interview'],['scratch','From scratch'],...STARTER_TEMPLATES.map(p=>[p.id,p.posture+' · '+p.title])];
 export const WORKSHOP_COPY={
  about:'Second Look helps you set up and run your own AI assistants, with written project briefs, approvals and honest monitoring. This workshop is its front door in the Atlas.',
  account:'One account works in Atlas and Second Look; an account is required for entry. This prototype previews an unverified account with fixed conservative ceilings. A supplied age is given, not verified. It has not created or linked an account. Account sign-up, verification and live Second Look backing are not connected here yet.',
@@ -17,7 +18,7 @@ export function starterProposals(interview){
 const block=(id,body,extra={})=>({id,type:'text',importance:'core',body,reps:{text:body},content:scores(),sources:[],backing_ref:null,...extra});
 const layout=(slot,kind='booth',scale=1)=>({kind,model:kind,slot,approach:[slot[0],slot[1]+1.4],scale,facing:0,arrivals:{inside:{position:[slot[0],slot[1]+1.4],facing:0},door:{position:[slot[0],slot[1]+2],facing:0},outside:{position:[slot[0],slot[1]+2.5],facing:0}}});
 export function starterDraft({profile,interview,start='generated',proposals=[],references=[],lens=profile,now=Date.now()}){
- if(interview.holderId!==profile.id||!STARTS.some(([id])=>id===start))throw new Error('Choose a start for this profile.');
+ if(interview.holderId!==profile.id||!STARTS.some(([id])=>id===start)&&start!=='reading')throw new Error('Choose a start for this profile.');
  const root='home/'+profile.id,drive=root+'/drive',workshop=root+'/workshop',changes=[],rooms=[];
  const author={...authorshipSnapshot(profile),backing_ref:null};
  const provenanceRef=interview.receiptId??null;
@@ -42,5 +43,5 @@ export function starterDraft({profile,interview,start='generated',proposals=[],r
   if(ref.thingId)home.pieces.push({id:'public-'+i,kind:'thing-reference',ref:{placeId:ref.placeId,thingId:ref.thingId},transform:{position:[0,0,-1],yaw:0,scale:1},settings:{},behaviors:[]});
   else path(root+'/public-'+i,root,ref.placeId,{consent:'Source inclusion policy checked at use',position:[-4.7,3],before:[-3,3],axis:'x',contextPriority:-1});
  }
- return {id:'arrival-'+interview.id,holderId:profile.id,expiresAt:new Date(now+7*86400000).toISOString(),basedOn:null,projection:{schemaVersion:1,rootPlaceId:root,rooms},changes};
+ return addStarterTemplate({id:'arrival-'+interview.id,holderId:profile.id,expiresAt:new Date(now+7*86400000).toISOString(),basedOn:null,projection:{schemaVersion:1,rootPlaceId:root,rooms},changes},start);
 }

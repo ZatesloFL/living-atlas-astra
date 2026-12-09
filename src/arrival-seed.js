@@ -3,13 +3,18 @@ import {WORKSHOP_COPY} from './starter-data.js';
 // Arrival owns the approved claim and data. Lane B owns registration; the same
 // stored kit payload goes to its entry point unchanged, including on reload.
 import {ROOMS,EDGES} from './data.js';
-import {registerProjection} from './build-projection.js';
+import {registerProjection,composeBuilderRoom} from './build-projection.js';
 import {contentStore} from './content.js';
 import {resolvePublicReference} from './public-references.js';
 export function loadArrivalSeed(draft){
  const result=registerProjection(draft,{ownerId:draft.holderId});
  for(const key of Object.values(result.roomKeys)){
-  const room=ROOMS[key];room.arrivalSeed=true;
+  let room=ROOMS[key];
+  // Compose the claimed seed once through the Builder's published adapter.
+  // Replay leaves the same recorded kit payload untouched. Later revisions
+  // still branch and publish through Builder.
+  if(room.templateSeedPieces&&!room.starterTemplateComposed){room=ROOMS[key]=composeBuilderRoom(room,room.templateSeedPieces);room.starterTemplateComposed=true;}
+  room.arrivalSeed=true;
   // Heal legacy starter bylines on load without rewriting their claim receipt.
   if(room.author&&!room.author.isAgent)room.author={...room.author,...(!room.author.authorship?authorshipSnapshot({...room.author,profileId:undefined}):{}),profileId:draft.holderId};
   for(const block of room.blocks??[])if(block.author&&!block.author.isAgent)block.author={...block.author,...(!block.author.authorship?authorshipSnapshot({...block.author,profileId:undefined}):{}),profileId:draft.holderId};

@@ -15,12 +15,12 @@ test('Interview uses only supplied answers; locality is never inferred, and cred
  assert.equal(interviewRecord({includeLocal:'yes',localArea:'A town'},{holderId:'p'}).localArea,'A town');assert.equal(interviewRecord({includeLocal:'no',localArea:'Ignore'},{holderId:'p'}).localArea,null);
  for(const url of ['javascript:alert(1)','https://person:secret@example.com','not a URL'])assert.throws(()=>interviewRecord({sources:[url]},{holderId:'p'}));
 });
-test('All three starters use the same v1 kit data unchanged through lane B registration; ownership and paired scores stay explicit',()=>{
+test('All starters use the same v1 kit data unchanged through lane B registration; ownership and paired scores stay explicit',()=>{
  const profile=makeProfile('Synthetic arrival'),interview=interviewRecord({hobbies:'Gardening',sources:['https://example.org/growing']},{holderId:profile.id});
  const proposals=starterProposals(interview);assert.equal(proposals.length,1);assert.match(proposals[0].provenance,/not a fact about you/);proposals[0].status='keep';
- for(const [start] of STARTS){profile.id=crypto.randomUUID();interview.holderId=profile.id;const draft=starterDraft({profile,interview,start,proposals}),before=JSON.stringify(draft);const loaded=loadArrivalSeed(draft),rooms=ROOMS;assert.equal(JSON.stringify(draft),before);assert.equal(Object.keys(loaded.roomKeys).length,3);assert.equal(draft.projection.schemaVersion,1);
+ for(const [start] of STARTS){profile.id=crypto.randomUUID();interview.holderId=profile.id;const draft=starterDraft({profile,interview,start,proposals}),before=JSON.stringify(draft);const loaded=loadArrivalSeed(draft),rooms=ROOMS;assert.equal(JSON.stringify(draft),before);assert.equal(Object.keys(loaded.roomKeys).length,start.startsWith('template-')&&start!=='template-stall'?4:3);assert.equal(draft.projection.schemaVersion,1);
   for(const id of Object.values(loaded.roomKeys)){assert.equal(rooms[id].ownerId,profile.id);assert(permission(rooms[id],profile).owner);assert(!permission(rooms[id],makeProfile('Another person')).visible);assert(Object.values(rooms[id].content).every(v=>validPair(v)));assert.equal(rooms[id].backing_ref,null);}
-  const home=draft.projection.rooms[0];assert.equal(home.parentPlaceId,null);assert.equal(home.pieces.length,start==='scratch'?0:1);assert.equal(rooms[loaded.rootKey+'/drive'].blocks.find(b=>b.id==='source-0').source.syncedAt,null);assert.match(WORKSHOP_COPY.account,/has not created or linked/);
+  const home=draft.projection.rooms[0];assert.equal(home.parentPlaceId,null);assert.equal(home.pieces.length,start==='generated'?1:0);assert.equal(rooms[loaded.rootKey+'/drive'].blocks.find(b=>b.id==='source-0').source.syncedAt,null);assert.match(WORKSHOP_COPY.account,/has not created or linked/);
  }
 });
 test('Public selections carry origin IDs only and recheck original grants, scores and inclusion revocation',()=>{
