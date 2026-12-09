@@ -1,0 +1,21 @@
+{
+  "commit": "9ca691e725b50fef51330d4bf56c3612667811f9",
+  "observedAt": "2026-12-09T19:58:27.555214+00:00",
+  "files": [
+    {
+      "path": "src/account-entry.js",
+      "matchesCommit": true,
+      "sha256": "56ec68bbbdab52026ba5df24922de7a71ef37f5821b0da3e1b5a54982e31f579"
+    },
+    {
+      "path": "src/app.js",
+      "matchesCommit": true,
+      "sha256": "4e51cb3b542f402abd7253a24df811b3d213115fd6a9c5f25c789b40dbcb42ab"
+    },
+    {
+      "path": "src/navigation-return.js",
+      "matchesCommit": true,
+      "sha256": "c74787f9f570ce006dcf0adf3e648f7373386ec64e1c5666f32ba3e736eae8e5"
+    }
+  ]
+}
