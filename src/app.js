@@ -20,10 +20,12 @@ diagnostics.fallback=async(step,error)=>{
 };
 window.addEventListener('error',event=>{if(event.error)diagnostics.fallback(`uncaught error (${diagnostics.current})`,event.error);});
 window.addEventListener('unhandledrejection',event=>diagnostics.fallback(`unhandled rejection (${diagnostics.current})`,event.reason));
-try{
-  const account=await bootAccountEntry(diagnostics);
-  diagnostics.accountContext=account.context;
-  if(!account.held){
+let worldStart;
+function startWorld(context=null){
+ if(worldStart)return worldStart;
+ diagnostics.accountContext=context;
+ const account={context};
+ worldStart=(async()=>{
   const {HUD}=await import('./hud.js');if(!window.atlasHud)new HUD();
   if(diagnostics.params.has('page')){
     try{
@@ -37,5 +39,14 @@ try{
     const {startAtlas}=await diagnostics.asyncRun('runtime module',()=>import('./runtime.js'));
     await startAtlas(diagnostics);
   }
-  }
-}catch(error){if(diagnostics.accountContext)holdAccountWorld(error);else await diagnostics.fallback(diagnostics.current,error);}
+  })().catch(async error=>{if(diagnostics.accountContext)holdAccountWorld(error);else await diagnostics.fallback(diagnostics.current,error);});
+ return worldStart;
+}
+try{
+ const account=await bootAccountEntry(diagnostics,{enterLocal:async()=>{
+  // Local records remain a separate browser world, never account identity.
+  await startWorld(null);
+  const back=document.getElementById('navigation-return');if(back&&!back.hidden)back.click();
+ }});
+ if(!account.held)await startWorld(account.context??null);
+}catch(error){await diagnostics.fallback(diagnostics.current,error);}

@@ -1,5 +1,5 @@
 // Lane B has not yet published the account/local source context requested in
-// lane/proposals/account-source-guard-2026-12-09.md. Do not enter the catalog:
+// lane/proposals/account-source-guard-2026-12-09.md. Do not enter the catalog with account identity:
 // it currently refreshes the anonymous upload inventory for any owned room.
 // Replace this readiness gate only when that supported boundary is consumed.
 export const ACCOUNT_WORLD_READY=false;

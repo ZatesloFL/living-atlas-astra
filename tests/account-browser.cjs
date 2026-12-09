@@ -6,6 +6,7 @@ const fs=require('node:fs/promises');
 const completeArrival=require('./arrival-setup.cjs');
 const base=process.env.ATLAS_URL||'http://127.0.0.1:8011/';
 const api='https://ftnxmuenqfqkodizyekk.supabase.co/functions/v1/atlas-account';
+const accountRequests=[];
 const uid='Q5yb8QxUFsXd8IpTtnBGtdof4L63',sessions=new Set(),receipts=[],requests=[],errors=[];
 let name=null,serial=0,revoked=false,passed=0;
 const account=()=>({id:uid,assurance:'unverified',startingPresentation:'real',confirmedName:name});
@@ -20,9 +21,11 @@ export async function signOut(){window.fixtureFirebaseCleared=true;}`;
  const pages=[];
  const make=async()=>{
   const context=await browser.newContext({viewport:{width:430,height:932},hasTouch:true,isMobile:true});const p=await context.newPage();p.setDefaultTimeout(12000);p.setDefaultNavigationTimeout(15000);pages.push(p);p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>requests.push(r.url()));
+  await p.route('https://ftnxmuenqfqkodizyekk.supabase.co/**',r=>r.abort());
   await p.route('**/vendor/firebase/auth.js*',r=>r.fulfill({contentType:'text/javascript',body:fixtureSDK}));
   await p.route(api+'/**',async route=>{
    const r=route.request(),path=new URL(r.url()).pathname.split('/atlas-account')[1],credential=r.headers().authorization?.replace('Bearer ',''),data=r.postDataJSON();
+   accountRequests.push({path,method:r.method()});
    let status=200,body;
    if(r.method()==='OPTIONS'){await route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Authorization,Content-Type','Access-Control-Allow-Methods':'GET,POST,PUT,OPTIONS'}});return;}
    if(path==='/sign-in'){
@@ -39,7 +42,7 @@ export async function signOut(){window.fixtureFirebaseCleared=true;}`;
   });
   return p;
  };
- const check=async(label,fn)=>{console.log('RUN '+label);try{await fn();}catch(error){for(const p of pages)console.error(await p.locator('body').innerText().catch(()=>''));throw error;}passed++;console.log('PASS '+label);};
+ const check=async(label,fn)=>{if(process.env.ATLAS_ACCOUNT_CHECK&&!label.includes(process.env.ATLAS_ACCOUNT_CHECK))return;console.log('RUN '+label);try{await fn();}catch(error){for(const p of pages)console.error(await p.locator('body').innerText().catch(()=>''));throw error;}passed++;console.log('PASS '+label);};
  try{
   const a=await make();await a.addInitScript(()=>{if(!localStorage.getItem('local-world-sentinel'))localStorage.setItem('local-world-sentinel','existing private local world');});
   await check('explicit sign-in opens before world imports; popup cancellation and a different account speak',async()=>{
@@ -97,6 +100,28 @@ export async function signOut(){window.fixtureFirebaseCleared=true;}`;
    assert.equal(await p.evaluate(()=>__atlas.state().lens.testMode),false);assert.match(await p.evaluate(()=>atlasStatus().room),/^home\//);
    await p.locator('#profile-chip').click();await p.locator('[data-open-account]').click();await p.locator('#atlas-account[open]').waitFor();assert.equal(await p.evaluate(()=>__atlas.state().profiles.session),undefined);
   });
-  assert.deepEqual(errors,[]);console.log(JSON.stringify({passed,errors,liveIdentityCalls:0,liveAccountCalls:0,accountWorldEntry:'held for lane B source context',realOwnerAcceptance:'not performed'}));
+  await check('post-sign-in Back keeps the local renderer alive; reload and a bare URL open the same local world',async()=>{
+   for(const previous of pages)if(!previous.isClosed())await previous.context().close();
+   const p=await make();name=null;
+   await p.goto(base+'?test&safe&ai=local');await p.locator('#setup-form [name=age]').fill('34');await completeArrival(p,{square:false});
+   const local=await p.evaluate(()=>({id:__atlas.state().activeProfile,home:__atlas.state().context.room,entrance:__atlas.state().viewpoint.entrance}));assert.notEqual(local.id,uid);
+   await p.locator('#profile-chip').click();await p.locator('[data-open-account]').click();await p.locator('[data-account-action=signin]:enabled').click();await p.locator('#account-name-form button').click();await p.getByText('Your starting name is confirmed and recorded.').waitFor();
+   await p.locator('[data-account-action=entrance]').click();await p.waitForFunction(()=>!document.querySelector('#atlas-account')?.open&&atlasDiagnostics().render?.firstFramePassed);
+   assert.equal(await p.locator('#world').isVisible(),true);assert.equal(await p.evaluate(()=>document.body.classList.contains('account-locked')),false);
+   assert.equal(await p.evaluate(()=>__atlas.state().activeProfile),local.id);assert.equal(await p.evaluate(()=>__atlas.state().context.room),local.home);
+   assert(await p.evaluate(()=>sessionStorage.getItem('living-atlas.account-session.v1')));
+   await p.screenshot({path:'work/account/entrance-after-signin.png'});
+   console.log('CHECK arrival reload');await p.reload();await p.waitForFunction(()=>!!window.__atlas&&atlasDiagnostics().render?.firstFramePassed);assert.equal(await p.locator('#atlas-account[open]').count(),0);assert.equal(await p.evaluate(()=>__atlas.state().activeProfile),local.id);
+   console.log('CHECK bare URL');await p.goto(base);await p.waitForFunction(()=>atlasDiagnostics().render?.firstFramePassed);assert.equal(await p.locator('#atlas-account[open]').count(),0);assert.equal(await p.locator('#world').isVisible(),true);
+   assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('living-atlas.profiles.v4')).activeId),local.id);
+   await p.evaluate(async()=>{const {openAccount}=await import('./src/account-entry.js');openAccount();});await p.locator('[data-account-action=entrance]').waitFor();await p.screenshot({path:'work/account/account-after-cold-load.png'});await p.locator('[data-account-action=entrance]').click();await p.waitForFunction(()=>!document.querySelector('#atlas-account')?.open);
+   console.log('CHECK cold account');await p.goto(base+'?account&test&safe&ai=local');await p.getByText('Starting name confirmed:').waitFor();assert.equal(await p.evaluate(()=>!!window.__atlas),false);await p.locator('[data-account-action=entrance]').click();await p.waitForFunction(()=>!!window.__atlas&&atlasDiagnostics().render?.firstFramePassed);assert.equal(await p.locator('#world').isVisible(),true);assert.equal(await p.evaluate(()=>__atlas.state().activeProfile),local.id);
+   console.log('CHECK Page escape');await p.goto(base+'?account&page&test&ai=local');await p.locator('[data-account-action=entrance]').waitFor();await p.keyboard.press('Escape');await p.waitForFunction(()=>!!window.__atlasPage&&!document.querySelector('#atlas-account')?.open);assert.equal(await p.locator('#page-form').isVisible(),true);assert.equal(await p.evaluate(()=>__atlasPage.profiles.activeId),local.id);
+  });
+  await check('a fresh local browser can leave the explicit account screen and reach local arrival without a link or blank screen',async()=>{
+   const p=await make();await p.goto(base+'?account&test&safe&ai=local');await p.locator('[data-account-action=entrance]').click();await p.locator('#setup-form').waitFor();assert.equal(await p.locator('#world').isVisible(),true);assert.equal(await p.evaluate(()=>sessionStorage.getItem('living-atlas.account-session.v1')),null);
+  });
+  assert.equal(accountRequests.filter(r=>r.path==='/world'&&r.method==='PUT').length,0);
+  assert.deepEqual(errors,[]);console.log(JSON.stringify({passed,errors,liveIdentityCalls:0,liveAccountCalls:0,accountWorldEntry:'held; local world remains independently navigable',accountWorldWrites:0,realOwnerAcceptance:'not performed'}));
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

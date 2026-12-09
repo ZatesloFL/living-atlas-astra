@@ -1,0 +1,14 @@
+{
+  "kind": "local browser regression; synthetic identity and account responses",
+  "viewport": {"width":430,"height":932,"touch":true,"mobile":true},
+  "environment": "Chromium headless / SwiftShader; not Nic's Android device",
+  "browserChecksPassed": 10,
+  "pageErrors": [],
+  "handoffChecksPassed": 4,
+  "paths": ["sign in from an existing local 3D world, confirm name, Back", "reload with saved session", "bare base URL with saved session", "reopen account panel from local world", "cold explicit account URL then Back", "Page account URL then Escape", "fresh local browser account URL then local arrival"],
+  "identityBoundary": "local profile ID remains different from verified account UID",
+  "accountWorldWrites": 0,
+  "liveIdentityCalls": 0,
+  "liveAccountCalls": 0,
+  "realOwnerPhoneRetest": "pending"
+}
